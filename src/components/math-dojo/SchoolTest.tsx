@@ -6,11 +6,14 @@ import { WritingPad, MarginCanvas } from "./WritingPad";
  * School Test — practice problems in the same format as the Grade 2 Unit 2
  * Mid-Unit Assessment: same problem types, same paper look (numbered
  * problems, "Show your work.", "Solution ___"), new numbers every test.
- * Fourteen problems: the first nine are this week's Lesson 9 kinds
- * (how-many-more, yes-or-no, start-unknown, two-step, model check, the
- * fluency-sheet missing-part kind, choose-the-equations, "fewer / less
- * than", and explain-how), plus five last week's Unit 2 assessment kinds
- * (decompose, sum, Tyler check, number line, strategy). The two-step
+ * Fourteen problems, drawn as a random mix from seventeen kinds (Nov 29,
+ * 2026 — the kinds and their order change every test, so the sequence
+ * can't be memorized): Lesson 9 kinds (how-many-more, yes-or-no,
+ * start-unknown, two-step, model check, the fluency-sheet missing-part
+ * kind, choose-the-equations, "fewer / less than", explain-how,
+ * choose-equations-for-a-total, "more than" find-the-smaller, and
+ * read-the-number-line-model), plus Unit 2 assessment kinds (decompose,
+ * sum, Tyler check, number line, strategy). The two-step
  * problem now covers all five forms from
  * the Lesson 9 workbook and quiz (take away twice, add then take away,
  * take away then add, "fewer" then total, add two parts then compare) —
@@ -93,7 +96,22 @@ type SchoolProblem =
    * spot is explaining — he computes but doesn't write the conclusion.
    * The child picks the explanation; the answer is stored as the chosen
    * option index in a "number" AnswerState. */
-  | { kind: "explain"; solver: string; a: number; b: number; options: string[]; correct: number };
+  | { kind: "explain"; solver: string; a: number; b: number; options: string[]; correct: number }
+  /** Choose equations for a TOTAL (Nov 29 school work, Lesson 9 Session 2,
+   * Shari's camera): which equations find how many pictures in all? The
+   * two addition forms and "? − part = part" all work; the difference
+   * forms (b − a) do not. The total counterpart of choose-equations. */
+  | { kind: "choose-total"; a: number; b: number; item: string; name: string; rows: YesNoRow[] }
+  /** "More than" — find the smaller (Nov 29 school work, Lesson 8 Problem
+   * 4 Part A: Ahmed picked up 18 more cans than Jenna; Ahmed picked up
+   * 47). The bigger amount and the difference are given; the answer is
+   * a − b. The trap is hearing "more" and adding. */
+  | { kind: "more-than"; name: string; name2: string; item: string; a: number; b: number }
+  /** Reverse number line (Nov 29 school work, Lesson 8 Apply It #1,
+   * Dalila's model): read a number-line model — it jumps back from start
+   * to end — and pick the subtraction equation it solves. The jumps are
+   * labelled; their total is the amount taken away. */
+  | { kind: "reverse-numberline"; name: string; start: number; end: number; jumps: number[]; options: string[]; correct: number };
 
 type AnswerState =
   | { kind: "decompose"; selected: number[] }
@@ -110,6 +128,7 @@ function defaultAnswer(p: SchoolProblem): AnswerState {
       return { kind: "yesno", answer: null };
     case "yesno":
     case "choose-equations":
+    case "choose-total":
       return { kind: "table", answers: p.rows.map(() => null) };
     default:
       return { kind: "number", value: "" };
@@ -418,25 +437,98 @@ function genExplain(): SchoolProblem {
   }
 }
 
+/** Choose equations for a TOTAL (Nov 29 school work, Shari's camera): a
+ * pictures one day, b the next — which equations find how many in all?
+ * The additions and "? − part = part" work; the difference forms do not.
+ * Mirrors genChooseEquations (the "how many more" version). */
+function genChooseTotal(): SchoolProblem {
+  for (;;) {
+    const a = ri(21, 58);
+    const b = ri(14, 39);
+    if (a === b) continue;
+    const item = pick(["pictures", "stickers", "marbles", "seashells"] as const);
+    const rows = shuffle([
+      { text: `? = ${a} + ${b}`, canUse: true },
+      { text: `? = ${b} + ${a}`, canUse: true },
+      { text: `? − ${b} = ${a}`, canUse: true },
+      { text: `? = ${Math.max(a, b)} − ${Math.min(a, b)}`, canUse: false },
+      { text: `${b} − ? = ${a}`, canUse: false },
+    ]);
+    return { kind: "choose-total", a, b, item, name: kid(), rows };
+  }
+}
+
+/** "More than" — find the smaller (Nov 29 school work, Ahmed/Jenna cans):
+ * name picked up b more than name2; name picked up a. How many did name2
+ * pick up? a − b. Regrouping is preferred, like on the sheet. */
+function genMoreThan(): SchoolProblem {
+  const n1 = kid();
+  let n2 = kid();
+  while (n2 === n1) n2 = kid();
+  for (;;) {
+    const a = ri(34, 92);
+    const b = ri(11, 29);
+    if (a - b >= 10 && (ones(a) < ones(b) || Math.random() < 0.25))
+      return { kind: "more-than", name: n1, name2: n2, item: pick(["cans", "stickers", "marbles", "seashells", "bottle caps"] as const), a, b };
+  }
+}
+
+/** Reverse number line (Nov 29 school work, Dalila's model): the model
+ * jumps back from start to end in three labelled jumps. The child picks
+ * the equation it solves: start − (total of the jumps) = end. The three
+ * wrong options each change one number, so only reading the model —
+ * start, jump total, end — finds the right one. */
+function genReverseNumberline(): SchoolProblem {
+  for (;;) {
+    const end = ri(41, 68);
+    const j1 = 10 - ones(end);
+    const j2 = pick([10, 20] as const);
+    const j3 = ri(2, 8);
+    const jumps = [j1, j2, j3];
+    const total = j1 + j2 + j3;
+    const start = end + total;
+    if (start > 99) continue;
+    const correct = `${start} − ${total} = ${end}`;
+    const options = shuffle([
+      correct,
+      `${start} − ${total + 10} = ${end}`,
+      `${start} − ${total} = ${end + 10}`,
+      `${start - 10} − ${total} = ${end}`,
+    ]);
+    return { kind: "reverse-numberline", name: pick(["Dalila", "Eliza", "Mia", "Emma"] as const), start, end, jumps, options, correct: options.indexOf(correct) };
+  }
+}
+
+/** Every test is a random mix (Nov 29, 2026 — Nurlan's request): the
+ * generators are shuffled and the first fourteen are used, so the kinds
+ * and their order change every test and Alan can't memorize the sequence.
+ * Fourteen problems, like the school test. */
+const GENERATORS: (() => SchoolProblem)[] = [
+  // Lesson 9 (two-digit word problems).
+  genMissing,
+  genYesNo,
+  genStartUnknown,
+  genTwoStep,
+  genChooseEquations,
+  genModelCheck,
+  genWordMissing,
+  genFewer,
+  genExplain,
+  genChooseTotal,
+  genMoreThan,
+  genReverseNumberline,
+  // Unit 2 assessment.
+  genDecompose,
+  genSumWork,
+  genTyler,
+  genNumberline,
+  genStrategy,
+];
+
 function genTest(): SchoolProblem[] {
-  return [
-    // This week — Lesson 9 (two-digit word problems).
-    genMissing(),
-    genYesNo(),
-    genStartUnknown(),
-    genTwoStep(),
-    genChooseEquations(),
-    genModelCheck(),
-    genWordMissing(),
-    genFewer(),
-    genExplain(),
-    // Last week — Unit 2 assessment.
-    genDecompose(),
-    genSumWork(),
-    genTyler(),
-    genNumberline(),
-    genStrategy(),
-  ];
+  return shuffle([...GENERATORS])
+    .slice(0, 14)
+    .map((gen) => gen());
 }
 
 // ---------- grading ----------
@@ -583,6 +675,32 @@ function grade(p: SchoolProblem, ans: AnswerState): { correct: boolean; feedback
       return ok
         ? { correct: true, feedback: `Right! ${p.solver} subtracted: ${p.a} − ${p.b} = ${answer}.` }
         : { correct: false, feedback: `${p.solver} subtracted to get ${answer}: ${p.a} − ${p.b} = ${answer}. Adding ${p.a} + ${p.b} gives ${p.a + p.b}, not ${answer}.` };
+    }
+    case "choose-total": {
+      if (ans.kind !== "table") return { correct: false, feedback: "" };
+      const ok = p.rows.every((r, i) => ans.answers[i] === r.canUse);
+      const usable = p.rows.filter((r) => r.canUse).map((r) => r.text).join("  •  ");
+      const total = p.a + p.b;
+      return ok
+        ? { correct: true, feedback: `All correct! These find how many in all: ${usable}.` }
+        : { correct: false, feedback: `Not quite. In all means ${p.a} + ${p.b} = ${total}. These find it: ${usable}. ? − ${p.b} = ${p.a} works too — it asks what number minus ${p.b} makes ${p.a}, and that number is the total. Subtracting ${Math.max(p.a, p.b)} − ${Math.min(p.a, p.b)} gives the difference, not the total.` };
+    }
+    case "more-than": {
+      if (ans.kind !== "number") return { correct: false, feedback: "" };
+      const answer = p.a - p.b;
+      const ok = Number(ans.value) === answer;
+      return ok
+        ? { correct: true, feedback: `Correct! ${p.name} has ${p.b} more, so ${p.name2} has fewer: ${p.a} − ${p.b} = ${answer}.` }
+        : { correct: false, feedback: `${p.name} has ${p.b} MORE than ${p.name2}, so ${p.name2} has fewer. Subtract: ${p.a} − ${p.b} = ${answer}. Do not add ${p.a} + ${p.b} — "more" here tells you who has more, not to add.` };
+    }
+    case "reverse-numberline": {
+      if (ans.kind !== "number" || ans.value === "") return { correct: false, feedback: "" };
+      const total = p.jumps.reduce((s, j) => s + j, 0);
+      const ok = Number(ans.value) === p.correct;
+      const jumps = p.jumps.join(" + ");
+      return ok
+        ? { correct: true, feedback: `Right! The jumps add up to ${jumps} = ${total}, and the model lands on ${p.end}: ${p.start} − ${total} = ${p.end}.` }
+        : { correct: false, feedback: `Read the model: it starts at ${p.start}, the jumps add up to ${jumps} = ${total}, and it lands on ${p.end}. So the problem is ${p.start} − ${total} = ${p.end}.` };
     }
   }
 }
@@ -764,6 +882,32 @@ function hints(p: SchoolProblem): string[] {
         `${p.solver} subtracted: ${p.a} − ${p.b} = ${answer}.`,
       ];
     }
+    case "choose-total": {
+      const total = p.a + p.b;
+      const usable = p.rows.filter((r) => r.canUse).map((r) => r.text).join("  •  ");
+      return [
+        `First find the answer: ${p.a} + ${p.b} = ${total}. Now put ${total} where the ? is.`,
+        `? − ${p.b} = ${p.a} also finds the total. Check EVERY row — don't stop after two!`,
+        `The ones that work: ${usable}.`,
+      ];
+    }
+    case "more-than": {
+      const answer = p.a - p.b;
+      return [
+        `${p.name} has MORE. So ${p.name2} has fewer — will you add or subtract?`,
+        `Write it as ${p.a} − ${p.b} = ?`,
+        `${p.a} − ${p.b} = ${answer}. Check: ${answer} + ${p.b} = ${p.a}.`,
+      ];
+    }
+    case "reverse-numberline": {
+      const total = p.jumps.reduce((s, j) => s + j, 0);
+      const jumps = p.jumps.join(" + ");
+      return [
+        `Read the model: where does it start, and where does it land?`,
+        `Add the jumps: ${jumps} = ${total}. That's how far it went back.`,
+        `Start − jumps = end: ${p.start} − ${total} = ${p.end}.`,
+      ];
+    }
   }
 }
 
@@ -889,6 +1033,18 @@ function model(p: SchoolProblem): ReactNode {
       return <ColumnMath rows={[p.a, p.b]} op="−" />;
     case "explain":
       return <ColumnMath rows={[p.a, p.b]} op="−" />;
+    case "choose-total":
+      return <ColumnMath rows={[p.a, p.b]} op="+" />;
+    case "more-than":
+      return <ColumnMath rows={[p.a, p.b]} op="−" />;
+    case "reverse-numberline":
+      // Read-the-model problem: a column would hand over the jump total.
+      // A guiding question sends the child back to the number line.
+      return (
+        <div className="text-center text-lg font-bold leading-snug text-foreground">
+          Look at the number line. It starts at {p.start} and lands on {p.end}. Add the jumps — how far back did it go?
+        </div>
+      );
   }
 }
 
@@ -1516,6 +1672,111 @@ function ProblemView({
           </div>
         </div>
       );
+    case "choose-total": {
+      const vals = answer.kind === "table" ? answer.answers : [null, null, null, null, null];
+      const set = (i: number, v: boolean) => {
+        const next = [...vals];
+        next[i] = v;
+        onAnswer({ kind: "table", answers: next });
+      };
+      return (
+        <div>
+          <p className="text-lg leading-snug text-foreground">
+            <NumBadge n={n} />
+            {problem.name} takes {problem.a} {problem.item} on Monday and {problem.b} {problem.item} on Tuesday. Which equations could{" "}
+            {problem.name} solve to find how many {problem.item} in all? Choose all the correct answers.
+          </p>
+          <p className="mt-2 text-lg leading-snug text-foreground">
+            Decide if each equation can be used. Choose Yes or No for each equation — check every row!
+          </p>
+          <table className="mt-3 w-full border-2 border-foreground/40 text-center">
+            <thead>
+              <tr className="border-b-2 border-foreground/40 bg-foreground/5">
+                <th className="px-2 py-2 text-left text-base">Equation</th>
+                <th className="px-2 py-2 text-base">Yes</th>
+                <th className="px-2 py-2 text-base">No</th>
+              </tr>
+            </thead>
+            <tbody>
+              {problem.rows.map((r, i) => (
+                <tr key={i} className="border-b border-foreground/20">
+                  <td className="px-2 py-2 text-left text-lg font-bold text-foreground">{r.text}</td>
+                  {([true, false] as const).map((v) => (
+                    <td key={String(v)} className="px-2 py-2">
+                      <button
+                        type="button"
+                        onClick={() => set(i, v)}
+                        className={`h-9 w-9 rounded-full border-2 text-base font-black transition-transform active:scale-95 ${
+                          vals[i] === v ? "border-[var(--dojo-primary)] bg-[var(--dojo-primary)] text-white" : "border-foreground/40 bg-white text-foreground"
+                        }`}
+                      >
+                        {v ? "✓" : "✕"}
+                      </button>
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      );
+    }
+    case "more-than":
+      return (
+        <div>
+          <p className="text-lg leading-snug text-foreground">
+            <NumBadge n={n} />
+            {problem.name} and {problem.name2} pick up {problem.item}. {problem.name} picked up {problem.b} more {problem.item} than{" "}
+            {problem.name2}. {problem.name} picked up {problem.a} {problem.item}. How many {problem.item} did {problem.name2} pick up? Show
+            your work.
+          </p>
+          <div className="mt-3">
+            <WritingPad label="Show your work." />
+          </div>
+          <AnswerLine value={numVal} onChange={num} />
+        </div>
+      );
+    case "reverse-numberline": {
+      const letters = ["A", "B", "C", "D"];
+      const chosen = numVal === "" ? null : Number(numVal);
+      return (
+        <div>
+          <p className="text-lg leading-snug text-foreground">
+            <NumBadge n={n} />
+            {problem.name} makes this model to solve a subtraction problem. The model starts at {problem.start} and lands on {problem.end}.
+            What problem does {problem.name} solve? Choose the right equation.
+          </p>
+          <NumberLine start={problem.end} jumps={problem.jumps} />
+          <div className="mt-3 flex flex-col gap-2">
+            {problem.options.map((text, i) => {
+              const on = chosen === i;
+              return (
+                <button
+                  key={i}
+                  type="button"
+                  onClick={() => num(String(i))}
+                  className={`flex items-center gap-3 rounded-xl border-2 px-3 py-2 text-left text-xl font-bold transition-transform active:scale-95 ${
+                    on ? "border-[var(--dojo-primary)] bg-[var(--dojo-primary)]/10" : "border-foreground/20 bg-white"
+                  }`}
+                >
+                  <span
+                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 text-base font-black ${
+                      on ? "border-[var(--dojo-primary)] bg-[var(--dojo-primary)] text-white" : "border-foreground/40 text-foreground"
+                    }`}
+                  >
+                    {letters[i]}
+                  </span>
+                  <span className="text-foreground">{text}</span>
+                </button>
+              );
+            })}
+          </div>
+          <div className="mt-3">
+            <WritingPad label="Show your work — add the jumps." />
+          </div>
+        </div>
+      );
+    }
   }
 }
 
@@ -1554,6 +1815,9 @@ const KNOWN_KINDS = new Set([
   "word-missing",
   "fewer",
   "explain",
+  "choose-total",
+  "more-than",
+  "reverse-numberline",
 ]);
 
 function loadSaved(): SavedTest | null {
@@ -1627,7 +1891,7 @@ export function SchoolTestScreen({ onHome }: { onHome: () => void }) {
             <div key={i} className="flex items-center gap-3 border-b border-foreground/10 py-2 last:border-0">
               <span className="text-xl">{results[i] ? "✅" : "❌"}</span>
               <span className="text-base font-bold text-foreground">
-                Problem {i + 1} — {p.kind === "decompose" ? "Ways to add" : p.kind === "sum-work" ? "Sum" : p.kind === "tyler" ? "Check Tyler" : p.kind === "yesno" ? "Yes or No" : p.kind === "numberline" ? "Number line" : p.kind === "word-sub" ? "Word problem" : p.kind === "missing" ? "How many more" : p.kind === "word-mc" ? "Pages" : p.kind === "start-unknown" ? "Start unknown" : p.kind === "two-step" ? "Two steps" : p.kind === "choose-equations" ? "Equations" : p.kind === "model-check" ? "Model check" : p.kind === "word-missing" ? "Missing part" : p.kind === "fewer" ? "Fewer / less than" : p.kind === "explain" ? "Explain how" : "Strategy"}
+                Problem {i + 1} — {p.kind === "decompose" ? "Ways to add" : p.kind === "sum-work" ? "Sum" : p.kind === "tyler" ? "Check Tyler" : p.kind === "yesno" ? "Yes or No" : p.kind === "numberline" ? "Number line" : p.kind === "word-sub" ? "Word problem" : p.kind === "missing" ? "How many more" : p.kind === "word-mc" ? "Pages" : p.kind === "start-unknown" ? "Start unknown" : p.kind === "two-step" ? "Two steps" : p.kind === "choose-equations" ? "Equations" : p.kind === "model-check" ? "Model check" : p.kind === "word-missing" ? "Missing part" : p.kind === "fewer" ? "Fewer / less than" : p.kind === "explain" ? "Explain how" : p.kind === "choose-total" ? "Equations for a total" : p.kind === "more-than" ? "More than" : p.kind === "reverse-numberline" ? "Read the model" : "Strategy"}
               </span>
             </div>
           ))}
