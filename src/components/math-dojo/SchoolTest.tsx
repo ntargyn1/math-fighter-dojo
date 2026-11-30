@@ -1833,6 +1833,117 @@ function loadSaved(): SavedTest | null {
   }
 }
 
+/** Short label for a problem kind, used in the score review and the
+ * history's "Missed" list. */
+function kindLabel(kind: string): string {
+  switch (kind) {
+    case "decompose":
+      return "Ways to add";
+    case "sum-work":
+      return "Sum";
+    case "tyler":
+      return "Check Tyler";
+    case "yesno":
+      return "Yes or No";
+    case "numberline":
+      return "Number line";
+    case "word-sub":
+      return "Word problem";
+    case "missing":
+      return "How many more";
+    case "word-mc":
+      return "Pages";
+    case "start-unknown":
+      return "Start unknown";
+    case "two-step":
+      return "Two steps";
+    case "choose-equations":
+      return "Equations";
+    case "model-check":
+      return "Model check";
+    case "word-missing":
+      return "Missing part";
+    case "fewer":
+      return "Fewer / less than";
+    case "explain":
+      return "Explain how";
+    case "choose-total":
+      return "Equations for a total";
+    case "more-than":
+      return "More than";
+    case "reverse-numberline":
+      return "Read the model";
+    default:
+      return "Strategy";
+  }
+}
+
+/** History of finished tests (Nov 29, 2026 — Nurlan's request): every
+ * completed test is recorded with its date, score, and a per-problem
+ * breakdown, so progress can be followed over time. Stored separately
+ * from the in-progress test, so it survives starting a new test. */
+const HISTORY_KEY = "mfd-school-test-history";
+
+type HistoryEntry = {
+  date: string; // ISO timestamp
+  score: number;
+  total: number;
+  breakdown: { kind: string; correct: boolean }[];
+};
+
+function loadHistory(): HistoryEntry[] {
+  try {
+    const raw = localStorage.getItem(HISTORY_KEY);
+    if (!raw) return [];
+    const h = JSON.parse(raw) as HistoryEntry[];
+    if (!Array.isArray(h)) return [];
+    return h.filter((e) => e && typeof e.date === "string" && typeof e.score === "number" && typeof e.total === "number" && Array.isArray(e.breakdown));
+  } catch {
+    return [];
+  }
+}
+
+function formatDate(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  const date = d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  const time = d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  return `${date} · ${time}`;
+}
+
+/** The list of past test results: date, score with a bar, and which
+ * kinds were missed (so the next practice can target them). */
+function HistoryList({ entries }: { entries: HistoryEntry[] }) {
+  if (entries.length === 0) {
+    return <p className="py-2 text-center text-base text-foreground/60">No finished tests yet. Finish a test and it will show up here.</p>;
+  }
+  return (
+    <div className="flex flex-col">
+      {entries.map((e, i) => {
+        const missed = e.breakdown.filter((b) => !b.correct).map((b) => kindLabel(b.kind));
+        return (
+          <div key={i} className="border-b border-foreground/10 py-2 last:border-0">
+            <div className="flex items-center justify-between">
+              <span className="text-base font-bold text-foreground">{formatDate(e.date)}</span>
+              <span className="text-base font-black text-[var(--dojo-primary)]">
+                {e.score} / {e.total}
+              </span>
+            </div>
+            <div className="mt-1 h-2 w-full overflow-hidden rounded-full bg-foreground/10">
+              <div className="h-full bg-[var(--dojo-primary)]" style={{ width: `${e.total ? (e.score / e.total) * 100 : 0}%` }} />
+            </div>
+            {missed.length > 0 ? (
+              <p className="mt-1 text-sm text-foreground/60">Missed: {missed.join(", ")}</p>
+            ) : (
+              <p className="mt-1 text-sm text-foreground/60">Perfect! 🎉</p>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 export function SchoolTestScreen({ onHome }: { onHome: () => void }) {
   const [saved] = useState<SavedTest | null>(() => loadSaved());
   const [problems, setProblems] = useState<SchoolProblem[]>(() => saved?.problems ?? genTest());
@@ -1844,6 +1955,8 @@ export function SchoolTestScreen({ onHome }: { onHome: () => void }) {
   const [results, setResults] = useState<Record<number, boolean>>(saved?.results ?? {});
   const [hintLevel, setHintLevel] = useState<Record<number, number>>(saved?.hintLevel ?? {});
   const [done, setDone] = useState(saved?.done ?? false);
+  const [history, setHistory] = useState<HistoryEntry[]>(() => loadHistory());
+  const [showHistory, setShowHistory] = useState(false);
 
   useEffect(() => {
     try {
@@ -1874,6 +1987,28 @@ export function SchoolTestScreen({ onHome }: { onHome: () => void }) {
     setDone(false);
   };
 
+  /** Finish the test: record it in the history (once), then show the
+   * score. The guard keeps a double-tap from recording twice; a reload
+   * on the score screen never re-records because this only runs from
+   * the "See my score" button. */
+  const finishTest = () => {
+    if (done) return;
+    const entry: HistoryEntry = {
+      date: new Date().toISOString(),
+      score: problems.filter((_, i) => results[i]).length,
+      total: problems.length,
+      breakdown: problems.map((p, i) => ({ kind: p.kind, correct: !!results[i] })),
+    };
+    const next = [entry, ...history].slice(0, 50);
+    setHistory(next);
+    try {
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(next));
+    } catch {
+      // Storage unavailable — the history just won't persist.
+    }
+    setDone(true);
+  };
+
   const score = Object.values(results).filter(Boolean).length;
 
   if (done) {
@@ -1891,10 +2026,14 @@ export function SchoolTestScreen({ onHome }: { onHome: () => void }) {
             <div key={i} className="flex items-center gap-3 border-b border-foreground/10 py-2 last:border-0">
               <span className="text-xl">{results[i] ? "✅" : "❌"}</span>
               <span className="text-base font-bold text-foreground">
-                Problem {i + 1} — {p.kind === "decompose" ? "Ways to add" : p.kind === "sum-work" ? "Sum" : p.kind === "tyler" ? "Check Tyler" : p.kind === "yesno" ? "Yes or No" : p.kind === "numberline" ? "Number line" : p.kind === "word-sub" ? "Word problem" : p.kind === "missing" ? "How many more" : p.kind === "word-mc" ? "Pages" : p.kind === "start-unknown" ? "Start unknown" : p.kind === "two-step" ? "Two steps" : p.kind === "choose-equations" ? "Equations" : p.kind === "model-check" ? "Model check" : p.kind === "word-missing" ? "Missing part" : p.kind === "fewer" ? "Fewer / less than" : p.kind === "explain" ? "Explain how" : p.kind === "choose-total" ? "Equations for a total" : p.kind === "more-than" ? "More than" : p.kind === "reverse-numberline" ? "Read the model" : "Strategy"}
+                Problem {i + 1} — {kindLabel(p.kind)}
               </span>
             </div>
           ))}
+        </div>
+        <div className="w-full max-w-md rounded-3xl bg-white p-4 shadow md:max-w-xl">
+          <h3 className="mb-1 text-lg font-black text-foreground">📅 Past tests</h3>
+          <HistoryList entries={history} />
         </div>
         <div className="flex w-full max-w-md flex-col gap-3 md:max-w-xl">
           <BigButton variant="primary" onClick={newTest}>
@@ -1920,10 +2059,40 @@ export function SchoolTestScreen({ onHome }: { onHome: () => void }) {
           <h2 className="text-2xl font-black text-[var(--dojo-primary)]">Unit 2 Practice Test</h2>
           <p className="text-sm font-bold text-foreground/60">Solve the problems. • Form: Practice</p>
         </div>
-        <span className="rounded-full bg-white px-3 py-1 text-sm font-black text-foreground shadow">
-          {idx + 1} / {problems.length}
-        </span>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setShowHistory(true)}
+            aria-label="Past tests"
+            className="rounded-full bg-white px-3 py-1 text-sm font-black text-foreground shadow transition-transform active:scale-95"
+          >
+            📅 History
+          </button>
+          <span className="rounded-full bg-white px-3 py-1 text-sm font-black text-foreground shadow">
+            {idx + 1} / {problems.length}
+          </span>
+        </div>
       </div>
+      {showHistory && (
+        <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/40 p-4" onClick={() => setShowHistory(false)}>
+          <div className="mt-10 w-full max-w-md rounded-3xl bg-white p-4 shadow-lg md:max-w-xl" onClick={(e) => e.stopPropagation()}>
+            <div className="mb-1 flex items-center justify-between">
+              <h3 className="text-lg font-black text-foreground">📅 Past tests</h3>
+              <button
+                type="button"
+                onClick={() => setShowHistory(false)}
+                aria-label="Close history"
+                className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-foreground/30 text-base font-black text-foreground transition-transform active:scale-95"
+              >
+                ✕
+              </button>
+            </div>
+            <div className="max-h-[60vh] overflow-y-auto">
+              <HistoryList entries={history} />
+            </div>
+          </div>
+        </div>
+      )}
       <div className="h-2 w-full overflow-hidden rounded-full bg-white/70">
         <div className="h-full bg-[var(--dojo-primary)] transition-all" style={{ width: `${((idx + 1) / problems.length) * 100}%` }} />
       </div>
@@ -1972,7 +2141,7 @@ export function SchoolTestScreen({ onHome }: { onHome: () => void }) {
           </div>
         ) : (
           <div className="flex-1">
-            <BigButton variant="primary" small onClick={() => setDone(true)}>
+            <BigButton variant="primary" small onClick={finishTest}>
               🏁 See my score
             </BigButton>
           </div>
