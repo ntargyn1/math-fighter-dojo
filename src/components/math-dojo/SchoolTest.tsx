@@ -683,7 +683,7 @@ function grade(p: SchoolProblem, ans: AnswerState): { correct: boolean; feedback
       const total = p.a + p.b;
       return ok
         ? { correct: true, feedback: `All correct! These find how many in all: ${usable}.` }
-        : { correct: false, feedback: `Not quite. In all means ${p.a} + ${p.b} = ${total}. These find it: ${usable}. ? − ${p.b} = ${p.a} works too — it asks what number minus ${p.b} makes ${p.a}, and that number is the total. Subtracting ${Math.max(p.a, p.b)} − ${Math.min(p.a, p.b)} gives the difference, not the total.` };
+        : { correct: false, feedback: `Not quite. In all means ${p.a} + ${p.b} = ${total}. These find it: ${usable}. ? − ${p.b} = ${p.a} works too — the ? is the total you start with: ${total} − ${p.b} = ${p.a}. But ${p.b} − ? = ${p.a} does not: it starts with ${p.b}, only one part, and you can't take the total ${total} away from it. Subtracting ${Math.max(p.a, p.b)} − ${Math.min(p.a, p.b)} gives the difference, not the total.` };
     }
     case "more-than": {
       if (ans.kind !== "number") return { correct: false, feedback: "" };
@@ -887,7 +887,7 @@ function hints(p: SchoolProblem): string[] {
       const usable = p.rows.filter((r) => r.canUse).map((r) => r.text).join("  •  ");
       return [
         `First find the answer: ${p.a} + ${p.b} = ${total}. Now put ${total} where the ? is.`,
-        `? − ${p.b} = ${p.a} also finds the total. Check EVERY row — don't stop after two!`,
+        `? − ${p.b} = ${p.a} also finds the total — the ? comes first. But ${p.b} − ? = ${p.a} starts with ${p.b}, only one part. Check EVERY row!`,
         `The ones that work: ${usable}.`,
       ];
     }
