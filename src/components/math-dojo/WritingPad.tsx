@@ -186,7 +186,14 @@ export function WritingPad({ label, height = 360 }: { label?: string; height?: n
  * toolbar (bottom-left) switches pen/eraser and clears. Wide screens only —
  * on a phone there are no side margins. The drawing clears when the problem
  * changes (resetKey = problem index). Like the pad, it is never graded.
+ *
+ * A thin strip on the right edge is left uncovered (Nov 30 2026): touches
+ * there scroll the page instead of drawing, so the test can still be
+ * scrolled on the tablet. A slim scroll track with a position thumb marks
+ * the strip.
  */
+const SCROLL_STRIP = 32; // px of free (scrollable) space on the right edge
+
 export function MarginCanvas({ resetKey }: { resetKey: number }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const drawingRef = useRef(false);
@@ -194,6 +201,22 @@ export function MarginCanvas({ resetKey }: { resetKey: number }) {
   const [tool, setTool] = useState<"pen" | "eraser">("pen");
   const toolRef = useRef(tool);
   toolRef.current = tool;
+  // Scroll position for the thin track's thumb (visual only).
+  const [scroll, setScroll] = useState({ top: 0, height: 0, view: 0 });
+
+  useEffect(() => {
+    const read = () => {
+      const el = document.scrollingElement ?? document.documentElement;
+      setScroll({ top: el.scrollTop, height: el.scrollHeight, view: window.innerHeight });
+    };
+    read();
+    window.addEventListener("scroll", read, { passive: true });
+    window.addEventListener("resize", read);
+    return () => {
+      window.removeEventListener("scroll", read);
+      window.removeEventListener("resize", read);
+    };
+  }, []);
 
   // Size the backing store to the viewport; preserve the drawing on resize.
   useEffect(() => {
@@ -201,7 +224,7 @@ export function MarginCanvas({ resetKey }: { resetKey: number }) {
     if (!canvas) return;
     const size = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const w = window.innerWidth;
+      const w = Math.max(1, window.innerWidth - SCROLL_STRIP);
       const h = window.innerHeight;
       const off = document.createElement("canvas");
       off.width = canvas.width;
@@ -278,11 +301,18 @@ export function MarginCanvas({ resetKey }: { resetKey: number }) {
     if (canvas && ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
   };
 
+  // Thumb geometry for the thin scroll track: its height is the visible
+  // fraction of the page, its top the scrolled fraction (px within the
+  // full-height track). Hidden when the page fits without scrolling.
+  const scrollable = scroll.height > scroll.view + 1;
+  const thumbH = scrollable ? Math.max(40, (scroll.view / scroll.height) * scroll.view) : 0;
+  const thumbTop = scrollable ? (scroll.top / (scroll.height - scroll.view)) * (scroll.view - thumbH) : 0;
+
   return (
     <>
       <canvas
         ref={canvasRef}
-        className="fixed inset-0 z-0 hidden touch-none md:block"
+        className="fixed inset-y-0 left-0 z-0 hidden touch-none md:block"
         style={{ background: "var(--dojo-bg)" }}
         onPointerDown={onDown}
         onPointerMove={onMove}
@@ -290,6 +320,22 @@ export function MarginCanvas({ resetKey }: { resetKey: number }) {
         onPointerCancel={onUp}
         onPointerLeave={onUp}
       />
+      {/* Thin scroll strip: the canvas stops short of the right edge, so a
+          swipe here scrolls the page instead of drawing. The track and
+          thumb are a visual cue only (pointer-events-none). */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-y-0 right-0 z-20 hidden md:block"
+        style={{ width: SCROLL_STRIP }}
+      >
+        <div className="absolute inset-y-0 right-[13px] w-[6px] rounded-full bg-foreground/10" />
+        {scrollable && (
+          <div
+            className="absolute right-[11px] w-[10px] rounded-full bg-foreground/35"
+            style={{ top: thumbTop, height: thumbH }}
+          />
+        )}
+      </div>
       <div className="fixed bottom-3 left-3 z-20 hidden gap-2 md:flex">
         <button
           type="button"
