@@ -307,3 +307,10 @@ function SpriteStrip({ strip, mirrored, paused, onDone }: { strip: StripConfig; 
     </div>
   );
 }
+
+/** Looping idle sprite for decorative use (e.g. the home screen, Dec 1 2026).
+ * Fills its parent — give the parent the frame aspect (326:348) so the
+ * character is not stretched. */
+export function IdleSprite({ character, mirrored }: { character: CharacterId; mirrored?: boolean }) {
+  return <SpriteStrip strip={CHARACTERS[character].idle} mirrored={!!mirrored} paused={false} onDone={() => {}} />;
+}

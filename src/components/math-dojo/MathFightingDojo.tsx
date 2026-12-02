@@ -4,7 +4,7 @@ import { sfx, isMuted, setMuted } from "./sound";
 import { getBelt, loadWins, saveWins, BELTS } from "./belts";
 import { TrainingScreen } from "./Training";
 import { SchoolTestScreen } from "./SchoolTest";
-import { Fighter, DASH_MS, LUNGE_MS, preloadAllStrips, type FighterState, type AttackMove } from "./Fighter";
+import { Fighter, IdleSprite, DASH_MS, LUNGE_MS, preloadAllStrips, type FighterState, type AttackMove } from "./Fighter";
 import { CHARACTERS, MONSTER_BOOGER, type CharacterId } from "./spriteConfig";
 import { BOSSES, defeatBoss, loadUnlocked, type BossDef } from "./campaign";
 
@@ -999,17 +999,17 @@ function HomeScreen({
         <p className="mt-1 text-center text-base text-foreground/70">Pick a punch. Solve it. Strike!</p>
       </div>
 
-      <div className="flex w-full items-center justify-center gap-4 py-4 text-[var(--dojo-primary)]">
-        <motion.div className="h-28 w-20" animate={{ y: [0, -6, 0] }} transition={{ repeat: Infinity, duration: 1.2 }}>
-          <Stickman pose="idle" />
+      <div className="flex w-full items-center justify-center gap-4 py-4">
+        <motion.div className="h-28 w-[105px]" animate={{ y: [0, -6, 0] }} transition={{ repeat: Infinity, duration: 1.2 }}>
+          <IdleSprite character="alan" />
         </motion.div>
         <div className="self-center text-4xl">⚔️</div>
         <motion.div
-          className="h-28 w-20 text-[var(--dojo-danger)]"
+          className="h-28 w-[105px]"
           animate={{ y: [0, -6, 0] }}
           transition={{ repeat: Infinity, duration: 1.2, delay: 0.6 }}
         >
-          <Stickman pose="idle" flipped />
+          <IdleSprite character="bayan" mirrored />
         </motion.div>
       </div>
 
