@@ -58,7 +58,9 @@ type DecomposeOption = { text: string; correct: boolean };
 type YesNoRow = { text: string; canUse: boolean };
 
 type SchoolProblem =
-  | { kind: "decompose"; a: number; b: number; itemA: string; itemB: string; options: DecomposeOption[] }
+  | { kind: "decompose"; a: number; b: number; itemA: string; itemB: string; options: DecomposeOption[]; intro?: string; who?: string; noun?: string }
+  | { kind: "even-odd"; nums: number[]; wantEven: boolean }
+  | { kind: "make-ten"; b: number; total: number; first: boolean }
   | { kind: "sum-work"; a: number; b: number }
   | { kind: "tyler"; name: string; a: number; b: number; wrong: number }
   | { kind: "yesno"; name1: string; name2: string; item: string; a: number; b: number; rows: YesNoRow[] }
@@ -125,6 +127,7 @@ type SchoolProblem =
 
 type AnswerState =
   | { kind: "decompose"; selected: number[] }
+  | { kind: "even-odd"; selected: number[] }
   | { kind: "number"; value: string }
   | { kind: "yesno"; answer: boolean | null }
   | { kind: "table"; answers: (boolean | null)[] };
@@ -133,6 +136,8 @@ function defaultAnswer(p: SchoolProblem): AnswerState {
   switch (p.kind) {
     case "decompose":
       return { kind: "decompose", selected: [] };
+    case "even-odd":
+      return { kind: "even-odd", selected: [] };
     case "tyler":
     case "model-check":
       return { kind: "yesno", answer: null };
@@ -172,7 +177,42 @@ function genDecompose(): SchoolProblem {
     ...correct.map((text) => ({ text, correct: true })),
     ...traps.map((text) => ({ text, correct: false })),
   ]);
-  return { kind: "decompose", a, b, itemA: pick(["T-shirts", "Red pens", "Blue cups"] as const), itemB: pick(["Sweatshirts", "Black pens", "Red cups"] as const), options };
+  // Rotating stories (Dec 1 2026 — Alan was tired of "the manager" every
+  // day): different places, people, and things, all consistent.
+  const ctx = pick([
+    { intro: "The table shows the number of shirts in a store.", itemA: "T-shirts", itemB: "Sweatshirts", who: "The manager", noun: "shirts" },
+    { intro: "The table shows the number of muffins in a bakery.", itemA: "Blueberry muffins", itemB: "Chocolate muffins", who: "The baker", noun: "muffins" },
+    { intro: "The table shows the number of pencils in a classroom.", itemA: "Red pencils", itemB: "Blue pencils", who: "The teacher", noun: "pencils" },
+    { intro: "The table shows the number of books on two shelves.", itemA: "Picture books", itemB: "Chapter books", who: "The librarian", noun: "books" },
+    { intro: "The table shows the number of flowers in a garden.", itemA: "Roses", itemB: "Tulips", who: "The gardener", noun: "flowers" },
+    { intro: "The table shows the number of fish in a tank.", itemA: "Goldfish", itemB: "Guppies", who: "The zookeeper", noun: "fish" },
+    { intro: "The table shows the number of apples at a market.", itemA: "Red apples", itemB: "Green apples", who: "The farmer", noun: "apples" },
+    { intro: "The table shows the number of toys in a toy box.", itemA: "Toy cars", itemB: "Building blocks", who: "Mom", noun: "toys" },
+    { intro: "The table shows the number of crayons in a box.", itemA: "Big crayons", itemB: "Small crayons", who: "The art teacher", noun: "crayons" },
+    { intro: "The table shows the number of cookies on two trays.", itemA: "Chocolate cookies", itemB: "Sugar cookies", who: "Grandma", noun: "cookies" },
+  ] as const);
+  return { kind: "decompose", a, b, itemA: ctx.itemA, itemB: ctx.itemB, options, intro: ctx.intro, who: ctx.who, noun: ctx.noun };
+}
+
+/** Even or odd (Dec 1 2026 — fresh kind): pick all the even (or all the
+ * odd) numbers from a row of six. */
+function genEvenOdd(): SchoolProblem {
+  const wantEven = Math.random() < 0.5;
+  const nums = new Set<number>();
+  while (nums.size < 6) nums.add(ri(3, 99));
+  const arr = [...nums];
+  // Make sure both parities appear at least twice.
+  const evens = arr.filter((n) => n % 2 === 0).length;
+  if (evens < 2 || evens > 4) return genEvenOdd();
+  return { kind: "even-odd", nums: arr, wantEven };
+}
+
+/** Make ten / make a round number (Dec 1 2026 — fresh kind): the missing
+ * addend to reach 10, 20, 50, or 100. */
+function genMakeTen(): SchoolProblem {
+  const total = pick([10, 20, 20, 50, 100] as const);
+  const b = ri(2, total - 2);
+  return { kind: "make-ten", b, total, first: Math.random() < 0.5 };
 }
 
 function genSumWork(): SchoolProblem {
@@ -588,6 +628,9 @@ const GENERATORS: (() => SchoolProblem)[] = [
   genTyler,
   genNumberline,
   genStrategy,
+  // Fresh kinds (Dec 1 2026) — more variety so tests feel less repetitive.
+  genEvenOdd,
+  genMakeTen,
 ];
 
 function genTest(): SchoolProblem[] {
@@ -609,6 +652,25 @@ function grade(p: SchoolProblem, ans: AnswerState): { correct: boolean; feedback
       return ok
         ? { correct: true, feedback: `Correct! ${p.a} + ${p.b} = ${sum}. The ways that work: ${list}.` }
         : { correct: false, feedback: `${p.a} + ${p.b} = ${sum}. Add up each choice — only the ones that make ${sum} count: ${list}.` };
+    }
+    case "even-odd": {
+      if (ans.kind !== "even-odd") return { correct: false, feedback: "" };
+      const correctIdx = p.nums.map((n, i) => ((n % 2 === 0) === p.wantEven ? i : -1)).filter((i) => i >= 0);
+      const ok = ans.selected.length === correctIdx.length && correctIdx.every((i) => ans.selected.includes(i));
+      const word = p.wantEven ? "even" : "odd";
+      const list = p.nums.filter((n) => (n % 2 === 0) === p.wantEven).join(", ");
+      return ok
+        ? { correct: true, feedback: `Correct! The ${word} numbers are: ${list}.` }
+        : { correct: false, feedback: `The ${word} numbers are: ${list}. ${p.wantEven ? "Even" : "Odd"} numbers end in ${p.wantEven ? "0, 2, 4, 6, or 8" : "1, 3, 5, 7, or 9"}.` };
+    }
+    case "make-ten": {
+      if (ans.kind !== "number") return { correct: false, feedback: "" };
+      const answer = p.total - p.b;
+      const eq = p.first ? `? + ${p.b} = ${p.total}` : `${p.b} + ? = ${p.total}`;
+      const ok = Number(ans.value) === answer;
+      return ok
+        ? { correct: true, feedback: `Correct! ${answer} + ${p.b} = ${p.total}.` }
+        : { correct: false, feedback: `${eq} — count up from ${p.b} to ${p.total}: that's ${answer}. So ? = ${answer}.` };
     }
     case "sum-work": {
       if (ans.kind !== "number") return { correct: false, feedback: "" };
@@ -801,6 +863,23 @@ function hints(p: SchoolProblem): string[] {
         `Add up each choice. Only the ones that make ${sum} are right.`,
         `Break ${p.a} into tens and ones: ${p.a} = ${tens(p.a)} + ${ones(p.a)}. Do the same for ${p.b}.`,
         `The ways that work: ${list}.`,
+      ];
+    }
+    case "even-odd": {
+      const word = p.wantEven ? "even" : "odd";
+      const list = p.nums.filter((n) => (n % 2 === 0) === p.wantEven).join(", ");
+      return [
+        `Look at the last digit of each number.`,
+        `${p.wantEven ? "Even" : "Odd"} numbers end in ${p.wantEven ? "0, 2, 4, 6, or 8" : "1, 3, 5, 7, or 9"}.`,
+        `The ${word} numbers are: ${list}.`,
+      ];
+    }
+    case "make-ten": {
+      const answer = p.total - p.b;
+      return [
+        `Count up from ${p.b} to ${p.total}. How many steps?`,
+        `${p.b} + ${answer} = ${p.total}. The missing number makes the total.`,
+        `? = ${answer}.`,
       ];
     }
     case "sum-work":
@@ -1128,6 +1207,14 @@ function model(p: SchoolProblem): ReactNode {
     case "strategy":
     case "decompose":
       return <TensOnesSplit a={p.a} b={p.b} />;
+    case "even-odd":
+      return (
+        <div className="text-center text-lg font-bold leading-snug text-foreground">
+          Even numbers end in 0, 2, 4, 6, 8. Odd numbers end in 1, 3, 5, 7, 9. Check the last digit!
+        </div>
+      );
+    case "make-ten":
+      return <ColumnMath rows={[p.total, p.b]} op="−" />;
     case "model-check":
       return <PartWholeModel whole={String(p.total)} part1={String(p.part)} part2="?" />;
     case "word-missing":
@@ -1411,7 +1498,7 @@ function ProblemView({
         <div>
           <p className="text-lg leading-snug text-foreground">
             <NumBadge n={n} />
-            The table shows the number of shirts in a store.
+            {problem.intro ?? "The table shows the number of shirts in a store."}
           </p>
           <table className="my-3 w-56 border-2 border-foreground/40 text-center text-lg">
             <tbody>
@@ -1426,7 +1513,7 @@ function ProblemView({
             </tbody>
           </table>
           <p className="text-lg leading-snug text-foreground">
-            The manager wants to know the total number of shirts. Which addition problems show a way to find {problem.a} + {problem.b}?
+            {problem.who ?? "The manager"} wants to know the total number of {problem.noun ?? "shirts"}. Which addition problems show a way to find {problem.a} + {problem.b}?
             Choose all the correct answers.
           </p>
           <div className="mt-3 flex flex-col gap-2">
@@ -1456,6 +1543,49 @@ function ProblemView({
         </div>
       );
     }
+    case "even-odd": {
+      const sel = answer.kind === "even-odd" ? answer.selected : [];
+      const toggle = (i: number) =>
+        onAnswer({ kind: "even-odd", selected: sel.includes(i) ? sel.filter((x) => x !== i) : [...sel, i] });
+      return (
+        <div>
+          <p className="text-lg leading-snug text-foreground">
+            <NumBadge n={n} />
+            Choose all the {problem.wantEven ? "even" : "odd"} numbers.
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {problem.nums.map((num, i) => {
+              const on = sel.includes(i);
+              return (
+                <button
+                  key={i}
+                  type="button"
+                  onClick={() => toggle(i)}
+                  className={`flex h-14 w-16 items-center justify-center rounded-xl border-2 text-2xl font-black transition-transform active:scale-95 ${
+                    on ? "border-[var(--dojo-primary)] bg-[var(--dojo-primary)] text-white" : "border-foreground/20 bg-white text-foreground"
+                  }`}
+                >
+                  {num}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      );
+    }
+    case "make-ten":
+      return (
+        <div>
+          <p className="text-lg leading-snug text-foreground">
+            <NumBadge n={n} />
+            What number makes {problem.total}? {problem.first ? `? + ${problem.b} = ${problem.total}` : `${problem.b} + ? = ${problem.total}`}
+          </p>
+          <div className="mt-3">
+            <WritingPad label="Show your work." />
+          </div>
+          <AnswerLine value={numVal} onChange={num} />
+        </div>
+      );
     case "sum-work":
       return (
         <div>
@@ -2063,6 +2193,8 @@ const KNOWN_KINDS = new Set([
   "reverse-numberline",
   "coins-total",
   "coin-value",
+  "even-odd",
+  "make-ten",
 ]);
 
 function loadSaved(): SavedTest | null {
@@ -2084,6 +2216,10 @@ function kindLabel(kind: string): string {
   switch (kind) {
     case "decompose":
       return "Ways to add";
+    case "even-odd":
+      return "Even or odd";
+    case "make-ten":
+      return "Make ten";
     case "sum-work":
       return "Sum";
     case "tyler":
