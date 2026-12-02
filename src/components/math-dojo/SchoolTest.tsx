@@ -2206,6 +2206,10 @@ export function SchoolTestScreen({ onHome }: { onHome: () => void }) {
   const [done, setDone] = useState(saved?.done ?? false);
   const [history, setHistory] = useState<HistoryEntry[]>(() => loadHistory());
   const [showHistory, setShowHistory] = useState(false);
+  // Brief lock on the Next button right after Check, so the second tap of
+  // an accidental double-tap on "Check answer" can't skip the feedback
+  // (Dec 1 2026 — Alan lost a point this way).
+  const [nextLocked, setNextLocked] = useState(false);
 
   useEffect(() => {
     try {
@@ -2224,6 +2228,24 @@ export function SchoolTestScreen({ onHome }: { onHome: () => void }) {
     const g = grade(problem, answer);
     setResults((m) => ({ ...m, [idx]: g.correct }));
     setChecked((m) => ({ ...m, [idx]: true }));
+    setNextLocked(true);
+    window.setTimeout(() => setNextLocked(false), 700);
+  };
+
+  /** Undo an accidental Check (Dec 1 2026): un-grades this problem so a
+   * slipped finger — an extra digit, a tap before finishing — doesn't
+   * count as a mistake. The typed answer stays for fixing. */
+  const undoCheck = () => {
+    setChecked((m) => {
+      const next = { ...m };
+      delete next[idx];
+      return next;
+    });
+    setResults((m) => {
+      const next = { ...m };
+      delete next[idx];
+      return next;
+    });
   };
 
   const newTest = () => {
@@ -2363,6 +2385,15 @@ export function SchoolTestScreen({ onHome }: { onHome: () => void }) {
           >
             {g.correct ? "✅ " : "💡 "}
             {g.feedback}
+            {!g.correct && (
+              <button
+                type="button"
+                onClick={undoCheck}
+                className="mt-2 block rounded-full bg-white px-3 py-1 text-sm font-black text-amber-900 shadow transition-transform active:scale-95"
+              >
+                ↩️ Oops — accidental tap, let me fix it
+              </button>
+            )}
           </div>
         )}
       </div>
@@ -2384,13 +2415,13 @@ export function SchoolTestScreen({ onHome }: { onHome: () => void }) {
           </div>
         ) : idx < problems.length - 1 ? (
           <div className="flex-1">
-            <BigButton variant="primary" small onClick={() => setIdx(idx + 1)}>
+            <BigButton variant="primary" small disabled={nextLocked} onClick={() => setIdx(idx + 1)}>
               Next problem →
             </BigButton>
           </div>
         ) : (
           <div className="flex-1">
-            <BigButton variant="primary" small onClick={finishTest}>
+            <BigButton variant="primary" small disabled={nextLocked} onClick={finishTest}>
               🏁 See my score
             </BigButton>
           </div>
