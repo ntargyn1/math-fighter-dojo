@@ -1263,6 +1263,90 @@ function PartWholeModel({ whole, part1, part2 }: { whole: string; part1: string;
   );
 }
 
+/** Visual hint shown ON the problem (Dec 1, 2026 — Nurlan's request):
+ * for the kinds where Alan gets stuck on WHAT to find (the ? is not at
+ * the end, or there is a hidden first step), a picture of the structure
+ * sits right under the story so he can see it himself instead of asking.
+ * Part-whole kinds get the bar model (whole on top, parts below, ? on
+ * the missing piece); two-step problems get the two-step plan. The
+ * picture shows the structure only — Alan still chooses and computes. */
+function ProblemVisual({ problem }: { problem: SchoolProblem }) {
+  const caption = <p className="mt-1 text-center text-sm font-bold text-foreground/50">Whole on top, parts below — find the ?</p>;
+  switch (problem.kind) {
+    case "start-unknown":
+      return problem.mode === "add" ? (
+        <div>
+          <PartWholeModel whole={String(problem.total)} part1="?" part2={String(problem.b)} />
+          {caption}
+        </div>
+      ) : (
+        <div>
+          <PartWholeModel whole="?" part1={String(problem.total)} part2={String(problem.b)} />
+          {caption}
+        </div>
+      );
+    case "word-missing": {
+      const startMissing = problem.ctx === "chairs" || problem.ctx === "buttons" || problem.ctx === "tents";
+      return (
+        <div>
+          <PartWholeModel
+            whole={String(problem.whole)}
+            part1={startMissing ? "?" : String(problem.known)}
+            part2={startMissing ? String(problem.known) : "?"}
+          />
+          {caption}
+        </div>
+      );
+    }
+    case "missing":
+      return (
+        <div>
+          <PartWholeModel whole={String(problem.end)} part1={String(problem.start)} part2="?" />
+          {caption}
+        </div>
+      );
+    case "fewer":
+    case "more-than":
+      return (
+        <div>
+          <PartWholeModel whole={String(problem.a)} part1="?" part2={String(problem.b)} />
+          {caption}
+        </div>
+      );
+    case "two-step": {
+      const step =
+        problem.form === "minus-minus"
+          ? [`${problem.a} − ${problem.b} = ?`, `? − ${problem.c} = ?`]
+          : problem.form === "plus-minus"
+            ? [`${problem.a} + ${problem.b} = ?`, `? − ${problem.c} = ?`]
+            : problem.form === "minus-plus"
+              ? [`${problem.a} − ${problem.b} = ?`, `? + ${problem.c} = ?`]
+              : problem.form === "fewer-total"
+                ? [`${problem.a} − ${problem.b} = ?`, `${problem.a} + ? = ?`]
+                : [`${problem.a} + ${problem.b} = ?`, `${problem.c} − ? = ?`];
+      const box = "flex flex-col items-center rounded-lg border-2 border-foreground/50 bg-white px-3 py-2";
+      return (
+        <div className="mt-3 flex flex-col items-center gap-1">
+          <div className="flex items-center gap-2">
+            <div className={box}>
+              <span className="text-xs font-black text-foreground/50">STEP 1</span>
+              <span className="text-xl font-black text-foreground">{step[0]}</span>
+            </div>
+            <span className="text-2xl font-black text-foreground">→</span>
+            <div className={box}>
+              <span className="text-xs font-black text-foreground/50">STEP 2</span>
+              <span className="text-xl font-black text-foreground">{step[1]}</span>
+            </div>
+          </div>
+          <p className="text-center text-sm font-bold text-foreground/50">Two steps — do Step 1 first, then use it in Step 2.</p>
+        </div>
+      );
+    }
+    default:
+      return null;
+  }
+}
+
 /** Sensei help — the visual model first (how to set it up, no answer),
  * then the text hints one at a time, like a tutor. */
 function HelpBox({ model, hints, level, onLevel }: { model: ReactNode; hints: string[]; level: number; onLevel: (l: number) => void }) {
@@ -1527,6 +1611,7 @@ function ProblemView({
             <NumBadge n={n} />A garden has {problem.start} {problem.item}. Then more {problem.item} are planted. Now there are {problem.end}{" "}
             {problem.item} in the garden. How many more {problem.item} were planted? Show your work.
           </p>
+          <ProblemVisual problem={problem} />
           <div className="mt-3">
             <WritingPad label="Show your work." />
           </div>
@@ -1552,6 +1637,7 @@ function ProblemView({
             <NumBadge n={n} />
             {story} Show your work.
           </p>
+          <ProblemVisual problem={problem} />
           <div className="mt-3">
             <WritingPad label="Show your work." />
           </div>
@@ -1572,6 +1658,7 @@ function ProblemView({
             <NumBadge n={n} />
             {story} Show your work.
           </p>
+          <ProblemVisual problem={problem} />
           <div className="mt-3">
             <WritingPad label="Show your work." />
           </div>
@@ -1686,6 +1773,7 @@ function ProblemView({
                             ? `A dinosaur had some eggs in a nest. After ${problem.b} eggs hatched, there were still ${problem.total}. How many were in the nest in the beginning?`
                             : `${problem.name} had some ${problem.item}. ${problem.name} gave ${problem.b} away. Now ${problem.name} has ${problem.total} left. How many ${problem.item} did ${problem.name} have in the beginning?`}
           </p>
+          <ProblemVisual problem={problem} />
           <div className="mt-3">
             <WritingPad label="Show your work." />
           </div>
@@ -1709,6 +1797,7 @@ function ProblemView({
                       ? `At the fair, ${problem.a} small horses and ${problem.b} large horses win a red ribbon. ${problem.c} horses win a blue ribbon. How many fewer horses win a red ribbon than a blue ribbon? Show your work.`
                       : `${problem.name} has ${problem.a} red marbles and ${problem.b} blue marbles. ${problem.name2} has ${problem.c} marbles. How many fewer marbles does ${problem.name} have than ${problem.name2}? Show your work.`}
           </p>
+          <ProblemVisual problem={problem} />
           <div className="mt-3">
             <WritingPad label="Show your work — step 1, then step 2." />
           </div>
@@ -1859,6 +1948,7 @@ function ProblemView({
             {problem.name2}. {problem.name} picked up {problem.a} {problem.item}. How many {problem.item} did {problem.name2} pick up? Show
             your work.
           </p>
+          <ProblemVisual problem={problem} />
           <div className="mt-3">
             <WritingPad label="Show your work." />
           </div>
