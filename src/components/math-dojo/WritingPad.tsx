@@ -187,12 +187,14 @@ export function WritingPad({ label, height = 360 }: { label?: string; height?: n
  * on a phone there are no side margins. The drawing clears when the problem
  * changes (resetKey = problem index). Like the pad, it is never graded.
  *
- * A thin strip on the right edge is left uncovered (Nov 30 2026): touches
- * there scroll the page instead of drawing, so the test can still be
- * scrolled on the tablet. A slim scroll track with a position thumb marks
- * the strip.
+ * A strip on the right edge is left uncovered (Nov 30 2026): touches there
+ * scroll the page instead of drawing, so the test can still be scrolled on
+ * the tablet. Dec 1 2026 the strip grew to 48 px with a chunky Mario
+ * red-and-blue thumb (Nurlan's pick) that can be dragged to scroll; swipes
+ * beside the thumb still scroll natively.
  */
-const SCROLL_STRIP = 32; // px of free (scrollable) space on the right edge
+const SCROLL_STRIP = 48; // px of free (scrollable) space on the right edge
+const TRACK_PAD = 10; // px inset of the groove from the top/bottom edge
 
 export function MarginCanvas({ resetKey }: { resetKey: number }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -201,8 +203,9 @@ export function MarginCanvas({ resetKey }: { resetKey: number }) {
   const [tool, setTool] = useState<"pen" | "eraser">("pen");
   const toolRef = useRef(tool);
   toolRef.current = tool;
-  // Scroll position for the thin track's thumb (visual only).
+  // Scroll position for the cartoon thumb (position + drag mapping).
   const [scroll, setScroll] = useState({ top: 0, height: 0, view: 0 });
+  const dragRef = useRef<{ startY: number; startScroll: number } | null>(null);
 
   useEffect(() => {
     const read = () => {
@@ -301,12 +304,36 @@ export function MarginCanvas({ resetKey }: { resetKey: number }) {
     if (canvas && ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
   };
 
-  // Thumb geometry for the thin scroll track: its height is the visible
-  // fraction of the page, its top the scrolled fraction (px within the
-  // full-height track). Hidden when the page fits without scrolling.
+  // Thumb geometry for the cartoon scroll track: the groove is inset by
+  // TRACK_PAD; the thumb's height is the visible fraction of the page
+  // (at least 56 px so small fingers can grab it), its top the scrolled
+  // fraction. Hidden when the page fits without scrolling.
   const scrollable = scroll.height > scroll.view + 1;
-  const thumbH = scrollable ? Math.max(40, (scroll.view / scroll.height) * scroll.view) : 0;
-  const thumbTop = scrollable ? (scroll.top / (scroll.height - scroll.view)) * (scroll.view - thumbH) : 0;
+  const trackH = Math.max(0, scroll.view - TRACK_PAD * 2);
+  const thumbH = scrollable ? Math.min(trackH, Math.max(56, (scroll.view / scroll.height) * trackH)) : 0;
+  const thumbTop = scrollable ? TRACK_PAD + (scroll.top / (scroll.height - scroll.view)) * (trackH - thumbH) : 0;
+
+  // Dragging the thumb scrolls the page: finger travel maps onto the
+  // scroll range in proportion to the thumb's travel inside the groove.
+  const onThumbDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    const el = document.scrollingElement ?? document.documentElement;
+    dragRef.current = { startY: e.clientY, startScroll: el.scrollTop };
+  };
+  const onThumbMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const drag = dragRef.current;
+    if (!drag) return;
+    e.preventDefault();
+    const el = document.scrollingElement ?? document.documentElement;
+    const travel = Math.max(1, trackH - thumbH);
+    const range = Math.max(0, el.scrollHeight - window.innerHeight);
+    const next = drag.startScroll + (e.clientY - drag.startY) * (range / travel);
+    window.scrollTo(0, Math.min(range, Math.max(0, next)));
+  };
+  const onThumbUp = () => {
+    dragRef.current = null;
+  };
 
   return (
     <>
@@ -320,20 +347,32 @@ export function MarginCanvas({ resetKey }: { resetKey: number }) {
         onPointerCancel={onUp}
         onPointerLeave={onUp}
       />
-      {/* Thin scroll strip: the canvas stops short of the right edge, so a
-          swipe here scrolls the page instead of drawing. The track and
-          thumb are a visual cue only (pointer-events-none). */}
+      {/* Scroll strip: the canvas stops short of the right edge, so a swipe
+          here scrolls the page instead of drawing. The Mario red-and-blue
+          thumb (Dec 1 2026) can also be grabbed and dragged; the rest of
+          the strip stays pointer-events-none so swipes scroll natively. */}
       <div
         aria-hidden="true"
         className="pointer-events-none fixed inset-y-0 right-0 z-20 hidden md:block"
         style={{ width: SCROLL_STRIP }}
       >
-        <div className="absolute inset-y-0 right-[13px] w-[6px] rounded-full bg-foreground/10" />
+        <div
+          className="absolute left-1/2 w-4 -translate-x-1/2 rounded-full border-2 border-[#3b82f6] bg-[#bfdbfe]"
+          style={{ top: TRACK_PAD, bottom: TRACK_PAD }}
+        />
         {scrollable && (
           <div
-            className="absolute right-[11px] w-[10px] rounded-full bg-foreground/35"
+            className="pointer-events-auto absolute left-1/2 flex w-[34px] -translate-x-1/2 touch-none flex-col items-center justify-center gap-[7px] rounded-full border-[3px] border-[#7f1d1d] bg-[#e52521] shadow-[0_3px_0_#7f1d1d,0_6px_12px_rgba(0,0,0,0.25)]"
             style={{ top: thumbTop, height: thumbH }}
-          />
+            onPointerDown={onThumbDown}
+            onPointerMove={onThumbMove}
+            onPointerUp={onThumbUp}
+            onPointerCancel={onThumbUp}
+          >
+            <span className="h-[7px] w-[7px] rounded-full bg-white" />
+            <span className="h-[7px] w-[7px] rounded-full bg-white" />
+            <span className="h-[7px] w-[7px] rounded-full bg-white" />
+          </div>
         )}
       </div>
       <div className="fixed bottom-3 left-3 z-20 hidden gap-2 md:flex">
