@@ -6,13 +6,14 @@ import { WritingPad, MarginCanvas } from "./WritingPad";
  * School Test — practice problems in the same format as the Grade 2 Unit 2
  * Mid-Unit Assessment: same problem types, same paper look (numbered
  * problems, "Show your work.", "Solution ___"), new numbers every test.
- * Fourteen problems, drawn as a random mix from seventeen kinds (Nov 29,
+ * Fourteen problems, drawn as a random mix from nineteen kinds (Nov 29,
  * 2026 — the kinds and their order change every test, so the sequence
  * can't be memorized): Lesson 9 kinds (how-many-more, yes-or-no,
  * start-unknown, two-step, model check, the fluency-sheet missing-part
  * kind, choose-the-equations, "fewer / less than", explain-how,
  * choose-equations-for-a-total, "more than" find-the-smaller, and
- * read-the-number-line-model), plus Unit 2 assessment kinds (decompose,
+ * read-the-number-line-model), Lesson 10 coin kinds (count the coins'
+ * total value, a coin's value), plus Unit 2 assessment kinds (decompose,
  * sum, Tyler check, number line, strategy). The two-step
  * problem now covers all five forms from
  * the Lesson 9 workbook and quiz (take away twice, add then take away,
@@ -111,7 +112,16 @@ type SchoolProblem =
    * Dalila's model): read a number-line model — it jumps back from start
    * to end — and pick the subtraction equation it solves. The jumps are
    * labelled; their total is the amount taken away. */
-  | { kind: "reverse-numberline"; name: string; start: number; end: number; jumps: number[]; options: string[]; correct: number };
+  | { kind: "reverse-numberline"; name: string; start: number; end: number; jumps: number[]; options: string[]; correct: number }
+  /** Coins — total value (Dec 1 school work, Lesson 10.1 Coin
+   * Identification): count a set of coins (quarters/dimes/nickels/
+   * pennies) and find the total in cents. Practices coin values and
+   * skip-counting (count the biggest coins first). */
+  | { kind: "coins-total"; name: string; quarters: number; dimes: number; nickels: number; pennies: number }
+  /** Coins — one coin's value (Dec 1 school work, Lesson 10.1 "Label
+   * each coin and the value"): how many cents is this coin worth?
+   * Penny 1¢, nickel 5¢, dime 10¢, quarter 25¢. */
+  | { kind: "coin-value"; coin: "penny" | "nickel" | "dime" | "quarter" };
 
 type AnswerState =
   | { kind: "decompose"; selected: number[] }
@@ -499,6 +509,58 @@ function genReverseNumberline(): SchoolProblem {
   }
 }
 
+/** Coin values in cents (Lesson 10). */
+const COIN_CENTS = { penny: 1, nickel: 5, dime: 10, quarter: 25 } as const;
+
+/** Total value in cents of a set of coins. */
+function coinsTotal(q: number, d: number, n: number, p: number): number {
+  return 25 * q + 10 * d + 5 * n + p;
+}
+
+/** "2 quarters, 3 dimes, 1 nickel, and 4 pennies" — zero counts omitted,
+ * singular/plural handled. */
+function coinListText(q: number, d: number, n: number, p: number): string {
+  const parts: string[] = [];
+  if (q) parts.push(`${q} quarter${q > 1 ? "s" : ""}`);
+  if (d) parts.push(`${d} dime${d > 1 ? "s" : ""}`);
+  if (n) parts.push(`${n} nickel${n > 1 ? "s" : ""}`);
+  if (p) parts.push(`${p} penn${p > 1 ? "ies" : "y"}`);
+  if (parts.length <= 1) return parts[0] ?? "";
+  if (parts.length === 2) return `${parts[0]} and ${parts[1]}`;
+  return `${parts.slice(0, -1).join(", ")}, and ${parts[parts.length - 1]}`;
+}
+
+/** Per-type value breakdown, e.g. "2 quarters = 50¢ • 3 dimes = 30¢". */
+function coinBreakdown(q: number, d: number, n: number, p: number): string {
+  const parts: string[] = [];
+  if (q) parts.push(`${q} quarter${q > 1 ? "s" : ""} = ${25 * q}¢`);
+  if (d) parts.push(`${d} dime${d > 1 ? "s" : ""} = ${10 * d}¢`);
+  if (n) parts.push(`${n} nickel${n > 1 ? "s" : ""} = ${5 * n}¢`);
+  if (p) parts.push(`${p} penn${p > 1 ? "ies" : "y"} = ${p}¢`);
+  return parts.join("  •  ");
+}
+
+/** Coins — total value (Lesson 10): a set of coins worth 15–99¢ with at
+ * least two kinds of coin, so the child has to count by 25s, 10s, 5s,
+ * then 1s. */
+function genCoinsTotal(): SchoolProblem {
+  for (;;) {
+    const quarters = ri(0, 3);
+    const dimes = ri(0, 4);
+    const nickels = ri(0, 4);
+    const pennies = ri(0, 9);
+    const kinds = [quarters, dimes, nickels, pennies].filter((c) => c > 0).length;
+    const total = coinsTotal(quarters, dimes, nickels, pennies);
+    if (kinds >= 2 && total >= 15 && total <= 99)
+      return { kind: "coins-total", name: kid(), quarters, dimes, nickels, pennies };
+  }
+}
+
+/** Coins — one coin's value (Lesson 10): recall 1¢ / 5¢ / 10¢ / 25¢. */
+function genCoinValue(): SchoolProblem {
+  return { kind: "coin-value", coin: pick(["penny", "nickel", "dime", "quarter"] as const) };
+}
+
 /** Every test is a random mix (Nov 29, 2026 — Nurlan's request): the
  * generators are shuffled and the first fourteen are used, so the kinds
  * and their order change every test and Alan can't memorize the sequence.
@@ -517,6 +579,9 @@ const GENERATORS: (() => SchoolProblem)[] = [
   genChooseTotal,
   genMoreThan,
   genReverseNumberline,
+  // Lesson 10 (coins).
+  genCoinsTotal,
+  genCoinValue,
   // Unit 2 assessment.
   genDecompose,
   genSumWork,
@@ -701,6 +766,23 @@ function grade(p: SchoolProblem, ans: AnswerState): { correct: boolean; feedback
       return ok
         ? { correct: true, feedback: `Right! The jumps add up to ${jumps} = ${total}, and the model lands on ${p.end}: ${p.start} − ${total} = ${p.end}.` }
         : { correct: false, feedback: `Read the model: it starts at ${p.start}, the jumps add up to ${jumps} = ${total}, and it lands on ${p.end}. So the problem is ${p.start} − ${total} = ${p.end}.` };
+    }
+    case "coins-total": {
+      if (ans.kind !== "number") return { correct: false, feedback: "" };
+      const total = coinsTotal(p.quarters, p.dimes, p.nickels, p.pennies);
+      const ok = Number(ans.value) === total;
+      const bd = coinBreakdown(p.quarters, p.dimes, p.nickels, p.pennies);
+      return ok
+        ? { correct: true, feedback: `Correct! ${bd}. In all: ${total}¢.` }
+        : { correct: false, feedback: `Count the biggest coins first: ${bd}. Add them up: ${total}¢ in all.` };
+    }
+    case "coin-value": {
+      if (ans.kind !== "number") return { correct: false, feedback: "" };
+      const cents = COIN_CENTS[p.coin];
+      const ok = Number(ans.value) === cents;
+      return ok
+        ? { correct: true, feedback: `Correct! A ${p.coin} is worth ${cents}¢.` }
+        : { correct: false, feedback: `A ${p.coin} is worth ${cents}¢. Remember: penny 1¢, nickel 5¢, dime 10¢, quarter 25¢.` };
     }
   }
 }
@@ -908,6 +990,27 @@ function hints(p: SchoolProblem): string[] {
         `Start − jumps = end: ${p.start} − ${total} = ${p.end}.`,
       ];
     }
+    case "coins-total": {
+      const total = coinsTotal(p.quarters, p.dimes, p.nickels, p.pennies);
+      const bd = coinBreakdown(p.quarters, p.dimes, p.nickels, p.pennies);
+      return [
+        `Coin values: quarter 25¢, dime 10¢, nickel 5¢, penny 1¢. Count the biggest coins first.`,
+        `${bd}.`,
+        `Add them up: ${total}¢ in all.`,
+      ];
+    }
+    case "coin-value": {
+      const cents = COIN_CENTS[p.coin];
+      const rel =
+        p.coin === "penny"
+          ? `A penny is the smallest coin — just 1 cent.`
+          : p.coin === "nickel"
+            ? `A nickel is worth 5 pennies.`
+            : p.coin === "dime"
+              ? `A dime is worth 2 nickels: 5 + 5 = 10.`
+              : `Four quarters make a dollar: 25 + 25 + 25 + 25 = 100.`;
+      return [`Coin values: penny 1¢, nickel 5¢, dime 10¢, quarter 25¢.`, rel, `A ${p.coin} is worth ${cents}¢.`];
+    }
   }
 }
 
@@ -1043,6 +1146,32 @@ function model(p: SchoolProblem): ReactNode {
       return (
         <div className="text-center text-lg font-bold leading-snug text-foreground">
           Look at the number line. It starts at {p.start} and lands on {p.end}. Add the jumps — how far back did it go?
+        </div>
+      );
+    case "coins-total": {
+      // Show what each kind of coin is worth; the child adds them up.
+      const rows: string[] = [];
+      if (p.quarters) rows.push(`${p.quarters} quarter${p.quarters > 1 ? "s" : ""} = ${25 * p.quarters}¢`);
+      if (p.dimes) rows.push(`${p.dimes} dime${p.dimes > 1 ? "s" : ""} = ${10 * p.dimes}¢`);
+      if (p.nickels) rows.push(`${p.nickels} nickel${p.nickels > 1 ? "s" : ""} = ${5 * p.nickels}¢`);
+      if (p.pennies) rows.push(`${p.pennies} penn${p.pennies > 1 ? "ies" : "y"} = ${p.pennies}¢`);
+      return (
+        <div className="text-center text-lg font-bold leading-snug text-foreground">
+          {rows.map((r, i) => (
+            <div key={i}>{r}</div>
+          ))}
+          <div className="mt-1">Add them up — how many cents in all?</div>
+        </div>
+      );
+    }
+    case "coin-value":
+      // Reference chart of the coin values.
+      return (
+        <div className="text-center text-lg font-bold leading-snug text-foreground">
+          <div>penny = 1¢</div>
+          <div>nickel = 5¢</div>
+          <div>dime = 10¢</div>
+          <div>quarter = 25¢</div>
         </div>
       );
   }
@@ -1777,6 +1906,30 @@ function ProblemView({
         </div>
       );
     }
+    case "coins-total":
+      return (
+        <div>
+          <p className="text-lg leading-snug text-foreground">
+            <NumBadge n={n} />
+            {problem.name} has {coinListText(problem.quarters, problem.dimes, problem.nickels, problem.pennies)}. How many cents does{" "}
+            {problem.name} have in all? Show your work.
+          </p>
+          <div className="mt-3">
+            <WritingPad label="Show your work — count the biggest coins first." />
+          </div>
+          <AnswerLine value={numVal} onChange={num} />
+        </div>
+      );
+    case "coin-value":
+      return (
+        <div>
+          <p className="text-lg leading-snug text-foreground">
+            <NumBadge n={n} />
+            How many cents is a {problem.coin} worth?
+          </p>
+          <AnswerLine value={numVal} onChange={num} />
+        </div>
+      );
   }
 }
 
@@ -1818,6 +1971,8 @@ const KNOWN_KINDS = new Set([
   "choose-total",
   "more-than",
   "reverse-numberline",
+  "coins-total",
+  "coin-value",
 ]);
 
 function loadSaved(): SavedTest | null {
@@ -1873,6 +2028,10 @@ function kindLabel(kind: string): string {
       return "More than";
     case "reverse-numberline":
       return "Read the model";
+    case "coins-total":
+      return "Counting coins";
+    case "coin-value":
+      return "Coin value";
     default:
       return "Strategy";
   }
