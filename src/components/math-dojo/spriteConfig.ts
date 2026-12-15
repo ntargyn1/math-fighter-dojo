@@ -174,7 +174,7 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
   kai: {
     idle: strip("/sprites/kai-idle-v1.png", 12, true, 12),
     jab: strip("/sprites/kai-light-v1.png", 16, false, 10), // Dragon Breath (themed light, Dec 15)
-    kick: strip("/sprites/kai-medium-v1.png", 14, false, 11), // Wing Kick: wings out, flies up, diving kick
+    kick: strip("/sprites/kai-medium-v2.png", 14, false, 12), // Wing Kick: wings out, flies HIGH, horizontal flying kick (airborne height preserved)
     booger: strip("/sprites/kai-heavy2-v1.png", 12, false, 11), // Dragon Claws X-slash
     block: strip("/sprites/kai-block-v1.png", 20, true, 10),
     hit: strip("/sprites/kai-hit-v1.png", 28, false, 10),
@@ -192,7 +192,7 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
   rex: {
     idle: strip("/sprites/rex-idle-v2.png", 12, true, 8),
     jab: strip("/sprites/rex-light-v1.png", 16, false, 10), // Claw Slash (themed light, Dec 15)
-    kick: strip("/sprites/rex-medium-v1.png", 14, false, 11), // Dino Stomp: spikes out, jump stomp
+    kick: strip("/sprites/rex-medium-v2.png", 14, false, 11), // Dino Stomp: tail+spikes, HIGH jump, stomp down (airborne height preserved)
     booger: strip("/sprites/rex-heavy-v2.png", 12, false, 8),
     block: strip("/sprites/rex-block-v1.png", 20, true, 9),
     hit: strip("/sprites/rex-hit-v1.png", 28, false, 10),
