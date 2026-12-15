@@ -465,7 +465,7 @@ function useFightFx() {
     // wooden animation): defender sprays the extinguisher / throws
     // the steak laughing, attacker rages with steam from the ears.
     const def = play(defender, prop === "steak" ? "steak" : "extinguisher");
-    const atk = play(attacker, "angry");
+    const atk = play(attacker, prop === "steak" ? "chase" : "angry"); // Rex chases the steak instead of raging
     await Promise.all([def, atk]);
   };
 

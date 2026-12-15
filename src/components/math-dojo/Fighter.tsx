@@ -7,7 +7,7 @@ import { CHARACTERS, type CharacterId, type StripConfig } from "./spriteConfig";
  * Procedural motion (lunge, hitstop, knockback, KO fall) runs on the container;
  * the sprite strip inside plays frames with CSS steps(). Only the sprite element is mirrored.
  */
-export type FighterState = "idle" | "intro" | "jab" | "kick" | "booger" | "block" | "hit" | "ko" | "victory" | "super" | "charge" | "extinguisher" | "steak" | "angry";
+export type FighterState = "idle" | "intro" | "jab" | "kick" | "booger" | "block" | "hit" | "ko" | "victory" | "super" | "charge" | "extinguisher" | "steak" | "angry" | "chase";
 export type AttackMove = "jab" | "kick" | "booger" | "super";
 export type Facing = "left" | "right";
 
@@ -282,7 +282,8 @@ export function Fighter({
         }
         case "extinguisher":
         case "steak":
-        case "angry": {
+        case "angry":
+        case "chase": {
           // Funny super-block strips (Dec 15 2026): real cartoon
           // animation, plays once; fighters without the strip fall
           // back to block (defender) / idle (angry attacker).
@@ -292,7 +293,7 @@ export function Fighter({
             show(strip);
             await finished;
             if (!alive) return;
-          } else if (state !== "angry") {
+          } else if (state !== "angry" && state !== "chase") {
             const finished = new Promise<void>((r) => (stripDone.current = r));
             show(sprites.block);
             await wait(900);
