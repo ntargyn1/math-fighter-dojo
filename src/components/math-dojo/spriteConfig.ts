@@ -166,6 +166,8 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
     kick: strip("/sprites/luca-kick-v3.png", 12, false, 12),
     booger: strip("/sprites/luca-reaper-v3.png", 12, false, 28),
     block: strip("/sprites/luca-block-v3.png", 20, true, 12),
+    extinguisher: strip("/sprites/luca-extinguisher-v1.png", 12, false, 11),
+    steak: strip("/sprites/luca-steak-v1.png", 12, false, 12),
     // Nov 21 2026 (FlexFox prompts): real hit strip. Guard -> recoil
     // (eyes shut, pained grimace, fists up) -> guard. KO v2 (Nov 21):
     // the v1 video never fell; v2 with the faster "suddenly stumbles,
