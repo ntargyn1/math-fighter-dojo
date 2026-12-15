@@ -395,8 +395,10 @@ function useFightFx() {
     // for the dash, not just the lunge. Boogers are unchanged — the
     // effect travels on its own.
     const impactMs =
-      (move === "jab" || move === "kick") && (effect === "fire" || effect === "tail" || effect === "spikes")
-        ? 750 // themed light/medium (Dragon Breath, Wing Kick, Claw Slash, Dino Stomp): dash in, then the strike lands mid-strip
+      effect === "spikes"
+        ? 380 // Dino Stomp: Rex's feet land ~290ms into the 11f@14 strip, spikes erupt under the defender right after
+        : (move === "jab" || move === "kick") && (effect === "fire" || effect === "tail")
+        ? 750 // themed light/medium (Dragon Breath, Wing Kick, Claw Slash): dash in, then the strike lands mid-strip
         : move === "super"
         ? effect === "tail"
           ? REX_SUPER_IMPACT_MS
@@ -500,26 +502,47 @@ function FireMark({ side, emoji = "🔥" }: { side: Side; emoji?: string }) {
 
 /** Ground spikes erupting under the defender when Rex's Dino Stomp
  * lands (Dec 15 2026, Nurlan: the stomp must send spikes out of the
- * ground into the opponent). */
+ * ground into the opponent; spikes styled like Rex's dinosaur tail —
+ * curved green blades with side barbs and scale rings). */
 function SpikeMark() {
-  const spikes = [46, 78, 104, 78, 46];
+  const spikes = [52, 86, 118, 86, 52];
   return (
-    <div className="pointer-events-none absolute bottom-[2%] left-1/2 flex -translate-x-1/2 items-end">
+    <div className="pointer-events-none absolute bottom-[1%] left-1/2 flex -translate-x-1/2 items-end">
       {spikes.map((h, i) => (
         <motion.div
           key={i}
           initial={{ y: h, opacity: 1 }}
-          animate={{ y: [h, 0, 0, h], opacity: [1, 1, 1, 0.9] }}
+          animate={{ y: [h, 0, 0, h], opacity: [1, 1, 1, 0.95] }}
           transition={{ duration: 0.85, times: [0, 0.22, 0.7, 1], delay: i * 0.05, ease: "easeOut" }}
-          style={{
-            width: 30,
-            height: h,
-            marginLeft: i === 0 ? 0 : -7,
-            background: "linear-gradient(180deg,#4ade80 0%,#16a34a 55%,#14532d 100%)",
-            clipPath: "polygon(50% 0%, 100% 100%, 0% 100%)",
-            filter: "drop-shadow(0 0 2px rgba(20,83,45,0.8))",
-          }}
-        />
+          style={{ marginLeft: i === 0 ? 0 : -10 }}
+        >
+          <svg width={44} height={h} viewBox="0 0 44 120" preserveAspectRatio="none" aria-hidden>
+            <defs>
+              <linearGradient id={`spike-g-${i}`} x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stopColor="#22c55e" />
+                <stop offset="45%" stopColor="#4ade80" />
+                <stop offset="100%" stopColor="#15803d" />
+              </linearGradient>
+            </defs>
+            {/* main curved tail-blade */}
+            <path
+              d="M22 2 C30 34 36 74 40 120 L4 120 C8 74 14 34 22 2 Z"
+              fill={`url(#spike-g-${i})`}
+              stroke="#14532d"
+              strokeWidth="3"
+              strokeLinejoin="round"
+            />
+            {/* side barbs like the spikes along Rex's tail */}
+            <path d="M10 62 L-2 82 L12 84 Z" fill="#16a34a" stroke="#14532d" strokeWidth="2.5" strokeLinejoin="round" />
+            <path d="M34 62 L46 82 L32 84 Z" fill="#16a34a" stroke="#14532d" strokeWidth="2.5" strokeLinejoin="round" />
+            <path d="M13 38 L3 54 L15 56 Z" fill="#22c55e" stroke="#14532d" strokeWidth="2.5" strokeLinejoin="round" />
+            <path d="M31 38 L41 54 L29 56 Z" fill="#22c55e" stroke="#14532d" strokeWidth="2.5" strokeLinejoin="round" />
+            {/* scale rings */}
+            <path d="M11 92 Q22 98 33 92" fill="none" stroke="#14532d" strokeWidth="2" opacity="0.45" />
+            <path d="M14 70 Q22 75 30 70" fill="none" stroke="#14532d" strokeWidth="2" opacity="0.4" />
+            <path d="M17 48 Q22 52 27 48" fill="none" stroke="#14532d" strokeWidth="2" opacity="0.35" />
+          </svg>
+        </motion.div>
       ))}
     </div>
   );
