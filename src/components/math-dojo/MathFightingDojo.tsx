@@ -90,8 +90,8 @@ const mediumFor = (c: CharacterId) =>
       : { label: PUNCHES.medium.label, emoji: PUNCHES.medium.emoji };
 
 /** Which visible hit mark a fighter's heavy leaves on the defender. */
-const effectFor = (c: CharacterId) =>
-  c === "bayan" ? "scratch" : c === "kash" ? "hammer" : c === "luca" ? "scythe" : c === "kai" ? "fire" : c === "rex" ? "tail" : "slime";
+const effectFor = (c: CharacterId, punch?: PunchKind) =>
+  c === "bayan" ? "scratch" : c === "kash" ? "hammer" : c === "luca" ? "scythe" : c === "kai" ? "fire" : c === "rex" ? (punch === "medium" ? "spikes" : "tail") : "slime";
 
 /** SUPER unlock (Dec 15 2026, Nurlan's direction): transforming-kid
  * fighters get a full-transformation ultimate animation, unlocked at
@@ -380,7 +380,7 @@ function useFightFx() {
   // "slime" for Alan's and Mateo's monster booger, "scratch" for Bayan's
   // cat, "hammer" for Kash's Roblox sledgehammer, "scythe" for Luca's Grim
   // Reaper, "none" for the boss (an emoji, it has no monster or cat).
-  const strike = async (attacker: Side, text: string, shake: boolean, move: AttackMove = "jab", reaction: "hit" | "block" = "hit", effect: "slime" | "scratch" | "hammer" | "scythe" | "fire" | "tail" | "none" = "none") => {
+  const strike = async (attacker: Side, text: string, shake: boolean, move: AttackMove = "jab", reaction: "hit" | "block" = "hit", effect: "slime" | "scratch" | "hammer" | "scythe" | "fire" | "tail" | "spikes" | "none" = "none") => {
     const defender: Side = attacker === "top" ? "bottom" : "top";
     // The heavy's contact frame differs per fighter (Alan's and Mateo's
     // monster slaps at ~2.0s, Bayan's cat starts scratching at ~1.33s,
@@ -395,7 +395,7 @@ function useFightFx() {
     // for the dash, not just the lunge. Boogers are unchanged — the
     // effect travels on its own.
     const impactMs =
-      (move === "jab" || move === "kick") && (effect === "fire" || effect === "tail")
+      (move === "jab" || move === "kick") && (effect === "fire" || effect === "tail" || effect === "spikes")
         ? 750 // themed light/medium (Dragon Breath, Wing Kick, Claw Slash, Dino Stomp): dash in, then the strike lands mid-strip
         : move === "super"
         ? effect === "tail"
@@ -425,9 +425,10 @@ function useFightFx() {
     }
     await wait(impactMs); // impact frame
     addFx(defender, text, reaction === "hit");
-    if (reaction === "hit" && (move === "booger" || move === "super" || effect === "fire" || effect === "tail")) {
+    if (reaction === "hit" && (move === "booger" || move === "super" || effect === "fire" || effect === "tail" || effect === "spikes")) {
       if (effect === "slime") addSlime(defender);
       else if (effect === "scratch") addScratch(defender);
+      else if (effect === "spikes") addFire(defender, "spikes");
       else if (effect === "fire" || effect === "tail") addFire(defender, effect === "tail" ? "💥" : "🔥");
     }
     const def = play(defender, reaction);
@@ -493,6 +494,33 @@ function FireMark({ side, emoji = "🔥" }: { side: Side; emoji?: string }) {
       >
         {emoji}
       </motion.div>
+    </div>
+  );
+}
+
+/** Ground spikes erupting under the defender when Rex's Dino Stomp
+ * lands (Dec 15 2026, Nurlan: the stomp must send spikes out of the
+ * ground into the opponent). */
+function SpikeMark() {
+  const spikes = [46, 78, 104, 78, 46];
+  return (
+    <div className="pointer-events-none absolute bottom-[2%] left-1/2 flex -translate-x-1/2 items-end">
+      {spikes.map((h, i) => (
+        <motion.div
+          key={i}
+          initial={{ y: h, opacity: 1 }}
+          animate={{ y: [h, 0, 0, h], opacity: [1, 1, 1, 0.9] }}
+          transition={{ duration: 0.85, times: [0, 0.22, 0.7, 1], delay: i * 0.05, ease: "easeOut" }}
+          style={{
+            width: 30,
+            height: h,
+            marginLeft: i === 0 ? 0 : -7,
+            background: "linear-gradient(180deg,#4ade80 0%,#16a34a 55%,#14532d 100%)",
+            clipPath: "polygon(50% 0%, 100% 100%, 0% 100%)",
+            filter: "drop-shadow(0 0 2px rgba(20,83,45,0.8))",
+          }}
+        />
+      ))}
     </div>
   );
 }
@@ -661,9 +689,9 @@ function FighterSlot({ fx, side, color, bossEmoji, character }: { fx: FightFx; s
         ))}
       {fx.fires
         .filter((b) => b.side === side)
-        .map((b) => (
-          <FireMark key={b.id} side={side} emoji={b.text || "🔥"} />
-        ))}
+        .map((b) =>
+          b.text === "spikes" ? <SpikeMark key={b.id} /> : <FireMark key={b.id} side={side} emoji={b.text || "🔥"} />,
+        )}
       {fx.scratches
         .filter((b) => b.side === side)
         .map((b) => (
@@ -1203,7 +1231,7 @@ function BattleScreen({
       sfx.punch(r.ultimate || round.punch === "heavy");
       npc -= r.damage;
       setNpcHealth(npc);
-      await fx.strike("bottom", `-${r.damage}`, r.ultimate || round.punch !== "light", r.ultimate ? ultimateMoveFor(character, wins) : round.punch === "heavy" ? "booger" : round.punch === "medium" ? "kick" : "jab", "hit", r.ultimate || round.punch === "heavy" || character === "kai" || character === "rex" ? effectFor(character) : "none");
+      await fx.strike("bottom", `-${r.damage}`, r.ultimate || round.punch !== "light", r.ultimate ? ultimateMoveFor(character, wins) : round.punch === "heavy" ? "booger" : round.punch === "medium" ? "kick" : "jab", "hit", r.ultimate || round.punch === "heavy" || character === "kai" || character === "rex" ? effectFor(character, round.punch) : "none");
     } else if (r.counter > 0) {
       sfx.whoosh();
       await wait(120);
@@ -1450,7 +1478,7 @@ function TwoPlayerBattleScreen({
     const next = { ...health };
     // Heavy effect is per-fighter: Bayan's cat scratch, Kash's Roblox
     // hammer, everyone else's booger monster.
-    const atkEffect = effectFor(chars[attacker]);
+    const atkEffect = effectFor(chars[attacker], round.punch);
     const defEffect = effectFor(chars[defender]);
     if (r.hit) {
       if (r.ultimate) playUltimateAnimation();
