@@ -98,6 +98,22 @@ const effectFor = (c: CharacterId, punch?: PunchKind) =>
  * Green belt (10 wins). Before that, ULTIMATE keeps the heavy
  * animation with ultimate damage, exactly as before. */
 const SUPER_UNLOCK_WINS = 10;
+/** FUNNY BLOCKS ON SUPERS (Dec 15 2026, Nurlan's idea): when a SUPER
+ * is unleashed, the attacker winds up and freezes while a block
+ * problem is solved — defender solves it (two-player) / attacker
+ * solves it to land the super (single-player) — and a correct block
+ * answer stops the super with a comedy prop: fire extinguisher vs
+ * Kai's dragon flame (defender laughs, Kai is furious), giant steak
+ * vs Rex's T-rex (it eats the steak instead). Block is per ELEMENT,
+ * not per character pair, so new fighters inherit it. */
+const superBlockFor = (c: CharacterId) =>
+  c === "kai"
+    ? { prop: "extinguisher", emoji: "🧯", label: "🧯 BLOCKED! The fire is out! Kai is furious! 😡" }
+    : c === "rex"
+      ? { prop: "steak", emoji: "🥩", label: "🥩 BLOCKED! The T-rex eats the steak instead! 😋" }
+      : null;
+const SUPER_BLOCK_SECONDS = 12;
+
 const ultimateMoveFor = (c: CharacterId, wins: number): AttackMove =>
   CHARACTERS[c].super && wins >= SUPER_UNLOCK_WINS ? "super" : "booger";
 
@@ -438,6 +454,17 @@ function useFightFx() {
     await Promise.all([atk, def]);
   };
 
+  /** Comedy super block: defender plays block strip with the prop
+   * (extinguisher foam / steak), attacker gets the angry mark. */
+  const funnyBlock = async (attacker: Side, prop: string) => {
+    const defender: Side = attacker === "top" ? "bottom" : "top";
+    addFire(defender, prop);
+    addFire(attacker, "angry");
+    addFx(defender, "BLOCKED!", false);
+    await play(defender, "block");
+    await wait(500);
+  };
+
   const dodge = async (side: Side, text: string) => {
     addFx(side, text, false);
     await play(side, "block");
@@ -449,7 +476,7 @@ function useFightFx() {
     await wait(700);
   };
 
-  return { stage, states, onEnd, popups, bursts, slimes, scratches, fires, monsters, vsIntro, showVsIntro, ko, strike, dodge, knockOut, play };
+  return { stage, states, onEnd, popups, bursts, slimes, scratches, fires, monsters, vsIntro, showVsIntro, ko, strike, dodge, knockOut, play, funnyBlock };
 }
 type FightFx = ReturnType<typeof useFightFx>;
 
@@ -544,6 +571,32 @@ function SpikeMark() {
           </svg>
         </motion.div>
       ))}
+    </div>
+  );
+}
+
+/** Comedy prop for a blocked super: extinguisher with foam burst,
+ * giant steak, or the attacker's angry face. */
+function PropMark({ kind }: { kind: string }) {
+  const emoji = kind === "extinguisher" ? "🧯" : kind === "steak" ? "🥩" : "😡";
+  return (
+    <div className="pointer-events-none absolute left-1/2 top-[4%] -translate-x-1/2">
+      <motion.div
+        initial={{ scale: 0.3, y: 30, opacity: 0 }}
+        animate={{ scale: [0.3, 1.35, 1.1], y: [30, -6, 0], opacity: [0, 1, 1, 0] }}
+        transition={{ duration: 1.15, times: [0, 0.3, 0.75, 1], ease: "easeOut" }}
+        className="relative text-7xl"
+      >
+        {emoji}
+        {kind === "extinguisher" && (
+          <>
+            <span className="absolute -left-8 top-6 text-4xl">🫧</span>
+            <span className="absolute -right-8 top-2 text-4xl">🫧</span>
+            <span className="absolute left-2 -top-6 text-3xl">😂</span>
+          </>
+        )}
+        {kind === "steak" && <span className="absolute left-2 -top-6 text-3xl">😋</span>}
+      </motion.div>
     </div>
   );
 }
@@ -713,7 +766,13 @@ function FighterSlot({ fx, side, color, bossEmoji, character }: { fx: FightFx; s
       {fx.fires
         .filter((b) => b.side === side)
         .map((b) =>
-          b.text === "spikes" ? <SpikeMark key={b.id} /> : <FireMark key={b.id} side={side} emoji={b.text || "🔥"} />,
+          b.text === "spikes" ? (
+            <SpikeMark key={b.id} />
+          ) : b.text === "extinguisher" || b.text === "steak" || b.text === "angry" ? (
+            <PropMark key={b.id} kind={b.text} />
+          ) : (
+            <FireMark key={b.id} side={side} emoji={b.text || "🔥"} />
+          ),
         )}
       {fx.scratches
         .filter((b) => b.side === side)
@@ -1214,6 +1273,8 @@ function BattleScreen({
   const [npcHealth, setNpcHealth] = useState(boss?.hp ?? START_NPC_HEALTH);
   const [streak, setStreak] = useState(0);
   const [flash, setFlash] = useState<string | null>(null);
+  /** Pending SUPER awaiting its block problem (funny blocks, Dec 15). */
+  const [pendingSuper, setPendingSuper] = useState<{ q: Question; options: number[]; left: number } | null>(null);
   const round = useRound();
   const fx = useFightFx();
   const mounted = useMounted();
@@ -1241,10 +1302,69 @@ function BattleScreen({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  /** Resolve a pending SUPER after its block problem: correct answer
+   * lands the super, wrong/timeout = boss funny-blocks it. */
+  const resolveSuper = async (landed: boolean) => {
+    if (!pendingSuper) return;
+    setPendingSuper(null);
+    const block = superBlockFor(character);
+    let npc = npcHealth;
+    if (landed) {
+      playUltimateAnimation();
+      playHitAnimation("npc");
+      sfx.punch(true);
+      npc -= ULTIMATE_DAMAGE;
+      setNpcHealth(npc);
+      await fx.strike("bottom", `-${ULTIMATE_DAMAGE}`, true, "super", "hit", effectFor(character));
+      setFlash("⚡ ULTIMATE STRIKE! ⚡");
+    } else if (block) {
+      sfx.whoosh();
+      await fx.funnyBlock("bottom", block.prop);
+      setFlash(block.label);
+    }
+    await wait(800);
+    if (!mounted.current) return;
+    setFlash(null);
+    if (npc <= 0) {
+      round.setPhase("ko");
+      await fx.knockOut("top");
+      sfx.victory();
+      void fx.play("bottom", "victory");
+      await wait(1300);
+      if (mounted.current) onVictory();
+    } else {
+      round.setPhase("choose");
+    }
+  };
+  const resolveSuperRef = useRef(resolveSuper);
+  resolveSuperRef.current = resolveSuper;
+  useEffect(() => {
+    if (!pendingSuper) return;
+    if (pendingSuper.left <= 0) {
+      void resolveSuperRef.current(false);
+      return;
+    }
+    const id = setTimeout(() => setPendingSuper((p) => (p ? { ...p, left: p.left - 0.1 } : p)), 100);
+    return () => clearTimeout(id);
+  }, [pendingSuper]);
+
   const finish = async (correct: boolean) => {
     if (round.phase !== "question") return;
     round.setPhase("resolving");
     const r = resolveRound(round.punch, correct, round.elapsed(), streak, "player1", character);
+    // SUPER wind-up: freeze and pose the block problem first.
+    if (r.hit && r.ultimate && superBlockFor(character) && wins >= SUPER_UNLOCK_WINS) {
+      setStreak(r.newStreak);
+      playUltimateAnimation();
+      setFlash(character === "kai" ? "🐉 SUPER! Kai is breathing in… solve to land it!" : "🦖 SUPER! The T-rex is coming… solve to land it!");
+      void fx.play("bottom", "block"); // charged wind-up pose
+      await wait(1100);
+      if (!mounted.current) return;
+      setFlash(null);
+      const q = boss ? boss.gen() : generateQuestion(level);
+      setPendingSuper({ q, options: generateOptions(q.correctAnswer, q), left: SUPER_BLOCK_SECONDS });
+      return;
+    }
     setStreak(r.newStreak);
     let npc = npcHealth;
     let me = playerHealth;
@@ -1304,7 +1424,19 @@ function BattleScreen({
 
       <div className="flex flex-1 flex-col items-center justify-end gap-2">
         <FastMeter streak={streak} />
-        {round.phase === "choose" ? (
+        {pendingSuper ? (
+          <QuestionCard
+            question={pendingSuper.q}
+            options={pendingSuper.options}
+            timeRemaining={pendingSuper.left}
+            timerTotal={SUPER_BLOCK_SECONDS}
+            timerColor="var(--dojo-danger)"
+            onAnswer={(v) => void resolveSuper(v === pendingSuper.q.correctAnswer)}
+            disabled={false}
+            headerText={character === "kai" ? "🐉 Land your SUPER before the extinguisher!" : "🦖 Land your SUPER before the steak!"}
+            flash={flash}
+          />
+        ) : round.phase === "choose" ? (
           <PunchPicker
             title={boss ? `Choose your punch!` : `Choose your punch! (Level ${level})`}
             light={lightFor(character)}
@@ -1459,6 +1591,8 @@ function TwoPlayerBattleScreen({
   const [streaks, setStreaks] = useState<Record<PlayerId, number>>({ player1: 0, player2: 0 });
   const [turn, setTurn] = useState<PlayerId>("player1");
   const [flash, setFlash] = useState<string | null>(null);
+  /** Pending SUPER awaiting the defender's block problem (Dec 15). */
+  const [pendingSuper, setPendingSuper] = useState<{ q: Question; options: number[]; left: number; attacker: PlayerId } | null>(null);
   const round = useRound();
   const fx = useFightFx();
   const mounted = useMounted();
@@ -1491,12 +1625,75 @@ function TwoPlayerBattleScreen({
 
   const sideOf = (p: PlayerId): Side => (p === "player1" ? "bottom" : "top");
 
+  /** Resolve a pending SUPER: defender solved the block problem =
+   * comedy block, no damage; wrong/timeout = super lands. */
+  const resolveSuper = async (blocked: boolean) => {
+    if (!pendingSuper) return;
+    const attacker = pendingSuper.attacker;
+    const defender: PlayerId = attacker === "player1" ? "player2" : "player1";
+    setPendingSuper(null);
+    const block = superBlockFor(chars[attacker]);
+    const next = { ...health };
+    if (blocked && block) {
+      sfx.whoosh();
+      await fx.funnyBlock(sideOf(attacker), block.prop);
+      setFlash(block.label);
+    } else {
+      playUltimateAnimation();
+      sfx.punch(true);
+      next[defender] -= ULTIMATE_DAMAGE;
+      setHealth(next);
+      await fx.strike(sideOf(attacker), `-${ULTIMATE_DAMAGE}`, true, "super", "hit", effectFor(chars[attacker]));
+      setFlash("⚡ ULTIMATE STRIKE! ⚡");
+    }
+    await wait(800);
+    if (!mounted.current) return;
+    setFlash(null);
+    const loser = next.player1 <= 0 ? "player1" : next.player2 <= 0 ? "player2" : null;
+    if (loser) {
+      round.setPhase("ko");
+      await fx.knockOut(sideOf(loser));
+      sfx.victory();
+      const winner = loser === "player1" ? "player2" : "player1";
+      void fx.play(sideOf(winner), "victory");
+      await wait(1300);
+      if (mounted.current) onFinish(winner);
+    } else {
+      setTurn(defender);
+      round.setPhase("choose");
+    }
+  };
+  const resolveSuperRef = useRef(resolveSuper);
+  resolveSuperRef.current = resolveSuper;
+  useEffect(() => {
+    if (!pendingSuper) return;
+    if (pendingSuper.left <= 0) {
+      void resolveSuperRef.current(false);
+      return;
+    }
+    const id = setTimeout(() => setPendingSuper((p) => (p ? { ...p, left: p.left - 0.1 } : p)), 100);
+    return () => clearTimeout(id);
+  }, [pendingSuper]);
+
   const finish = async (correct: boolean) => {
     if (round.phase !== "question") return;
     round.setPhase("resolving");
     const attacker = turn;
     const defender: PlayerId = attacker === "player1" ? "player2" : "player1";
     const r = resolveRound(round.punch, correct, round.elapsed(), streaks[attacker], attacker, chars[attacker]);
+    // SUPER wind-up: attacker freezes, defender gets the block problem.
+    if (r.hit && r.ultimate && superBlockFor(chars[attacker]) && loadWins() >= SUPER_UNLOCK_WINS) {
+      setStreaks((s) => ({ ...s, [attacker]: r.newStreak }));
+      playUltimateAnimation();
+      setFlash(chars[attacker] === "kai" ? "🐉 SUPER! Kai is breathing in… defender, solve to block!" : "🦖 SUPER! The T-rex is coming… defender, solve to block!");
+      void fx.play(sideOf(attacker), "block"); // charged wind-up pose
+      await wait(1100);
+      if (!mounted.current) return;
+      setFlash(null);
+      const q = generateQuestion(levels[defender]);
+      setPendingSuper({ q, options: generateOptions(q.correctAnswer, q), left: SUPER_BLOCK_SECONDS, attacker });
+      return;
+    }
     setStreaks((s) => ({ ...s, [attacker]: r.newStreak }));
     const next = { ...health };
     // Heavy effect is per-fighter: Bayan's cat scratch, Kash's Roblox
@@ -1570,7 +1767,7 @@ function TwoPlayerBattleScreen({
   const isP1 = turn === "player1";
 
   const zone = (p: PlayerId) => {
-    const active = turn === p;
+    const active = pendingSuper ? p !== pendingSuper.attacker : turn === p;
     const label = p === "player1" ? "Player 1" : "Player 2";
     const tint = chars[p] === "bayan" ? "border-pink-500 bg-pink-50" : chars[p] === "kash" ? "border-orange-500 bg-orange-50" : chars[p] === "luca" ? "border-violet-500 bg-violet-50" : "border-sky-500 bg-sky-50";
     if (!active) {
@@ -1588,7 +1785,20 @@ function TwoPlayerBattleScreen({
         className={`flex flex-col items-center gap-2 rounded-3xl border-4 p-2 ${tint}`}
       >
         <FastMeter streak={streaks[p]} />
-        {round.phase === "choose" ? (
+        {pendingSuper ? (
+          <QuestionCard
+            question={pendingSuper.q}
+            options={pendingSuper.options}
+            timeRemaining={pendingSuper.left}
+            timerTotal={SUPER_BLOCK_SECONDS}
+            timerColor="var(--dojo-danger)"
+            onAnswer={(v) => void resolveSuper(v === pendingSuper.q.correctAnswer)}
+            disabled={false}
+            answerVariant={p === "player1" ? "p1" : "p2"}
+            headerText={chars[pendingSuper.attacker] === "kai" ? "🧯 Block the SUPER! Solve fast!" : "🥩 Block the SUPER! Solve fast!"}
+            flash={flash}
+          />
+        ) : round.phase === "choose" ? (
           <PunchPicker title={`${label}: choose your punch!`} heavy={heavyFor(chars[p])} light={lightFor(chars[p])} medium={mediumFor(chars[p])} onPick={(k) => round.begin(k, levels[p])} />
         ) : (
           <QuestionCard
