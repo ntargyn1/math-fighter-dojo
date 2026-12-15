@@ -210,7 +210,7 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
    * into a chibi T-rex that roars (Green belt unlock, same as Kai).
    * v2 strips are frame-trimmed (guard start, no long tails). */
   rex: {
-    idle: strip("/sprites/rex-idle-v2.png", 24, true, 16),
+    idle: strip("/sprites/rex-idle-v2.png", 24, true, 24),
     jab: strip("/sprites/rex-light-v1.png", 24, false, 15), // Claw Slash (themed light, Dec 15)
     kick: strip("/sprites/rex-medium-v2.png", 20, false, 16), // Dino Stomp: tail+spikes, HIGH jump, stomp down (airborne height preserved)
     booger: strip("/sprites/rex-heavy-v2.png", 20, false, 19),
