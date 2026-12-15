@@ -213,7 +213,7 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
     super: strip("/sprites/rex-super-v2.png", 10, false, 7),
     extinguisher: strip("/sprites/rex-extinguisher-v1.png", 12, false, 12),
     angry: strip("/sprites/rex-angry-v1.png", 12, false, 11),
-    chase: strip("/sprites/rex-chase-v1.png", 12, false, 11),
+    chase: strip("/sprites/rex-chase-v1.png", 12, false, 10),
   },
 };
 
