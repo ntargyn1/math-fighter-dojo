@@ -57,7 +57,9 @@ const PUNCHES: Record<
 /** Heavy is per-fighter: Alan's and Mateo's monster booger, Bayan's cat
  * scratch, Kash's Roblox sledgehammer, Luca's Grim Reaper scythe. */
 const heavyFor = (c: CharacterId) =>
-  c === "bayan"
+  c === "alan"
+    ? { label: "Barber Clipper", emoji: "💈" }
+    : c === "bayan"
     ? { label: "Cat Scratch", emoji: "🐱" }
     : c === "kash"
       ? { label: "Roblox Hammer", emoji: "🔨" }
@@ -91,7 +93,7 @@ const mediumFor = (c: CharacterId) =>
 
 /** Which visible hit mark a fighter's heavy leaves on the defender. */
 const effectFor = (c: CharacterId, punch?: PunchKind) =>
-  c === "bayan" ? "scratch" : c === "kash" ? "hammer" : c === "luca" ? "scythe" : c === "kai" ? "fire" : c === "rex" ? (punch === "medium" ? "spikes" : "tail") : "slime";
+  c === "alan" ? "clipper" : c === "bayan" ? "scratch" : c === "kash" ? "hammer" : c === "luca" ? "scythe" : c === "kai" ? "fire" : c === "rex" ? (punch === "medium" ? "spikes" : "tail") : "slime";
 
 /** SUPER unlock (Dec 15 2026, Nurlan's direction): transforming-kid
  * fighters get a full-transformation ultimate animation, unlocked at
@@ -315,6 +317,11 @@ function useFightFx() {
   // and slaps at the impact moment, then fades.
   const [monsters, setMonsters] = useState<Popup[]>([]);
   const [steakFlights, setSteakFlights] = useState<Popup[]>([]);
+  const [clipperFlights, setClipperFlights] = useState<Popup[]>([]);
+  // Shaved pieces per side (Alan's Barber Clipper, Dec 15 2026): the
+  // defender's hairstyle advances one stage per clipper hit and stays
+  // for the rest of the battle; a new battle mounts a fresh hook.
+  const [hairStages, setHairStages] = useState<Record<Side, number>>({ top: 0, bottom: 0 });
   // Big red VS intro at fight start: zooms in, then disappears.
   const [vsIntro, setVsIntro] = useState(false);
   const [ko, setKo] = useState<Side | null>(null);
@@ -399,7 +406,7 @@ function useFightFx() {
   // "slime" for Alan's and Mateo's monster booger, "scratch" for Bayan's
   // cat, "hammer" for Kash's Roblox sledgehammer, "scythe" for Luca's Grim
   // Reaper, "none" for the boss (an emoji, it has no monster or cat).
-  const strike = async (attacker: Side, text: string, shake: boolean, move: AttackMove = "jab", reaction: "hit" | "block" = "hit", effect: "slime" | "scratch" | "hammer" | "scythe" | "fire" | "tail" | "spikes" | "none" = "none") => {
+  const strike = async (attacker: Side, text: string, shake: boolean, move: AttackMove = "jab", reaction: "hit" | "block" = "hit", effect: "slime" | "scratch" | "hammer" | "scythe" | "fire" | "tail" | "spikes" | "clipper" | "none" = "none") => {
     const defender: Side = attacker === "top" ? "bottom" : "top";
     // The heavy's contact frame differs per fighter (Alan's and Mateo's
     // monster slaps at ~2.0s, Bayan's cat starts scratching at ~1.33s,
@@ -423,7 +430,9 @@ function useFightFx() {
           ? REX_SUPER_IMPACT_MS
           : KAI_SUPER_IMPACT_MS
         : move === "booger"
-          ? effect === "slime"
+          ? effect === "clipper"
+            ? 1500 // lasso spin, throw, clipper flies across and buzzes the defender's head
+            : effect === "slime"
             ? ALAN_BOOGER_IMPACT_MS
             : effect === "scratch"
               ? BAYAN_CAT_IMPACT_MS
@@ -444,6 +453,13 @@ function useFightFx() {
     if (move === "booger" && effect === "slime") {
       setTimeout(() => addMonster(attacker), 700);
     }
+    if (move === "booger" && effect === "clipper") {
+      setTimeout(() => {
+        const id = ++idRef.current;
+        setClipperFlights((f) => [...f, { id, side: attacker, text: "" }]);
+        setTimeout(() => setClipperFlights((f) => f.filter((x) => x.id !== id)), 900);
+      }, 950);
+    }
     await wait(impactMs); // impact frame
     addFx(defender, text, reaction === "hit");
     if (reaction === "hit" && (move === "booger" || move === "super" || effect === "fire" || effect === "tail" || effect === "spikes")) {
@@ -452,7 +468,16 @@ function useFightFx() {
       else if (effect === "spikes") addFire(defender, "spikes");
       else if (effect === "fire" || effect === "tail") addFire(defender, effect === "tail" ? "💥" : "🔥");
     }
-    const def = play(defender, reaction);
+    // Barber Clipper hit: advance the defender's hairstyle one stage
+    // and play that stage's shaving reaction (fighters without stage
+    // strips fall back to the plain hit inside Fighter).
+    let defReaction: FighterState = reaction;
+    if (reaction === "hit" && effect === "clipper") {
+      setHairStages((h) => ({ ...h, [defender]: Math.min(h[defender] + 1, 4) }));
+      defReaction = "haircut";
+      await wait(60); // let the new stage reach Fighter before it picks the strip
+    }
+    const def = play(defender, defReaction);
     if (shake && reaction === "hit") void stage.start({ x: [0, 4, -4, 4, -4, 0], transition: { duration: 0.2 } });
     await Promise.all([atk, def]);
   };
@@ -497,7 +522,7 @@ function useFightFx() {
     await wait(700);
   };
 
-  return { stage, states, onEnd, popups, bursts, slimes, scratches, fires, monsters, steakFlights, vsIntro, showVsIntro, ko, strike, dodge, knockOut, play, funnyBlock };
+  return { stage, states, onEnd, popups, bursts, slimes, scratches, fires, monsters, steakFlights, clipperFlights, hairStages, vsIntro, showVsIntro, ko, strike, dodge, knockOut, play, funnyBlock };
 }
 type FightFx = ReturnType<typeof useFightFx>;
 
@@ -788,7 +813,7 @@ function FighterSlot({ fx, side, color, bossEmoji, character }: { fx: FightFx; s
         {bossEmoji && flipped ? (
           <BossFighter emoji={bossEmoji} state={fx.states[side]} onAnimationEnd={(s) => fx.onEnd(side, s)} />
         ) : (
-          <Fighter state={fx.states[side]} facing={flipped ? "left" : "right"} character={fighter} color={color} onAnimationEnd={(s) => fx.onEnd(side, s)} />
+          <Fighter state={fx.states[side]} facing={flipped ? "left" : "right"} character={fighter} color={color} hairStage={fx.hairStages[side]} onAnimationEnd={(s) => fx.onEnd(side, s)} />
         )}
       </div>
       {fx.bursts
@@ -854,6 +879,24 @@ function SteakFlight({ from }: { from: Side }) {
   );
 }
 
+/** The thrown barber clipper flying across the arena (Alan's heavy):
+ * real clipper sprite cut from the shaving strip, spinning with its
+ * cord toward the defender's head. */
+function ClipperFlight({ from }: { from: Side }) {
+  const dir = from === "bottom" ? 1 : -1;
+  return (
+    <motion.img
+      src="/sprites/clipper-sprite.png"
+      alt=""
+      className="pointer-events-none absolute bottom-[52%] z-20 w-20"
+      style={{ left: from === "bottom" ? "20%" : "66%" }}
+      initial={{ x: 0, y: 0, rotate: 0, opacity: 1 }}
+      animate={{ x: dir * 200, y: [0, -46, -6], rotate: dir * 360, opacity: [1, 1, 0] }}
+      transition={{ duration: 0.55, times: [0, 0.55, 1], ease: "easeOut" }}
+    />
+  );
+}
+
 function Arena({
   fx,
   leftColor,
@@ -881,6 +924,9 @@ function Arena({
       ))}
       {fx.steakFlights.map((m) => (
         <SteakFlight key={m.id} from={m.side} />
+      ))}
+      {fx.clipperFlights.map((m) => (
+        <ClipperFlight key={m.id} from={m.side} />
       ))}
       <AnimatePresence>
         {fx.vsIntro && (

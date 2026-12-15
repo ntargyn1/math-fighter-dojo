@@ -43,6 +43,11 @@ export interface CharacterSprites {
   angry?: StripConfig;
   /** T-rex chases the thrown steak (funny block vs Rex super). */
   chase?: StripConfig;
+  /** Haircut stages (Dec 15 2026, Alan's barber clipper): reaction
+   * strip per shaved piece + persistent idle with that hairstyle
+   * for the rest of the battle. Index 0 = first piece. */
+  haircut?: StripConfig[];
+  hairIdle?: StripConfig[];
 }
 
 export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
@@ -55,7 +60,7 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
     // 28f @ 12fps. The Booger Attack stays his heavy.
     jab: strip("/sprites/alan-shark-v1.png", 12, false, 28),
     kick: strip("/sprites/alan-kick-v2.png", 16, false, 14),
-    booger: strip("/sprites/alan-booger-v5.png", 12, false, 28),
+    booger: strip("/sprites/alan-clipper-v1.png", 12, false, 20), // Barber Clipper (Dec 15): cowboy lasso by the cord, throws it
     block: strip("/sprites/alan-block-v4.png", 20, true, 12),
     // Nov 21 2026 (FlexFox hero-animator prompts): real hit + KO strips.
     // Hit: guard -> recoil (eyes shut, pained grimace, fists up) -> guard.
@@ -83,6 +88,8 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
     victory: strip("/sprites/bayan-victory-v1.png", 12, false, 12),
     extinguisher: strip("/sprites/bayan-extinguisher-v1.png", 24, false, 21),
     steak: strip("/sprites/bayan-steak-v1.png", 24, false, 23),
+    haircut: [1, 2, 3, 4].map((n) => strip(`/sprites/bayan-haircut${n}-v1.png`, 12, false, 19)),
+    hairIdle: [1, 2, 3, 4].map((n) => strip(`/sprites/bayan-hairidle${n}-v1.png`, 12, true, 12)),
   },
   /** Mateo (Alan's friend, Nov 20 2026): same strikes as Alan for now —
    * jab / kick / booger (monster) / block. v8: v7 body + v5 face +

@@ -7,7 +7,7 @@ import { CHARACTERS, type CharacterId, type StripConfig } from "./spriteConfig";
  * Procedural motion (lunge, hitstop, knockback, KO fall) runs on the container;
  * the sprite strip inside plays frames with CSS steps(). Only the sprite element is mirrored.
  */
-export type FighterState = "idle" | "intro" | "jab" | "kick" | "booger" | "block" | "hit" | "ko" | "victory" | "super" | "charge" | "extinguisher" | "steak" | "angry" | "chase";
+export type FighterState = "idle" | "intro" | "jab" | "kick" | "booger" | "block" | "hit" | "ko" | "victory" | "super" | "charge" | "extinguisher" | "steak" | "angry" | "chase" | "haircut";
 export type AttackMove = "jab" | "kick" | "booger" | "super";
 export type Facing = "left" | "right";
 
@@ -44,11 +44,13 @@ export function preloadAllStrips() {
   preloadStarted = true;
   Object.values(CHARACTERS).forEach((s) => {
     Object.values(s).forEach((strip) => {
-      if (strip) {
-        const img = new Image();
-        img.src = strip.src;
-        preloadedImages.push(img);
-      }
+      (Array.isArray(strip) ? strip : [strip]).forEach((st) => {
+        if (st) {
+          const img = new Image();
+          img.src = st.src;
+          preloadedImages.push(img);
+        }
+      });
     });
   });
 }
@@ -66,16 +68,20 @@ export function Fighter({
   facing,
   onAnimationEnd,
   character = "alan",
+  hairStage = 0,
 }: {
   state: FighterState;
   facing: Facing;
   onAnimationEnd?: (s: FighterState) => void;
   character?: CharacterId;
+  /** Shaved pieces so far (Alan's clipper): idle keeps the hairstyle. */
+  hairStage?: number;
   color?: string;
   flash?: string;
 }) {
   const controls = useAnimationControls();
   const sprites = CHARACTERS[character];
+  const idleStrip = hairStage > 0 && sprites.hairIdle ? sprites.hairIdle[Math.min(hairStage, sprites.hairIdle.length) - 1] : sprites.idle;
   // Preload every fighter strip once, on mount: strips otherwise load on
   // demand at the strip swap, so the first punch renders blank (or only the
   // top rows of a half-downloaded PNG) until its image arrives.
@@ -113,20 +119,20 @@ export function Fighter({
         case "idle":
           setFlash("none");
           setHoldFrame(null);
-          show(sprites.idle);
+          show(idleStrip);
           controls.set({ x: 0, y: 0, rotate: 0, scaleY: 1, opacity: 1 });
           return done();
         case "intro": {
           // Walk-in: plays exactly once, then idle takes over (never loops).
           if (!sprites.intro) {
-            show(sprites.idle);
+            show(idleStrip);
             return done();
           }
           const finished = new Promise<void>((r) => (stripDone.current = r));
           show(sprites.intro);
           await finished; // strip plays exactly once
           if (!alive) return;
-          show(sprites.idle);
+          show(idleStrip);
           return done();
         }
         case "jab":
@@ -137,7 +143,7 @@ export function Fighter({
           // DASH_MS + LUNGE_MS — useFightFx times the defender's
           // reaction to that (see strike()).
           const dashDist = dashDistFor(character, state);
-          show(sprites.idle);
+          show(idleStrip);
           await controls.start({ x: dashDist * d, rotate: 4 * d, scaleY: 0.96, transition: { duration: DASH_MS / 1000, ease: "easeIn" } });
           if (!alive) return;
           const finished = new Promise<void>((r) => (stripDone.current = r));
@@ -154,10 +160,10 @@ export function Fighter({
           // the `finished` promise belongs to the strike strip.
           await finished;
           if (!alive) return;
-          show(sprites.idle);
+          show(idleStrip);
           await controls.start({ x: 0, y: 0, rotate: 0, scaleY: 1, transition: { duration: DASH_MS / 1000, ease: "easeOut" } });
           if (!alive) return;
-          show(sprites.idle);
+          show(idleStrip);
           return done();
         }
         case "booger":
@@ -172,7 +178,7 @@ export function Fighter({
           // runner, cat, hammer, scythe marks on the defender).
           const dashIn = character === "kai" || character === "rex";
           if (dashIn) {
-            show(sprites.idle);
+            show(idleStrip);
             await controls.start({ x: DASH_DIST * d, rotate: 4 * d, scaleY: 0.96, transition: { duration: DASH_MS / 1000, ease: "easeIn" } });
             if (!alive) return;
           }
@@ -183,10 +189,10 @@ export function Fighter({
           if (!alive) return;
           await finished; // strip plays exactly once, at point-blank range
           if (!alive) return;
-          show(sprites.idle);
+          show(idleStrip);
           await controls.start({ x: 0, y: 0, transition: { duration: dashIn ? DASH_MS / 1000 : 0.15, ease: "easeOut" } });
           if (!alive) return;
-          show(sprites.idle);
+          show(idleStrip);
           return done();
         }
         case "hit": {
@@ -206,7 +212,7 @@ export function Fighter({
             await finished; // strip plays once
             if (!alive) return;
             setFlash("none");
-            show(sprites.idle);
+            show(idleStrip);
             return done();
           }
           // No real strip: procedural hit (flash + squash + knockback +
@@ -223,14 +229,14 @@ export function Fighter({
           if (alive) setFlash("none");
           await controls.start({ x: 0, rotate: 0, transition: { duration: 0.15 } });
           if (!alive) return;
-          show(sprites.idle);
+          show(idleStrip);
           return done();
         }
         case "block":
           show(sprites.block);
           await controls.start({ x: [0, -8 * d, -8 * d, 0], scaleY: [1, 0.95, 0.95, 1], y: 0, transition: { duration: BLOCK_HOLD_MS / 1000, times: [0, 0.15, 0.85, 1] } });
           if (!alive) return;
-          show(sprites.idle);
+          show(idleStrip);
           return done();
         case "charge": {
           // SUPER wind-up freeze (funny blocks, Dec 15 2026): hold the
@@ -250,6 +256,15 @@ export function Fighter({
             transition: { duration: 0.55, repeat: Infinity, ease: "easeInOut" },
           });
           return;
+        }
+        case "haircut": {
+          const finished = new Promise<void>((r) => (stripDone.current = r));
+          const stageStrip = sprites.haircut?.[Math.min(Math.max(hairStage, 1), sprites.haircut.length) - 1];
+          show(stageStrip ?? sprites.hit ?? idleStrip);
+          await finished;
+          if (!alive) return;
+          show(idleStrip);
+          return done();
         }
         case "ko": {
           if (sprites.ko) {
@@ -300,7 +315,7 @@ export function Fighter({
             if (!alive) return;
             void finished;
           }
-          show(sprites.idle);
+          show(idleStrip);
           return done();
         }
         case "victory": {
@@ -313,7 +328,7 @@ export function Fighter({
             await finished; // strip plays once
             if (!alive) return;
           }
-          show(sprites.idle);
+          show(idleStrip);
           return done();
         }
       }
