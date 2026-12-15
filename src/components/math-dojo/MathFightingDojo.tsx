@@ -63,12 +63,26 @@ const heavyFor = (c: CharacterId) =>
       ? { label: "Roblox Hammer", emoji: "🔨" }
       : c === "luca"
         ? { label: "Grim Reaper", emoji: "💀" }
-        : { label: "Booger Attack", emoji: "🤢" };
+        : c === "kai"
+          ? { label: "Dragon Breath", emoji: "🐉" }
+          : { label: "Booger Attack", emoji: "🤢" };
 
 /** Light jab is per-fighter too: Alan's jab is the Shark Bite (his own
  * hand-drawn sheet); everyone else keeps the plain Light Jab. */
 const lightFor = (c: CharacterId) =>
   c === "alan" ? { label: "Shark Bite", emoji: "🦈" } : { label: "Light Jab", emoji: "👊" };
+
+/** Which visible hit mark a fighter's heavy leaves on the defender. */
+const effectFor = (c: CharacterId) =>
+  c === "bayan" ? "scratch" : c === "kash" ? "hammer" : c === "luca" ? "scythe" : c === "kai" ? "fire" : "slime";
+
+/** SUPER unlock (Dec 15 2026, Nurlan's direction): transforming-kid
+ * fighters get a full-transformation ultimate animation, unlocked at
+ * Green belt (10 wins). Before that, ULTIMATE keeps the heavy
+ * animation with ultimate damage, exactly as before. */
+const SUPER_UNLOCK_WINS = 10;
+const ultimateMoveFor = (c: CharacterId, wins: number): AttackMove =>
+  CHARACTERS[c].super && wins >= SUPER_UNLOCK_WINS ? "super" : "booger";
 
 /** The label + emoji shown for a punch kind, per character (Alan's light
  * is the Shark Bite, his heavy the Booger Attack; medium is the same for
@@ -209,7 +223,9 @@ function playUltimateAnimation() {
 const ALAN_BOOGER_IMPACT_MS = 2000;
 const BAYAN_CAT_IMPACT_MS = 1400;
 const KASH_ROBLOX_IMPACT_MS = 1900; // Kash's hammer hits the ground on strip frame ~23 (28f @ 12fps, v4).
-const LUCA_REAPER_IMPACT_MS = 1450; // Luca's scythe reaches its lowest sweep on strip frame ~17 (28f @ 12fps, v1).
+const LUCA_REAPER_IMPACT_MS = 1450;
+const KAI_FIRE_IMPACT_MS = 650; // Kai's flame is full-size on heavy strip frame ~7 (14f @ 12fps).
+const KAI_SUPER_IMPACT_MS = 850; // Dragon flame full-size on super strip frame ~10 (15f @ 12fps). // Luca's scythe reaches its lowest sweep on strip frame ~17 (28f @ 12fps, v1).
 
 // ---------- Fight FX (framer-motion) ----------
 
@@ -257,6 +273,8 @@ function useFightFx() {
   // centre-clip problem as the monster: the cat's paws stop at the edge
   // of her slot, so the marks carry the contact on Alan's face).
   const [scratches, setScratches] = useState<Popup[]>([]);
+  // Fire burst on the defender when Kai's Dragon Breath / dragon super lands.
+  const [fires, setFires] = useState<Popup[]>([]);
   // The booger monster, running across the arena (Alan's Booger Attack):
   // spawned when Alan throws, it travels from his slot to the defender
   // and slaps at the impact moment, then fades.
@@ -317,6 +335,14 @@ function useFightFx() {
     }, 1000);
   };
 
+  const addFire = (side: Side) => {
+    const id = ++idRef.current;
+    setFires((s) => [...s, { id, side, text: "" }]);
+    setTimeout(() => {
+      setFires((s) => s.filter((x) => x.id !== id));
+    }, 1000);
+  };
+
   const addMonster = (side: Side) => {
     const id = ++idRef.current;
     setMonsters((m) => [...m, { id, side, text: "" }]);
@@ -335,7 +361,7 @@ function useFightFx() {
   // "slime" for Alan's and Mateo's monster booger, "scratch" for Bayan's
   // cat, "hammer" for Kash's Roblox sledgehammer, "scythe" for Luca's Grim
   // Reaper, "none" for the boss (an emoji, it has no monster or cat).
-  const strike = async (attacker: Side, text: string, shake: boolean, move: AttackMove = "jab", reaction: "hit" | "block" = "hit", effect: "slime" | "scratch" | "hammer" | "scythe" | "none" = "none") => {
+  const strike = async (attacker: Side, text: string, shake: boolean, move: AttackMove = "jab", reaction: "hit" | "block" = "hit", effect: "slime" | "scratch" | "hammer" | "scythe" | "fire" | "none" = "none") => {
     const defender: Side = attacker === "top" ? "bottom" : "top";
     // The heavy's contact frame differs per fighter (Alan's and Mateo's
     // monster slaps at ~2.0s, Bayan's cat starts scratching at ~1.33s,
@@ -350,17 +376,21 @@ function useFightFx() {
     // for the dash, not just the lunge. Boogers are unchanged — the
     // effect travels on its own.
     const impactMs =
-      move === "booger"
-        ? effect === "slime"
-          ? ALAN_BOOGER_IMPACT_MS
-          : effect === "scratch"
-            ? BAYAN_CAT_IMPACT_MS
-            : effect === "hammer"
-              ? KASH_ROBLOX_IMPACT_MS
-              : effect === "scythe"
-                ? LUCA_REAPER_IMPACT_MS
-                : LUNGE_MS
-        : DASH_MS + LUNGE_MS;
+      move === "super"
+        ? KAI_SUPER_IMPACT_MS
+        : move === "booger"
+          ? effect === "slime"
+            ? ALAN_BOOGER_IMPACT_MS
+            : effect === "scratch"
+              ? BAYAN_CAT_IMPACT_MS
+              : effect === "hammer"
+                ? KASH_ROBLOX_IMPACT_MS
+                : effect === "scythe"
+                  ? LUCA_REAPER_IMPACT_MS
+                  : effect === "fire"
+                    ? KAI_FIRE_IMPACT_MS
+                    : LUNGE_MS
+          : DASH_MS + LUNGE_MS;
     const atk = play(attacker, move);
     // Alan's Booger Attack: the monster runs on its own now (it is no
     // longer baked into Alan's strip). It spawns as the booger leaves his
@@ -370,9 +400,10 @@ function useFightFx() {
     }
     await wait(impactMs); // impact frame
     addFx(defender, text, reaction === "hit");
-    if (move === "booger" && reaction === "hit") {
+    if ((move === "booger" || move === "super") && reaction === "hit") {
       if (effect === "slime") addSlime(defender);
       else if (effect === "scratch") addScratch(defender);
+      else if (effect === "fire") addFire(defender);
     }
     const def = play(defender, reaction);
     if (shake && reaction === "hit") void stage.start({ x: [0, 4, -4, 4, -4, 0], transition: { duration: 0.2 } });
@@ -390,7 +421,7 @@ function useFightFx() {
     await wait(700);
   };
 
-  return { stage, states, onEnd, popups, bursts, slimes, scratches, monsters, vsIntro, showVsIntro, ko, strike, dodge, knockOut, play };
+  return { stage, states, onEnd, popups, bursts, slimes, scratches, fires, monsters, vsIntro, showVsIntro, ko, strike, dodge, knockOut, play };
 }
 type FightFx = ReturnType<typeof useFightFx>;
 
@@ -419,6 +450,23 @@ function ScratchMarks({ side }: { side: Side }) {
             style={{ top: 12 + i * 14, left: 4, transform: "rotate(-18deg)", boxShadow: "0 0 4px rgba(239,68,68,0.8)" }}
           />
         ))}
+      </motion.div>
+    </div>
+  );
+}
+
+/** Fire burst on the defender when Kai's dragon flame lands. */
+function FireMark({ side }: { side: Side }) {
+  void side;
+  return (
+    <div className="pointer-events-none absolute left-1/2 top-[8%] -translate-x-1/2">
+      <motion.div
+        initial={{ scale: 0.4, opacity: 0 }}
+        animate={{ scale: [0.4, 1.3, 1], opacity: [0, 1, 1, 0] }}
+        transition={{ duration: 0.9, times: [0, 0.25, 0.7, 1], ease: "easeOut" }}
+        className="text-6xl"
+      >
+        🔥
       </motion.div>
     </div>
   );
@@ -586,6 +634,11 @@ function FighterSlot({ fx, side, color, bossEmoji, character }: { fx: FightFx; s
         .map((b) => (
           <SlimeSplat key={b.id} side={side} />
         ))}
+      {fx.fires
+        .filter((b) => b.side === side)
+        .map((b) => (
+          <FireMark key={b.id} side={side} />
+        ))}
       {fx.scratches
         .filter((b) => b.side === side)
         .map((b) => (
@@ -626,7 +679,7 @@ function Arena({
   banner?: React.ReactNode;
   bossEmoji?: string;
   /** Two-player picks; when omitted the classic Alan (bottom) vs Bayan (top). */
-  characters?: { bottom: CharacterId; top: CharacterId };
+  characters?: { bottom?: CharacterId; top?: CharacterId };
 }) {
   return (
     <div className="relative flex aspect-[16/10] w-full items-end justify-between overflow-hidden rounded-3xl bg-white/50 px-3 pb-3 shadow-inner">
@@ -971,6 +1024,8 @@ function ScreenFade({ children, id }: { children: React.ReactNode; id: string })
 
 function HomeScreen({
   wins,
+  character,
+  onCharacter,
   onPlay,
   onTwoPlayer,
   onTrain,
@@ -979,6 +1034,8 @@ function HomeScreen({
   onSettings,
 }: {
   wins: number;
+  character: CharacterId;
+  onCharacter: (c: CharacterId) => void;
   onPlay: () => void;
   onTwoPlayer: () => void;
   onTrain: () => void;
@@ -1013,6 +1070,26 @@ function HomeScreen({
         </motion.div>
       </div>
 
+      <div className="w-full max-w-sm">
+        <div className="text-center text-sm font-black text-foreground/70">Your fighter</div>
+        <div className="mt-1 flex justify-center gap-1">
+          {(Object.keys(CHARACTER_NAMES) as CharacterId[]).map((c) => (
+            <button
+              key={c}
+              type="button"
+              onClick={() => onCharacter(c)}
+              className={`flex flex-col items-center rounded-2xl px-1 py-1 ${character === c ? "bg-white shadow" : "opacity-70"}`}
+              style={character === c ? { boxShadow: `0 0 0 4px ${CHARACTER_THEME[c].color}` } : undefined}
+            >
+              <div className="h-14 w-12">
+                <IdleSprite character={c} />
+              </div>
+              <div className="text-xs font-black">{CHARACTER_NAMES[c]}</div>
+            </button>
+          ))}
+        </div>
+      </div>
+
       <div className="flex w-full max-w-sm flex-col gap-3">
         <BigButton onClick={onPlay} variant="primary">
           ▶ Single Battle
@@ -1042,6 +1119,7 @@ function HomeScreen({
 function BattleScreen({
   level,
   wins,
+  character = "alan",
   onVictory,
   onDefeat,
   onHome,
@@ -1049,6 +1127,7 @@ function BattleScreen({
 }: {
   level: number;
   wins: number;
+  character?: CharacterId;
   onVictory: () => void;
   onDefeat: () => void;
   onHome: () => void;
@@ -1072,7 +1151,7 @@ function BattleScreen({
     introPlayed.current = true;
     let alive = true;
     void (async () => {
-      const src = CHARACTERS.alan.intro?.src;
+      const src = CHARACTERS[character].intro?.src;
       if (src) await waitForImage(src);
       if (alive) {
         fx.showVsIntro();
@@ -1089,7 +1168,7 @@ function BattleScreen({
   const finish = async (correct: boolean) => {
     if (round.phase !== "question") return;
     round.setPhase("resolving");
-    const r = resolveRound(round.punch, correct, round.elapsed(), streak);
+    const r = resolveRound(round.punch, correct, round.elapsed(), streak, "player1", character);
     setStreak(r.newStreak);
     let npc = npcHealth;
     let me = playerHealth;
@@ -1099,7 +1178,7 @@ function BattleScreen({
       sfx.punch(r.ultimate || round.punch === "heavy");
       npc -= r.damage;
       setNpcHealth(npc);
-      await fx.strike("bottom", `-${r.damage}`, r.ultimate || round.punch !== "light", r.ultimate || round.punch === "heavy" ? "booger" : round.punch === "medium" ? "kick" : "jab", "hit", r.ultimate || round.punch === "heavy" ? "slime" : "none");
+      await fx.strike("bottom", `-${r.damage}`, r.ultimate || round.punch !== "light", r.ultimate ? ultimateMoveFor(character, wins) : round.punch === "heavy" ? "booger" : round.punch === "medium" ? "kick" : "jab", "hit", r.ultimate || round.punch === "heavy" ? effectFor(character) : "none");
     } else if (r.counter > 0) {
       sfx.whoosh();
       await wait(120);
@@ -1145,14 +1224,15 @@ function BattleScreen({
       </div>
       <HealthBar value={npcHealth} max={boss?.hp ?? START_NPC_HEALTH} color="var(--dojo-danger)" label={boss ? `${boss.emoji} ${boss.name}` : "👹 Boss"} />
 
-      <Arena fx={fx} leftColor="var(--dojo-primary)" rightColor="var(--dojo-danger)" bossEmoji={boss?.emoji} />
+      <Arena fx={fx} leftColor="var(--dojo-primary)" rightColor="var(--dojo-danger)" bossEmoji={boss?.emoji} characters={{ bottom: character }} />
 
       <div className="flex flex-1 flex-col items-center justify-end gap-2">
         <FastMeter streak={streak} />
         {round.phase === "choose" ? (
           <PunchPicker
             title={boss ? `Choose your punch!` : `Choose your punch! (Level ${level})`}
-            light={lightFor("alan")}
+            light={lightFor(character)}
+            heavy={heavyFor(character)}
             onPick={(p) => (boss ? round.begin(p, 0, { q: boss.gen(), timerSec: boss.timerSec }) : round.begin(p, level))}
           />
         ) : (
@@ -1164,7 +1244,7 @@ function BattleScreen({
             timerColor="var(--dojo-primary)"
             onAnswer={(v) => void finish(v === round.question.correctAnswer)}
             disabled={round.phase !== "question"}
-            headerText={`${punchDisplay(round.punch, "alan").emoji} ${punchDisplay(round.punch, "alan").label}`}
+            headerText={`${punchDisplay(round.punch, character).emoji} ${punchDisplay(round.punch, character).label}`}
             flash={flash}
           />
         )}
@@ -1246,7 +1326,7 @@ function LevelSlider({ label, value, onChange, accent }: { label: string; value:
   );
 }
 
-const CHARACTER_NAMES: Record<CharacterId, string> = { alan: "Alan", bayan: "Bayan", mateo: "Mateo", kash: "Kash", luca: "Luca" };
+const CHARACTER_NAMES: Record<CharacterId, string> = { alan: "Alan", bayan: "Bayan", mateo: "Mateo", kash: "Kash", luca: "Luca", kai: "Kai" };
 
 /** Theme follows the FIGHTER, not the player slot: Bayan (girl) is pink,
  * Alan and Mateo (boys) are blue — so Mateo is never pink. Kash is orange
@@ -1259,6 +1339,7 @@ const CHARACTER_THEME: Record<CharacterId, { color: string; emoji: string }> = {
   mateo: { color: "#0ea5e9", emoji: "🌊" },
   kash: { color: "#f97316", emoji: "🎃" },
   luca: { color: "#7c3aed", emoji: "💀" },
+  kai: { color: "#dc2626", emoji: "🐉" },
 };
 
 /** Two-player fighter pick: three buttons, the selected one highlighted. */
@@ -1266,13 +1347,13 @@ function CharacterPicker({ label, value, onChange, accent }: { label: string; va
   return (
     <div className="w-full rounded-3xl bg-white/70 p-4 shadow-inner">
       <div className="text-lg font-black" style={{ color: accent }}>{label}</div>
-      <div className="mt-3 flex gap-2">
+      <div className="mt-3 flex flex-wrap gap-2">
         {(Object.keys(CHARACTER_NAMES) as CharacterId[]).map((c) => (
           <button
             key={c}
             type="button"
             onClick={() => onChange(c)}
-            className={`flex-1 rounded-2xl px-3 py-2 text-lg font-black shadow ${value === c ? "text-white" : "bg-white text-foreground/70"}`}
+            className={`flex-1 basis-[30%] rounded-2xl px-3 py-2 text-lg font-black shadow ${value === c ? "text-white" : "bg-white text-foreground/70"}`}
             style={value === c ? { backgroundColor: accent } : undefined}
           >
             {CHARACTER_NAMES[c]}
@@ -1342,7 +1423,6 @@ function TwoPlayerBattleScreen({
     const next = { ...health };
     // Heavy effect is per-fighter: Bayan's cat scratch, Kash's Roblox
     // hammer, everyone else's booger monster.
-    const effectFor = (c: CharacterId) => (c === "bayan" ? "scratch" : c === "kash" ? "hammer" : c === "luca" ? "scythe" : "slime");
     const atkEffect = effectFor(chars[attacker]);
     const defEffect = effectFor(chars[defender]);
     if (r.hit) {
@@ -1350,7 +1430,7 @@ function TwoPlayerBattleScreen({
       sfx.punch(r.ultimate || round.punch === "heavy");
       next[defender] -= r.damage;
       setHealth(next);
-      await fx.strike(sideOf(attacker), `-${r.damage}`, r.ultimate || round.punch !== "light", r.ultimate || round.punch === "heavy" ? "booger" : round.punch === "medium" ? "kick" : "jab", "hit", r.ultimate || round.punch === "heavy" ? atkEffect : "none");
+      await fx.strike(sideOf(attacker), `-${r.damage}`, r.ultimate || round.punch !== "light", r.ultimate ? ultimateMoveFor(chars[attacker], loadWins()) : round.punch === "heavy" ? "booger" : round.punch === "medium" ? "kick" : "jab", "hit", r.ultimate || round.punch === "heavy" ? atkEffect : "none");
     } else if (r.counter > 0) {
       sfx.whoosh();
       await wait(120);
@@ -1608,9 +1688,18 @@ export function MathFightingDojo() {
   const [battleKey, setBattleKey] = useState(0);
   const [tpWinner, setTpWinner] = useState<PlayerId>("player1");
   const [wins, setWins] = useState(0);
+  const [character, setCharacter] = useState<CharacterId>("alan");
   const [campaignBoss, setCampaignBoss] = useState(0);
 
-  useEffect(() => setWins(loadWins()), []);
+  useEffect(() => {
+    setWins(loadWins());
+    const saved = window.localStorage.getItem("mfd-character");
+    if (saved && saved in CHARACTER_NAMES) setCharacter(saved as CharacterId);
+  }, []);
+  const pickCharacter = (c: CharacterId) => {
+    setCharacter(c);
+    window.localStorage.setItem("mfd-character", c);
+  };
 
   // Warm the sprite cache at app start (home screen): the strips otherwise
   // start downloading only when the first battle mounts, leaving a blank
@@ -1636,6 +1725,8 @@ export function MathFightingDojo() {
           {screen === "home" && (
             <HomeScreen
               wins={wins}
+              character={character}
+              onCharacter={pickCharacter}
               onPlay={startBattle}
               onTwoPlayer={startTwoPlayer}
               onTrain={() => setScreen("training")}
@@ -1648,6 +1739,7 @@ export function MathFightingDojo() {
             <BattleScreen
               level={currentLevel}
               wins={wins}
+              character={character}
               onVictory={() => {
                 const w = wins + 1;
                 setWins(w);
@@ -1685,6 +1777,7 @@ export function MathFightingDojo() {
             <BattleScreen
               level={1}
               wins={wins}
+              character={character}
               boss={BOSSES[campaignBoss]}
               onVictory={() => {
                 defeatBoss(campaignBoss);

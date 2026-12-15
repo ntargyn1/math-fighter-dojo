@@ -7,8 +7,8 @@ import { CHARACTERS, type CharacterId, type StripConfig } from "./spriteConfig";
  * Procedural motion (lunge, hitstop, knockback, KO fall) runs on the container;
  * the sprite strip inside plays frames with CSS steps(). Only the sprite element is mirrored.
  */
-export type FighterState = "idle" | "intro" | "jab" | "kick" | "booger" | "block" | "hit" | "ko" | "victory";
-export type AttackMove = "jab" | "kick" | "booger";
+export type FighterState = "idle" | "intro" | "jab" | "kick" | "booger" | "block" | "hit" | "ko" | "victory" | "super";
+export type AttackMove = "jab" | "kick" | "booger" | "super";
 export type Facing = "left" | "right";
 
 export const HITSTOP_MS = 100;
@@ -157,9 +157,12 @@ export function Fighter({
           show(sprites.idle);
           return done();
         }
-        case "booger": {
+        case "booger":
+        case "super": {
           const finished = new Promise<void>((r) => (stripDone.current = r));
-          show(sprites[state]);
+          // Super = full transformation ultimate (Kai -> dragon). Same
+          // ranged staging as the heavy: no dash, the flame travels.
+          show(state === "super" ? (sprites.super ?? sprites.booger) : sprites.booger);
           // Ranged heavy: no walk-up — the effect (monster / cat /
           // hammer / scythe) travels to the opponent on its own.
           // Small lunge (32px) with a y-bob, as before.

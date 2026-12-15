@@ -12,8 +12,8 @@ export interface StripConfig {
   loop: boolean;
 }
 
-export type CharacterId = "alan" | "bayan" | "mateo" | "kash" | "luca";
-export type SpriteAnim = "idle" | "intro" | "jab" | "kick" | "booger" | "block" | "hit" | "ko" | "victory";
+export type CharacterId = "alan" | "bayan" | "mateo" | "kash" | "luca" | "kai";
+export type SpriteAnim = "idle" | "intro" | "jab" | "kick" | "booger" | "block" | "hit" | "ko" | "victory" | "super";
 
 const FRAME = { frames: 6, frameWidth: 326, frameHeight: 348 } as const;
 const strip = (src: string, fps: number, loop: boolean, frames: number = FRAME.frames): StripConfig => ({ src, fps, loop, frames, frameWidth: FRAME.frameWidth, frameHeight: FRAME.frameHeight });
@@ -31,6 +31,10 @@ export interface CharacterSprites {
   ko?: StripConfig; // drop-in slot: alan-ko.png / bayan-ko.png
   /** Optional victory celebration: plays once for the battle winner. */
   victory?: StripConfig;
+  /** Optional SUPER: full transformation ultimate (roster fighters,
+   * Dec 15 2026). Plays on ULTIMATE when unlocked by belt; fighters
+   * without a super strip keep using their heavy animation. */
+  super?: StripConfig;
 }
 
 export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
@@ -156,6 +160,27 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
     ko: strip("/sprites/luca-ko-v2.png", 12, false, 28),
     // Nov 21 2026: victory — jump with arms raised, big smile, cap stays on.
     victory: strip("/sprites/luca-victory-v1.png", 12, false, 12),
+  },
+  /** Kai, the dragon boy (Dec 15 2026) — first of the transforming-kid
+   * roster (Nurlan's direction: ready-made fighters with unique
+   * abilities instead of a character creator). Messy dark hair with a
+   * red-orange streak, amber eyes, orange dragon tee, navy pants, red
+   * sneakers. Heavy ("booger" slot) = Dragon Breath: wings + horns +
+   * claws burst out and he breathes fire. Super = FULL transformation
+   * into a chibi dragon breathing a huge flame (unlocks at Green
+   * belt). All 9 strips generated Dec 15 via the FlexFox prompts from
+   * kai-guard-v1.png; jab/kick extracted denser (15f/19f @ 24fps) for
+   * smoother motion. Boy scale: 255px tall like Alan. No intro strip. */
+  kai: {
+    idle: strip("/sprites/kai-idle-v1.png", 12, true, 12),
+    jab: strip("/sprites/kai-jab-v1.png", 24, false, 15),
+    kick: strip("/sprites/kai-kick-v1.png", 24, false, 19),
+    booger: strip("/sprites/kai-heavy-v1.png", 12, false, 14),
+    block: strip("/sprites/kai-block-v1.png", 20, true, 10),
+    hit: strip("/sprites/kai-hit-v1.png", 28, false, 10),
+    ko: strip("/sprites/kai-ko-v1.png", 12, false, 12),
+    victory: strip("/sprites/kai-victory-v1.png", 12, false, 14),
+    super: strip("/sprites/kai-super-v1.png", 12, false, 15),
   },
 };
 
