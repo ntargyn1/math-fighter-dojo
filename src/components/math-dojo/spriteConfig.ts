@@ -35,6 +35,12 @@ export interface CharacterSprites {
    * Dec 15 2026). Plays on ULTIMATE when unlocked by belt; fighters
    * without a super strip keep using their heavy animation. */
   super?: StripConfig;
+  /** Funny super-block strips (Dec 15 2026): defender sprays a fire
+   * extinguisher / throws a giant steak, attacker rages. Real
+   * cartoon strips in the same style — no emoji props. */
+  extinguisher?: StripConfig;
+  steak?: StripConfig;
+  angry?: StripConfig;
 }
 
 export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
@@ -56,6 +62,7 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
     ko: strip("/sprites/alan-ko-v1.png", 12, false, 28),
     // Nov 21 2026: victory celebration — big smile, arms raised, small hop.
     victory: strip("/sprites/alan-victory-v1.png", 12, false, 12),
+    extinguisher: strip("/sprites/alan-extinguisher-v1.png", 12, false, 11),
   },
   bayan: {
     idle: strip("/sprites/bayan-idle-v7.png", 12, true, 12),
@@ -71,6 +78,7 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
     ko: strip("/sprites/bayan-ko-v1.png", 12, false, 28),
     // Nov 21 2026: victory — crouch, jump with arms raised, big smile, land.
     victory: strip("/sprites/bayan-victory-v1.png", 12, false, 12),
+    extinguisher: strip("/sprites/bayan-extinguisher-v1.png", 12, false, 11),
   },
   /** Mateo (Alan's friend, Nov 20 2026): same strikes as Alan for now —
    * jab / kick / booger (monster) / block. v8: v7 body + v5 face +
@@ -181,6 +189,8 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
     ko: strip("/sprites/kai-ko-v1.png", 12, false, 12),
     victory: strip("/sprites/kai-victory-v1.png", 12, false, 14),
     super: strip("/sprites/kai-super-v1.png", 12, false, 15),
+    steak: strip("/sprites/kai-steak-v1.png", 12, false, 12),
+    angry: strip("/sprites/kai-angry-v1.png", 12, false, 11),
   },
   /** Rex, the dinosaur boy (Dec 15 2026) — second transforming-kid
    * roster fighter. Green mohawk crest (Nurlan picked it over the
@@ -199,6 +209,8 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
     ko: strip("/sprites/rex-ko-v1.png", 12, false, 11),
     victory: strip("/sprites/rex-victory-v2.png", 8, false, 5),
     super: strip("/sprites/rex-super-v2.png", 10, false, 7),
+    extinguisher: strip("/sprites/rex-extinguisher-v1.png", 12, false, 12),
+    angry: strip("/sprites/rex-angry-v1.png", 12, false, 11),
   },
 };
 

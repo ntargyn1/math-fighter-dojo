@@ -7,7 +7,7 @@ import { CHARACTERS, type CharacterId, type StripConfig } from "./spriteConfig";
  * Procedural motion (lunge, hitstop, knockback, KO fall) runs on the container;
  * the sprite strip inside plays frames with CSS steps(). Only the sprite element is mirrored.
  */
-export type FighterState = "idle" | "intro" | "jab" | "kick" | "booger" | "block" | "hit" | "ko" | "victory" | "super";
+export type FighterState = "idle" | "intro" | "jab" | "kick" | "booger" | "block" | "hit" | "ko" | "victory" | "super" | "charge" | "extinguisher" | "steak" | "angry";
 export type AttackMove = "jab" | "kick" | "booger" | "super";
 export type Facing = "left" | "right";
 
@@ -86,6 +86,8 @@ export function Fighter({
   const [playId, setPlayId] = useState(0);
   const [flash, setFlash] = useState<Flash>("none");
   const [frozen, setFrozen] = useState(false);
+  // Frame held while "charge" freezes the super wind-up (funny blocks).
+  const [holdFrame, setHoldFrame] = useState<number | null>(null);
   // Which strip is visible; hit/ko keep the previous strip when no real strip exists.
   const [strip, setStrip] = useState<StripConfig>(sprites.idle);
   const endRef = useRef(onAnimationEnd);
@@ -110,9 +112,10 @@ export function Fighter({
       switch (state) {
         case "idle":
           setFlash("none");
+          setHoldFrame(null);
           show(sprites.idle);
           controls.set({ x: 0, y: 0, rotate: 0, scaleY: 1, opacity: 1 });
-          return;
+          return done();
         case "intro": {
           // Walk-in: plays exactly once, then idle takes over (never loops).
           if (!sprites.intro) {
@@ -229,6 +232,25 @@ export function Fighter({
           if (!alive) return;
           show(sprites.idle);
           return done();
+        case "charge": {
+          // SUPER wind-up freeze (funny blocks, Dec 15 2026): hold the
+          // transformed pose — Kai's dragon about to breathe fire,
+          // Rex's T-rex mid-roar — with a charging pulse while the
+          // block problem is solved (up to 12s). Never calls done():
+          // the next state (super strike / idle after a funny block)
+          // replaces it. Without this the attacker fell back to idle
+          // after 600ms of block pose and the freeze never read.
+          show(sprites.super ?? sprites.booger);
+          setHoldFrame(character === "kai" ? 6 : character === "rex" ? 3 : 0);
+          setFrozen(true);
+          void controls.start({
+            x: 0,
+            scale: [1, 1.045, 1],
+            rotate: [0, -1.2 * d, 0],
+            transition: { duration: 0.55, repeat: Infinity, ease: "easeInOut" },
+          });
+          return;
+        }
         case "ko": {
           if (sprites.ko) {
             // Real KO strip (Nov 21 2026): the drawing carries the fall
@@ -258,6 +280,28 @@ export function Fighter({
           await controls.start({ y: [6, -8, 6, 2, 6], transition: { duration: 0.35, ease: "easeOut" } });
           return done(); // stays lying down until state returns to idle
         }
+        case "extinguisher":
+        case "steak":
+        case "angry": {
+          // Funny super-block strips (Dec 15 2026): real cartoon
+          // animation, plays once; fighters without the strip fall
+          // back to block (defender) / idle (angry attacker).
+          const strip = sprites[state];
+          if (strip) {
+            const finished = new Promise<void>((r) => (stripDone.current = r));
+            show(strip);
+            await finished;
+            if (!alive) return;
+          } else if (state !== "angry") {
+            const finished = new Promise<void>((r) => (stripDone.current = r));
+            show(sprites.block);
+            await wait(900);
+            if (!alive) return;
+            void finished;
+          }
+          show(sprites.idle);
+          return done();
+        }
         case "victory": {
           // Victory celebration (Nov 21 2026): play the strip once, then
           // back to idle. Characters without a victory strip just stay
@@ -276,6 +320,7 @@ export function Fighter({
     return () => {
       alive = false;
       setFrozen(false);
+      setHoldFrame(null);
     };
   }, [state, controls, sprites, d]);
 
@@ -287,14 +332,14 @@ export function Fighter({
         style={{ aspectRatio: `${strip.frameWidth} / ${strip.frameHeight}`, originY: 1, originX: 0.5, filter: FILTERS[flash] }}
         data-fighter-state={state}
       >
-        <SpriteStrip key={playId} strip={strip} mirrored={facing === "left"} paused={frozen} onDone={() => stripDone.current()} />
+        <SpriteStrip key={playId} strip={strip} mirrored={facing === "left"} paused={frozen} holdFrame={holdFrame} onDone={() => stripDone.current()} />
       </motion.div>
     </div>
   );
 }
 
 /** CSS sprite player: shifts the strip one frame at a time with steps(); never reverses. */
-function SpriteStrip({ strip, mirrored, paused, onDone }: { strip: StripConfig; mirrored: boolean; paused: boolean; onDone: () => void }) {
+function SpriteStrip({ strip, mirrored, paused, holdFrame, onDone }: { strip: StripConfig; mirrored: boolean; paused: boolean; holdFrame?: number | null; onDone: () => void }) {
   const n = strip.frames;
   const ms = (n / strip.fps) * 1000;
   return (
@@ -315,6 +360,9 @@ function SpriteStrip({ strip, mirrored, paused, onDone }: { strip: StripConfig; 
           ["--sprite-end" as string]: `${(-100 * (n - 1)) / n}%`,
           animation: `dojo-sprite ${ms}ms steps(${n}, jump-none) ${strip.loop ? "infinite" : "1 forwards"}`,
           animationPlayState: paused ? "paused" : "running",
+          // Hold one frame (charge freeze): a negative delay parks the
+          // paused animation mid-frame; steps() lands on frame boundaries.
+          animationDelay: holdFrame != null ? `${-((holdFrame + 0.5) * ms) / n}ms` : undefined,
         }}
       />
     </div>

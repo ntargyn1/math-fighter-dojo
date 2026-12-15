@@ -373,9 +373,11 @@ function useFightFx() {
   const addFire = (side: Side, emoji = "🔥") => {
     const id = ++idRef.current;
     setFires((s) => [...s, { id, side, text: emoji }]);
+    // Comedy props animate 1.15s — keep them mounted past the end.
+    const ms = emoji === "extinguisher" || emoji === "steak" || emoji === "angry" ? 1400 : 1000;
     setTimeout(() => {
       setFires((s) => s.filter((x) => x.id !== id));
-    }, 1000);
+    }, ms);
   };
 
   const addMonster = (side: Side) => {
@@ -458,11 +460,13 @@ function useFightFx() {
    * (extinguisher foam / steak), attacker gets the angry mark. */
   const funnyBlock = async (attacker: Side, prop: string) => {
     const defender: Side = attacker === "top" ? "bottom" : "top";
-    addFire(defender, prop);
-    addFire(attacker, "angry");
     addFx(defender, "BLOCKED!", false);
-    await play(defender, "block");
-    await wait(500);
+    // Real cartoon strips (Dec 15 2026, Nurlan: no emoji props, no
+    // wooden animation): defender sprays the extinguisher / throws
+    // the steak laughing, attacker rages with steam from the ears.
+    const def = play(defender, prop === "steak" ? "steak" : "extinguisher");
+    const atk = play(attacker, "angry");
+    await Promise.all([def, atk]);
   };
 
   const dodge = async (side: Side, text: string) => {
@@ -768,8 +772,6 @@ function FighterSlot({ fx, side, color, bossEmoji, character }: { fx: FightFx; s
         .map((b) =>
           b.text === "spikes" ? (
             <SpikeMark key={b.id} />
-          ) : b.text === "extinguisher" || b.text === "steak" || b.text === "angry" ? (
-            <PropMark key={b.id} kind={b.text} />
           ) : (
             <FireMark key={b.id} side={side} emoji={b.text || "🔥"} />
           ),
@@ -1357,7 +1359,7 @@ function BattleScreen({
       setStreak(r.newStreak);
       playUltimateAnimation();
       setFlash(character === "kai" ? "🐉 SUPER! Kai is breathing in… solve to land it!" : "🦖 SUPER! The T-rex is coming… solve to land it!");
-      void fx.play("bottom", "block"); // charged wind-up pose
+      void fx.play("bottom", "charge"); // frozen transformed wind-up while solving
       await wait(1100);
       if (!mounted.current) return;
       setFlash(null);
@@ -1686,7 +1688,7 @@ function TwoPlayerBattleScreen({
       setStreaks((s) => ({ ...s, [attacker]: r.newStreak }));
       playUltimateAnimation();
       setFlash(chars[attacker] === "kai" ? "🐉 SUPER! Kai is breathing in… defender, solve to block!" : "🦖 SUPER! The T-rex is coming… defender, solve to block!");
-      void fx.play(sideOf(attacker), "block"); // charged wind-up pose
+      void fx.play(sideOf(attacker), "charge"); // frozen transformed wind-up while solving
       await wait(1100);
       if (!mounted.current) return;
       setFlash(null);
