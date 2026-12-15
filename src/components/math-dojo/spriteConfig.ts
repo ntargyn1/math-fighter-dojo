@@ -12,7 +12,7 @@ export interface StripConfig {
   loop: boolean;
 }
 
-export type CharacterId = "alan" | "bayan" | "mateo" | "kash" | "luca" | "kai";
+export type CharacterId = "alan" | "bayan" | "mateo" | "kash" | "luca" | "kai" | "rex";
 export type SpriteAnim = "idle" | "intro" | "jab" | "kick" | "booger" | "block" | "hit" | "ko" | "victory" | "super";
 
 const FRAME = { frames: 6, frameWidth: 326, frameHeight: 348 } as const;
@@ -181,6 +181,24 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
     ko: strip("/sprites/kai-ko-v1.png", 12, false, 12),
     victory: strip("/sprites/kai-victory-v1.png", 12, false, 14),
     super: strip("/sprites/kai-super-v1.png", 12, false, 15),
+  },
+  /** Rex, the dinosaur boy (Dec 15 2026) — second transforming-kid
+   * roster fighter. Green mohawk crest (Nurlan picked it over the
+   * spiky-hair v1), green eyes, green footprint tee, khaki cargo
+   * shorts. Heavy ("booger" slot) = Tail Swipe: tail + back spikes +
+   * claws burst out, spin tail swipe. Super = FULL transformation
+   * into a chibi T-rex that roars (Green belt unlock, same as Kai).
+   * v2 strips are frame-trimmed (guard start, no long tails). */
+  rex: {
+    idle: strip("/sprites/rex-idle-v2.png", 12, true, 8),
+    jab: strip("/sprites/rex-jab-v2.png", 20, false, 6),
+    kick: strip("/sprites/rex-kick-v2.png", 16, false, 6),
+    booger: strip("/sprites/rex-heavy-v2.png", 12, false, 8),
+    block: strip("/sprites/rex-block-v1.png", 20, true, 9),
+    hit: strip("/sprites/rex-hit-v1.png", 28, false, 10),
+    ko: strip("/sprites/rex-ko-v1.png", 12, false, 11),
+    victory: strip("/sprites/rex-victory-v2.png", 8, false, 5),
+    super: strip("/sprites/rex-super-v2.png", 10, false, 7),
   },
 };
 

@@ -65,6 +65,8 @@ const heavyFor = (c: CharacterId) =>
         ? { label: "Grim Reaper", emoji: "💀" }
         : c === "kai"
           ? { label: "Dragon Breath", emoji: "🐉" }
+          : c === "rex"
+            ? { label: "Tail Swipe", emoji: "🦖" }
           : { label: "Booger Attack", emoji: "🤢" };
 
 /** Light jab is per-fighter too: Alan's jab is the Shark Bite (his own
@@ -74,7 +76,7 @@ const lightFor = (c: CharacterId) =>
 
 /** Which visible hit mark a fighter's heavy leaves on the defender. */
 const effectFor = (c: CharacterId) =>
-  c === "bayan" ? "scratch" : c === "kash" ? "hammer" : c === "luca" ? "scythe" : c === "kai" ? "fire" : "slime";
+  c === "bayan" ? "scratch" : c === "kash" ? "hammer" : c === "luca" ? "scythe" : c === "kai" ? "fire" : c === "rex" ? "tail" : "slime";
 
 /** SUPER unlock (Dec 15 2026, Nurlan's direction): transforming-kid
  * fighters get a full-transformation ultimate animation, unlocked at
@@ -225,7 +227,9 @@ const BAYAN_CAT_IMPACT_MS = 1400;
 const KASH_ROBLOX_IMPACT_MS = 1900; // Kash's hammer hits the ground on strip frame ~23 (28f @ 12fps, v4).
 const LUCA_REAPER_IMPACT_MS = 1450;
 const KAI_FIRE_IMPACT_MS = 650; // Kai's flame is full-size on heavy strip frame ~7 (14f @ 12fps).
-const KAI_SUPER_IMPACT_MS = 850; // Dragon flame full-size on super strip frame ~10 (15f @ 12fps). // Luca's scythe reaches its lowest sweep on strip frame ~17 (28f @ 12fps, v1).
+const KAI_SUPER_IMPACT_MS = 850;
+const REX_TAIL_IMPACT_MS = 550; // Tail connects mid-spin on heavy strip frame ~6 (8f @ 12fps).
+const REX_SUPER_IMPACT_MS = 700; // T-rex roar peaks on super strip frame ~6 (7f @ 10fps). // Dragon flame full-size on super strip frame ~10 (15f @ 12fps). // Luca's scythe reaches its lowest sweep on strip frame ~17 (28f @ 12fps, v1).
 
 // ---------- Fight FX (framer-motion) ----------
 
@@ -335,9 +339,9 @@ function useFightFx() {
     }, 1000);
   };
 
-  const addFire = (side: Side) => {
+  const addFire = (side: Side, emoji = "🔥") => {
     const id = ++idRef.current;
-    setFires((s) => [...s, { id, side, text: "" }]);
+    setFires((s) => [...s, { id, side, text: emoji }]);
     setTimeout(() => {
       setFires((s) => s.filter((x) => x.id !== id));
     }, 1000);
@@ -361,7 +365,7 @@ function useFightFx() {
   // "slime" for Alan's and Mateo's monster booger, "scratch" for Bayan's
   // cat, "hammer" for Kash's Roblox sledgehammer, "scythe" for Luca's Grim
   // Reaper, "none" for the boss (an emoji, it has no monster or cat).
-  const strike = async (attacker: Side, text: string, shake: boolean, move: AttackMove = "jab", reaction: "hit" | "block" = "hit", effect: "slime" | "scratch" | "hammer" | "scythe" | "fire" | "none" = "none") => {
+  const strike = async (attacker: Side, text: string, shake: boolean, move: AttackMove = "jab", reaction: "hit" | "block" = "hit", effect: "slime" | "scratch" | "hammer" | "scythe" | "fire" | "tail" | "none" = "none") => {
     const defender: Side = attacker === "top" ? "bottom" : "top";
     // The heavy's contact frame differs per fighter (Alan's and Mateo's
     // monster slaps at ~2.0s, Bayan's cat starts scratching at ~1.33s,
@@ -377,7 +381,9 @@ function useFightFx() {
     // effect travels on its own.
     const impactMs =
       move === "super"
-        ? KAI_SUPER_IMPACT_MS
+        ? effect === "tail"
+          ? REX_SUPER_IMPACT_MS
+          : KAI_SUPER_IMPACT_MS
         : move === "booger"
           ? effect === "slime"
             ? ALAN_BOOGER_IMPACT_MS
@@ -389,6 +395,8 @@ function useFightFx() {
                   ? LUCA_REAPER_IMPACT_MS
                   : effect === "fire"
                     ? KAI_FIRE_IMPACT_MS
+                    : effect === "tail"
+                      ? REX_TAIL_IMPACT_MS
                     : LUNGE_MS
           : DASH_MS + LUNGE_MS;
     const atk = play(attacker, move);
@@ -403,7 +411,7 @@ function useFightFx() {
     if ((move === "booger" || move === "super") && reaction === "hit") {
       if (effect === "slime") addSlime(defender);
       else if (effect === "scratch") addScratch(defender);
-      else if (effect === "fire") addFire(defender);
+      else if (effect === "fire" || effect === "tail") addFire(defender, effect === "tail" ? "💥" : "🔥");
     }
     const def = play(defender, reaction);
     if (shake && reaction === "hit") void stage.start({ x: [0, 4, -4, 4, -4, 0], transition: { duration: 0.2 } });
@@ -456,7 +464,7 @@ function ScratchMarks({ side }: { side: Side }) {
 }
 
 /** Fire burst on the defender when Kai's dragon flame lands. */
-function FireMark({ side }: { side: Side }) {
+function FireMark({ side, emoji = "🔥" }: { side: Side; emoji?: string }) {
   void side;
   return (
     <div className="pointer-events-none absolute left-1/2 top-[8%] -translate-x-1/2">
@@ -466,7 +474,7 @@ function FireMark({ side }: { side: Side }) {
         transition={{ duration: 0.9, times: [0, 0.25, 0.7, 1], ease: "easeOut" }}
         className="text-6xl"
       >
-        🔥
+        {emoji}
       </motion.div>
     </div>
   );
@@ -637,7 +645,7 @@ function FighterSlot({ fx, side, color, bossEmoji, character }: { fx: FightFx; s
       {fx.fires
         .filter((b) => b.side === side)
         .map((b) => (
-          <FireMark key={b.id} side={side} />
+          <FireMark key={b.id} side={side} emoji={b.text || "🔥"} />
         ))}
       {fx.scratches
         .filter((b) => b.side === side)
@@ -1326,7 +1334,7 @@ function LevelSlider({ label, value, onChange, accent }: { label: string; value:
   );
 }
 
-const CHARACTER_NAMES: Record<CharacterId, string> = { alan: "Alan", bayan: "Bayan", mateo: "Mateo", kash: "Kash", luca: "Luca", kai: "Kai" };
+const CHARACTER_NAMES: Record<CharacterId, string> = { alan: "Alan", bayan: "Bayan", mateo: "Mateo", kash: "Kash", luca: "Luca", kai: "Kai", rex: "Rex" };
 
 /** Theme follows the FIGHTER, not the player slot: Bayan (girl) is pink,
  * Alan and Mateo (boys) are blue — so Mateo is never pink. Kash is orange
@@ -1340,6 +1348,7 @@ const CHARACTER_THEME: Record<CharacterId, { color: string; emoji: string }> = {
   kash: { color: "#f97316", emoji: "🎃" },
   luca: { color: "#7c3aed", emoji: "💀" },
   kai: { color: "#dc2626", emoji: "🐉" },
+  rex: { color: "#16a34a", emoji: "🦖" },
 };
 
 /** Two-player fighter pick: three buttons, the selected one highlighted. */
