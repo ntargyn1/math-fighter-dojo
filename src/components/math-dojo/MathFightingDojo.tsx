@@ -64,7 +64,7 @@ const heavyFor = (c: CharacterId) =>
       : c === "luca"
         ? { label: "Grim Reaper", emoji: "💀" }
         : c === "kai"
-          ? { label: "Dragon Breath", emoji: "🐉" }
+          ? { label: "Dragon Claws", emoji: "🔥" }
           : c === "rex"
             ? { label: "Tail Swipe", emoji: "🦖" }
           : { label: "Booger Attack", emoji: "🤢" };
@@ -72,7 +72,22 @@ const heavyFor = (c: CharacterId) =>
 /** Light jab is per-fighter too: Alan's jab is the Shark Bite (his own
  * hand-drawn sheet); everyone else keeps the plain Light Jab. */
 const lightFor = (c: CharacterId) =>
-  c === "alan" ? { label: "Shark Bite", emoji: "🦈" } : { label: "Light Jab", emoji: "👊" };
+  c === "alan"
+    ? { label: "Shark Bite", emoji: "🦈" }
+    : c === "kai"
+      ? { label: "Dragon Breath", emoji: "🐉" }
+      : c === "rex"
+        ? { label: "Claw Slash", emoji: "🦖" }
+        : { label: "Light Jab", emoji: "👊" };
+
+/** Medium is per-fighter too (Dec 15 2026, Nurlan: no plain strikes —
+ * every roster fighter has their OWN light/medium/heavy/super). */
+const mediumFor = (c: CharacterId) =>
+  c === "kai"
+    ? { label: "Wing Kick", emoji: "🪽" }
+    : c === "rex"
+      ? { label: "Dino Stomp", emoji: "🦶" }
+      : { label: PUNCHES.medium.label, emoji: PUNCHES.medium.emoji };
 
 /** Which visible hit mark a fighter's heavy leaves on the defender. */
 const effectFor = (c: CharacterId) =>
@@ -90,7 +105,7 @@ const ultimateMoveFor = (c: CharacterId, wins: number): AttackMove =>
  * is the Shark Bite, his heavy the Booger Attack; medium is the same for
  * everyone). Used for the question header. */
 const punchDisplay = (punch: PunchKind, c: CharacterId) =>
-  punch === "heavy" ? heavyFor(c) : punch === "light" ? lightFor(c) : { label: PUNCHES[punch].label, emoji: PUNCHES[punch].emoji };
+  punch === "heavy" ? heavyFor(c) : punch === "light" ? lightFor(c) : mediumFor(c);
 
 function randInt(min: number, max: number) {
   return Math.floor(Math.random() * (max - min + 1)) + min;
@@ -380,7 +395,9 @@ function useFightFx() {
     // for the dash, not just the lunge. Boogers are unchanged — the
     // effect travels on its own.
     const impactMs =
-      move === "super"
+      (move === "jab" || move === "kick") && (effect === "fire" || effect === "tail")
+        ? 750 // themed light/medium (Dragon Breath, Wing Kick, Claw Slash, Dino Stomp): dash in, then the strike lands mid-strip
+        : move === "super"
         ? effect === "tail"
           ? REX_SUPER_IMPACT_MS
           : KAI_SUPER_IMPACT_MS
@@ -408,7 +425,7 @@ function useFightFx() {
     }
     await wait(impactMs); // impact frame
     addFx(defender, text, reaction === "hit");
-    if ((move === "booger" || move === "super") && reaction === "hit") {
+    if (reaction === "hit" && (move === "booger" || move === "super" || effect === "fire" || effect === "tail")) {
       if (effect === "slime") addSlime(defender);
       else if (effect === "scratch") addScratch(defender);
       else if (effect === "fire" || effect === "tail") addFire(defender, effect === "tail" ? "💥" : "🔥");
@@ -852,13 +869,13 @@ export function BigButton({
   );
 }
 
-function PunchPicker({ onPick, title, heavy, light }: { onPick: (p: PunchKind) => void; title: string; heavy?: { label: string; emoji: string }; light?: { label: string; emoji: string } }) {
+function PunchPicker({ onPick, title, heavy, light, medium }: { onPick: (p: PunchKind) => void; title: string; heavy?: { label: string; emoji: string }; light?: { label: string; emoji: string }; medium?: { label: string; emoji: string } }) {
   return (
     <div className="flex w-full flex-col gap-2 rounded-3xl bg-white/70 p-3 shadow-inner">
       <div className="text-center text-base font-black text-[var(--dojo-primary)]">{title}</div>
       <div className="grid grid-cols-3 gap-2">
       {(Object.keys(PUNCHES) as PunchKind[]).map((k) => {
-        const p = k === "heavy" && heavy ? { ...PUNCHES[k], ...heavy } : k === "light" && light ? { ...PUNCHES[k], ...light } : PUNCHES[k];
+        const p = k === "heavy" && heavy ? { ...PUNCHES[k], ...heavy } : k === "light" && light ? { ...PUNCHES[k], ...light } : k === "medium" && medium ? { ...PUNCHES[k], ...medium } : PUNCHES[k];
         return (
           <button
             key={k}
@@ -1186,7 +1203,7 @@ function BattleScreen({
       sfx.punch(r.ultimate || round.punch === "heavy");
       npc -= r.damage;
       setNpcHealth(npc);
-      await fx.strike("bottom", `-${r.damage}`, r.ultimate || round.punch !== "light", r.ultimate ? ultimateMoveFor(character, wins) : round.punch === "heavy" ? "booger" : round.punch === "medium" ? "kick" : "jab", "hit", r.ultimate || round.punch === "heavy" ? effectFor(character) : "none");
+      await fx.strike("bottom", `-${r.damage}`, r.ultimate || round.punch !== "light", r.ultimate ? ultimateMoveFor(character, wins) : round.punch === "heavy" ? "booger" : round.punch === "medium" ? "kick" : "jab", "hit", r.ultimate || round.punch === "heavy" || character === "kai" || character === "rex" ? effectFor(character) : "none");
     } else if (r.counter > 0) {
       sfx.whoosh();
       await wait(120);
@@ -1241,6 +1258,7 @@ function BattleScreen({
             title={boss ? `Choose your punch!` : `Choose your punch! (Level ${level})`}
             light={lightFor(character)}
             heavy={heavyFor(character)}
+            medium={mediumFor(character)}
             onPick={(p) => (boss ? round.begin(p, 0, { q: boss.gen(), timerSec: boss.timerSec }) : round.begin(p, level))}
           />
         ) : (
@@ -1439,7 +1457,7 @@ function TwoPlayerBattleScreen({
       sfx.punch(r.ultimate || round.punch === "heavy");
       next[defender] -= r.damage;
       setHealth(next);
-      await fx.strike(sideOf(attacker), `-${r.damage}`, r.ultimate || round.punch !== "light", r.ultimate ? ultimateMoveFor(chars[attacker], loadWins()) : round.punch === "heavy" ? "booger" : round.punch === "medium" ? "kick" : "jab", "hit", r.ultimate || round.punch === "heavy" ? atkEffect : "none");
+      await fx.strike(sideOf(attacker), `-${r.damage}`, r.ultimate || round.punch !== "light", r.ultimate ? ultimateMoveFor(chars[attacker], loadWins()) : round.punch === "heavy" ? "booger" : round.punch === "medium" ? "kick" : "jab", "hit", r.ultimate || round.punch === "heavy" || chars[attacker] === "kai" || chars[attacker] === "rex" ? atkEffect : "none");
     } else if (r.counter > 0) {
       sfx.whoosh();
       await wait(120);
@@ -1520,7 +1538,7 @@ function TwoPlayerBattleScreen({
       >
         <FastMeter streak={streaks[p]} />
         {round.phase === "choose" ? (
-          <PunchPicker title={`${label}: choose your punch!`} heavy={heavyFor(chars[p])} light={lightFor(chars[p])} onPick={(k) => round.begin(k, levels[p])} />
+          <PunchPicker title={`${label}: choose your punch!`} heavy={heavyFor(chars[p])} light={lightFor(chars[p])} medium={mediumFor(chars[p])} onPick={(k) => round.begin(k, levels[p])} />
         ) : (
           <QuestionCard
             question={round.question}
