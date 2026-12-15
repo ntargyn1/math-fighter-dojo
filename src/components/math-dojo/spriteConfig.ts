@@ -190,17 +190,17 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
    * kai-guard-v1.png; jab/kick extracted denser (15f/19f @ 24fps) for
    * smoother motion. Boy scale: 255px tall like Alan. No intro strip. */
   kai: {
-    idle: strip("/sprites/kai-idle-v1.png", 12, true, 12),
+    idle: strip("/sprites/kai-idle-v1.png", 24, true, 24),
     jab: strip("/sprites/kai-light-v1.png", 30, false, 19), // Dragon Breath (themed light, Dec 15)
     kick: strip("/sprites/kai-medium-v3.png", 24, false, 22), // Dragon Cyclone: fire wings+tail, flies high, spins in a fire tornado flip kick (airborne height preserved)
     booger: strip("/sprites/kai-heavy2-v1.png", 20, false, 19), // Dragon Claws X-slash
     block: strip("/sprites/kai-block-v1.png", 20, true, 10),
     hit: strip("/sprites/kai-hit-v1.png", 28, false, 10),
-    ko: strip("/sprites/kai-ko-v1.png", 12, false, 12),
+    ko: strip("/sprites/kai-ko-v1.png", 16, false, 16),
     victory: strip("/sprites/kai-victory-v1.png", 12, false, 14),
-    super: strip("/sprites/kai-super-v1.png", 12, false, 15),
-    steak: strip("/sprites/kai-steak-v1.png", 12, false, 12),
-    angry: strip("/sprites/kai-angry-v1.png", 12, false, 11),
+    super: strip("/sprites/kai-super-v1.png", 18, false, 22),
+    steak: strip("/sprites/kai-steak-v1.png", 24, false, 23),
+    angry: strip("/sprites/kai-angry-v1.png", 24, false, 21),
   },
   /** Rex, the dinosaur boy (Dec 15 2026) — second transforming-kid
    * roster fighter. Green mohawk crest (Nurlan picked it over the
@@ -210,17 +210,17 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
    * into a chibi T-rex that roars (Green belt unlock, same as Kai).
    * v2 strips are frame-trimmed (guard start, no long tails). */
   rex: {
-    idle: strip("/sprites/rex-idle-v2.png", 12, true, 8),
+    idle: strip("/sprites/rex-idle-v2.png", 24, true, 16),
     jab: strip("/sprites/rex-light-v1.png", 24, false, 15), // Claw Slash (themed light, Dec 15)
     kick: strip("/sprites/rex-medium-v2.png", 20, false, 16), // Dino Stomp: tail+spikes, HIGH jump, stomp down (airborne height preserved)
     booger: strip("/sprites/rex-heavy-v2.png", 20, false, 19),
     block: strip("/sprites/rex-block-v1.png", 20, true, 9),
     hit: strip("/sprites/rex-hit-v1.png", 28, false, 10),
-    ko: strip("/sprites/rex-ko-v1.png", 12, false, 11),
+    ko: strip("/sprites/rex-ko-v1.png", 18, false, 16),
     victory: strip("/sprites/rex-victory-v2.png", 8, false, 5),
-    super: strip("/sprites/rex-super-v2.png", 10, false, 7),
-    extinguisher: strip("/sprites/rex-extinguisher-v1.png", 12, false, 12),
-    angry: strip("/sprites/rex-angry-v1.png", 12, false, 11),
+    super: strip("/sprites/rex-super-v2.png", 20, false, 18),
+    extinguisher: strip("/sprites/rex-extinguisher-v1.png", 24, false, 21),
+    angry: strip("/sprites/rex-angry-v1.png", 24, false, 21),
     chase: strip("/sprites/rex-chase-v1.png", 24, false, 19),
   },
 };
