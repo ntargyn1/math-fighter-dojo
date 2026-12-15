@@ -65,6 +65,7 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
     // Nov 21 2026: victory celebration — big smile, arms raised, small hop.
     victory: strip("/sprites/alan-victory-v1.png", 12, false, 12),
     extinguisher: strip("/sprites/alan-extinguisher-v1.png", 12, false, 11),
+    steak: strip("/sprites/alan-steak-v1.png", 12, false, 12),
   },
   bayan: {
     idle: strip("/sprites/bayan-idle-v7.png", 12, true, 12),
@@ -81,6 +82,7 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
     // Nov 21 2026: victory — crouch, jump with arms raised, big smile, land.
     victory: strip("/sprites/bayan-victory-v1.png", 12, false, 12),
     extinguisher: strip("/sprites/bayan-extinguisher-v1.png", 12, false, 11),
+    steak: strip("/sprites/bayan-steak-v1.png", 12, false, 12),
   },
   /** Mateo (Alan's friend, Nov 20 2026): same strikes as Alan for now —
    * jab / kick / booger (monster) / block. v8: v7 body + v5 face +
@@ -98,6 +100,8 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
     kick: strip("/sprites/mateo-kick-v9.png", 12, false, 12),
     booger: strip("/sprites/mateo-booger-v9.png", 12, false, 28),
     block: strip("/sprites/mateo-block-v9.png", 20, true, 12),
+    extinguisher: strip("/sprites/mateo-extinguisher-v1.png", 12, false, 11),
+    steak: strip("/sprites/mateo-steak-v1.png", 12, false, 12),
     // Nov 21 2026 (FlexFox prompts): real hit strip. Guard -> impact
     // (white star at the cheek) -> recoil (eyes shut, pained) -> guard.
     // KO v2 (Nov 21): the v1 video never fell (only leaned back); v2 with
@@ -132,6 +136,8 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
     kick: strip("/sprites/kash-kick-v1.png", 12, false, 12),
     booger: strip("/sprites/kash-roblox-v4.png", 12, false, 28),
     block: strip("/sprites/kash-block-v1.png", 20, true, 12),
+    extinguisher: strip("/sprites/kash-extinguisher-v1.png", 12, false, 11),
+    steak: strip("/sprites/kash-steak-v1.png", 12, false, 12),
     // Nov 21 2026 (FlexFox prompts): real hit + KO strips.
     // Hit: guard -> flinch -> recoil (eyes shut, pained) -> guard.
     // KO: stagger, lean back, falls FLAT on his back, lies still.

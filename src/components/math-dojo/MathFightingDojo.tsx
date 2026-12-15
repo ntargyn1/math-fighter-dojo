@@ -314,6 +314,7 @@ function useFightFx() {
   // spawned when Alan throws, it travels from his slot to the defender
   // and slaps at the impact moment, then fades.
   const [monsters, setMonsters] = useState<Popup[]>([]);
+  const [steakFlights, setSteakFlights] = useState<Popup[]>([]);
   // Big red VS intro at fight start: zooms in, then disappears.
   const [vsIntro, setVsIntro] = useState(false);
   const [ko, setKo] = useState<Side | null>(null);
@@ -465,6 +466,22 @@ function useFightFx() {
     // wooden animation): defender sprays the extinguisher / throws
     // the steak laughing, attacker rages with steam from the ears.
     const def = play(defender, prop === "steak" ? "steak" : "extinguisher");
+    // Sequence the gag (Dec 15 2026 frame check): starting both strips
+    // together read backwards — Rex was already chewing the steak
+    // (chase frame 2, ~170ms) while Kai still held it (steak leaves
+    // his hand at frame 5, ~420ms), and Kai's angry steam (frame 1)
+    // beat the extinguisher foam (frame 3, ~250ms). The attacker
+    // stays frozen in the charge pose until the prop is actually
+    // thrown / spraying, then reacts.
+    await wait(prop === "steak" ? 400 : 250);
+    if (prop === "steak") {
+      // The thrown steak must stay visible in the air (Dec 15 2026,
+      // Nurlan: it vanished mid-throw): a real steak sprite cut from
+      // the throw animation flies across the arena to the T-rex.
+      const id = ++idRef.current;
+      setSteakFlights((f) => [...f, { id, side: defender, text: "" }]);
+      setTimeout(() => setSteakFlights((f) => f.filter((x) => x.id !== id)), 750);
+    }
     const atk = play(attacker, prop === "steak" ? "chase" : "angry"); // Rex chases the steak instead of raging
     await Promise.all([def, atk]);
   };
@@ -480,7 +497,7 @@ function useFightFx() {
     await wait(700);
   };
 
-  return { stage, states, onEnd, popups, bursts, slimes, scratches, fires, monsters, vsIntro, showVsIntro, ko, strike, dodge, knockOut, play, funnyBlock };
+  return { stage, states, onEnd, popups, bursts, slimes, scratches, fires, monsters, steakFlights, vsIntro, showVsIntro, ko, strike, dodge, knockOut, play, funnyBlock };
 }
 type FightFx = ReturnType<typeof useFightFx>;
 
@@ -802,6 +819,24 @@ function FighterSlot({ fx, side, color, bossEmoji, character }: { fx: FightFx; s
   );
 }
 
+/** The thrown steak flying across the arena (funny block vs Rex):
+ * real steak sprite cut from the throw strip, spinning in an arc
+ * from the defender's hand to the T-rex. */
+function SteakFlight({ from }: { from: Side }) {
+  const dir = from === "bottom" ? 1 : -1; // bottom = left fighter
+  return (
+    <motion.img
+      src="/sprites/steak-sprite.png"
+      alt=""
+      className="pointer-events-none absolute bottom-[38%] z-20 w-16"
+      style={{ left: from === "bottom" ? "18%" : "72%" }}
+      initial={{ x: 0, y: 0, rotate: 0, opacity: 1 }}
+      animate={{ x: dir * 210, y: [0, -70, -18], rotate: dir * 540, opacity: [1, 1, 0] }}
+      transition={{ duration: 0.7, times: [0, 0.55, 1], ease: "easeOut" }}
+    />
+  );
+}
+
 function Arena({
   fx,
   leftColor,
@@ -826,6 +861,9 @@ function Arena({
       <FighterSlot fx={fx} side="top" color={rightColor} bossEmoji={bossEmoji} character={characters?.top} />
       {fx.monsters.map((m) => (
         <MonsterRunner key={m.id} from={m.side} />
+      ))}
+      {fx.steakFlights.map((m) => (
+        <SteakFlight key={m.id} from={m.side} />
       ))}
       <AnimatePresence>
         {fx.vsIntro && (
