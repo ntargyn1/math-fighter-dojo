@@ -47,14 +47,14 @@ export interface CharacterSprites {
 
 export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
   alan: {
-    idle: strip("/sprites/alan-idle-v6.png", 12, true, 12),
+    idle: strip("/sprites/alan-idle-v6.png", 24, true, 24),
     intro: strip("/sprites/alan-intro-v2.png", 10, false, 10),
     // Nov 21 2026: Alan's jab is the SHARK BITE (his own hand-drawn sprite
     // sheet) — gnash, show teeth, pull a tooth, transform into a shark,
     // lunge with a giant bite, jaws snap shut (video close frames).
     // 28f @ 12fps. The Booger Attack stays his heavy.
     jab: strip("/sprites/alan-shark-v1.png", 12, false, 28),
-    kick: strip("/sprites/alan-kick-v2.png", 12, false, 12),
+    kick: strip("/sprites/alan-kick-v2.png", 16, false, 14),
     booger: strip("/sprites/alan-booger-v5.png", 12, false, 28),
     block: strip("/sprites/alan-block-v4.png", 20, true, 12),
     // Nov 21 2026 (FlexFox hero-animator prompts): real hit + KO strips.
@@ -68,10 +68,10 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
     steak: strip("/sprites/alan-steak-v1.png", 24, false, 23),
   },
   bayan: {
-    idle: strip("/sprites/bayan-idle-v7.png", 12, true, 12),
+    idle: strip("/sprites/bayan-idle-v7.png", 24, true, 24),
     intro: strip("/sprites/bayan-intro-v1.png", 10, false, 14),
     jab: strip("/sprites/bayan-jab-v6.png", 28, false, 12),
-    kick: strip("/sprites/bayan-jumpkick-v1.png", 12, false, 12),
+    kick: strip("/sprites/bayan-jumpkick-v1.png", 16, false, 15),
     booger: strip("/sprites/bayan-cat-v2.png", 12, false, 28),
     block: strip("/sprites/bayan-block-v2.png", 20, true, 12),
     // Nov 21 2026 (FlexFox prompts): real hit + KO strips.
@@ -95,9 +95,9 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
    * (Nov 20): idle rebuilt again — only frames 1-4, the single
    * outlier frame removed; now as steady as Alan (1px spans). */
   mateo: {
-    idle: strip("/sprites/mateo-idle-v11.png", 12, true, 12),
+    idle: strip("/sprites/mateo-idle-v11.png", 24, true, 24),
     jab: strip("/sprites/mateo-jab-v9.png", 28, false, 12),
-    kick: strip("/sprites/mateo-kick-v9.png", 12, false, 12),
+    kick: strip("/sprites/mateo-kick-v9.png", 20, false, 18),
     booger: strip("/sprites/mateo-booger-v9.png", 12, false, 28),
     block: strip("/sprites/mateo-block-v9.png", 20, true, 12),
     extinguisher: strip("/sprites/mateo-extinguisher-v1.png", 24, false, 21),
@@ -131,9 +131,9 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
    * video generated of the hammer actually slamming down with a
    * dust impact; impact ~1.9s. */
   kash: {
-    idle: strip("/sprites/kash-idle-v4.png", 12, true, 12),
+    idle: strip("/sprites/kash-idle-v4.png", 24, true, 24),
     jab: strip("/sprites/kash-jab-v1.png", 28, false, 12),
-    kick: strip("/sprites/kash-kick-v1.png", 12, false, 12),
+    kick: strip("/sprites/kash-kick-v1.png", 16, false, 14),
     booger: strip("/sprites/kash-roblox-v4.png", 12, false, 28),
     block: strip("/sprites/kash-block-v1.png", 20, true, 12),
     extinguisher: strip("/sprites/kash-extinguisher-v1.png", 24, false, 21),
@@ -161,13 +161,13 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
    * stable frames 8-10 only (frame 7 had closed eyes). No intro
    * strip yet. */
   luca: {
-    idle: strip("/sprites/luca-idle-v4.png", 12, true, 12),
+    idle: strip("/sprites/luca-idle-v4.png", 24, true, 24),
     jab: strip("/sprites/luca-jab-v3.png", 28, false, 12),
-    kick: strip("/sprites/luca-kick-v3.png", 12, false, 12),
+    kick: strip("/sprites/luca-kick-v3.png", 16, false, 15),
     booger: strip("/sprites/luca-reaper-v3.png", 12, false, 28),
     block: strip("/sprites/luca-block-v3.png", 20, true, 12),
-    extinguisher: strip("/sprites/luca-extinguisher-v1.png", 12, false, 11),
-    steak: strip("/sprites/luca-steak-v1.png", 12, false, 12),
+    extinguisher: strip("/sprites/luca-extinguisher-v1.png", 24, false, 21),
+    steak: strip("/sprites/luca-steak-v1.png", 24, false, 23),
     // Nov 21 2026 (FlexFox prompts): real hit strip. Guard -> recoil
     // (eyes shut, pained grimace, fists up) -> guard. KO v2 (Nov 21):
     // the v1 video never fell; v2 with the faster "suddenly stumbles,
