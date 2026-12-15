@@ -340,7 +340,7 @@ export function Fighter({
 }
 
 /** CSS sprite player: shifts the strip one frame at a time with steps(); never reverses. */
-function SpriteStrip({ strip, mirrored, paused, holdFrame, onDone }: { strip: StripConfig; mirrored: boolean; paused: boolean; holdFrame?: number | null; onDone: () => void }) {
+export function SpriteStrip({ strip, mirrored, paused, holdFrame, onDone }: { strip: StripConfig; mirrored: boolean; paused: boolean; holdFrame?: number | null; onDone: () => void }) {
   const n = strip.frames;
   const ms = (n / strip.fps) * 1000;
   return (

@@ -4,7 +4,7 @@ import { sfx, isMuted, setMuted } from "./sound";
 import { getBelt, loadWins, saveWins, BELTS } from "./belts";
 import { TrainingScreen } from "./Training";
 import { SchoolTestScreen } from "./SchoolTest";
-import { Fighter, IdleSprite, DASH_MS, LUNGE_MS, preloadAllStrips, type FighterState, type AttackMove } from "./Fighter";
+import { Fighter, IdleSprite, SpriteStrip, DASH_MS, LUNGE_MS, preloadAllStrips, type FighterState, type AttackMove } from "./Fighter";
 import { CHARACTERS, MONSTER_BOOGER, type CharacterId } from "./spriteConfig";
 import { BOSSES, defeatBoss, loadUnlocked, type BossDef } from "./campaign";
 
@@ -737,6 +737,12 @@ function BossFighter({
         await controls.start({ x: [0, -22, 16, -10, 0], transition: { duration: 0.35 } });
       } else if (state === "block") {
         await controls.start({ scale: [1, 0.8, 1], transition: { duration: 0.5 } });
+      } else if (state === "extinguisher" || state === "steak") {
+        // Funny super block (Dec 15 2026): the boss has no character
+        // strip, so the real cartoon extinguisher/steak strip plays
+        // in its place — otherwise the gag was invisible in single
+        // player (emoji just lunged).
+        await wait(1000);
       } else {
         // jab | kick | booger — lunge toward the player (left)
         const lunge = { x: -40, y: 0 };
@@ -752,6 +758,17 @@ function BossFighter({
     // including it would restart animations on every parent render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state, controls, emoji]);
+  const funnyStrip =
+    state === "extinguisher" ? CHARACTERS.rex.extinguisher : state === "steak" ? CHARACTERS.kai.steak : null;
+  if (funnyStrip) {
+    return (
+      <div className="flex h-full w-full items-end justify-center">
+        <div className="relative w-[160%] max-w-none shrink-0" style={{ aspectRatio: "326 / 348" }}>
+          <SpriteStrip strip={funnyStrip} mirrored paused={false} onDone={() => onAnimationEnd?.(state)} />
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="flex h-full w-full items-end justify-center">
       <motion.div animate={controls} className="text-8xl leading-none" style={{ originY: 1 }}>
