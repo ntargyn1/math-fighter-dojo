@@ -47,7 +47,7 @@ export interface CharacterSprites {
 
 export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
   alan: {
-    idle: strip("/sprites/alan-idle-v6.png", 24, true, 24),
+    idle: strip("/sprites/alan-idle-v6.png", 12, true, 12),
     intro: strip("/sprites/alan-intro-v2.png", 10, false, 10),
     // Nov 21 2026: Alan's jab is the SHARK BITE (his own hand-drawn sprite
     // sheet) — gnash, show teeth, pull a tooth, transform into a shark,
@@ -68,7 +68,7 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
     steak: strip("/sprites/alan-steak-v1.png", 24, false, 23),
   },
   bayan: {
-    idle: strip("/sprites/bayan-idle-v7.png", 24, true, 24),
+    idle: strip("/sprites/bayan-idle-v7.png", 12, true, 12),
     intro: strip("/sprites/bayan-intro-v1.png", 10, false, 14),
     jab: strip("/sprites/bayan-jab-v6.png", 28, false, 12),
     kick: strip("/sprites/bayan-jumpkick-v1.png", 24, false, 23),
@@ -95,7 +95,7 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
    * (Nov 20): idle rebuilt again — only frames 1-4, the single
    * outlier frame removed; now as steady as Alan (1px spans). */
   mateo: {
-    idle: strip("/sprites/mateo-idle-v11.png", 24, true, 24),
+    idle: strip("/sprites/mateo-idle-v11.png", 12, true, 12),
     jab: strip("/sprites/mateo-jab-v9.png", 28, false, 12),
     kick: strip("/sprites/mateo-kick-v9.png", 20, false, 18),
     booger: strip("/sprites/mateo-booger-v9.png", 12, false, 28),
@@ -131,7 +131,7 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
    * video generated of the hammer actually slamming down with a
    * dust impact; impact ~1.9s. */
   kash: {
-    idle: strip("/sprites/kash-idle-v4.png", 24, true, 24),
+    idle: strip("/sprites/kash-idle-v4.png", 12, true, 12),
     jab: strip("/sprites/kash-jab-v1.png", 28, false, 12),
     kick: strip("/sprites/kash-kick-v1.png", 16, false, 14),
     booger: strip("/sprites/kash-roblox-v4.png", 12, false, 28),
@@ -161,7 +161,7 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
    * stable frames 8-10 only (frame 7 had closed eyes). No intro
    * strip yet. */
   luca: {
-    idle: strip("/sprites/luca-idle-v4.png", 24, true, 24),
+    idle: strip("/sprites/luca-idle-v4.png", 12, true, 12),
     jab: strip("/sprites/luca-jab-v3.png", 28, false, 12),
     kick: strip("/sprites/luca-kick-v3.png", 20, false, 15),
     booger: strip("/sprites/luca-reaper-v3.png", 12, false, 28),
@@ -190,7 +190,7 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
    * kai-guard-v1.png; jab/kick extracted denser (15f/19f @ 24fps) for
    * smoother motion. Boy scale: 255px tall like Alan. No intro strip. */
   kai: {
-    idle: strip("/sprites/kai-idle-v1.png", 24, true, 24),
+    idle: strip("/sprites/kai-idle-v1.png", 12, true, 12),
     jab: strip("/sprites/kai-light-v1.png", 30, false, 19), // Dragon Breath (themed light, Dec 15)
     kick: strip("/sprites/kai-medium-v3.png", 24, false, 22), // Dragon Cyclone: fire wings+tail, flies high, spins in a fire tornado flip kick (airborne height preserved)
     booger: strip("/sprites/kai-heavy2-v1.png", 20, false, 19), // Dragon Claws X-slash
@@ -210,7 +210,7 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
    * into a chibi T-rex that roars (Green belt unlock, same as Kai).
    * v2 strips are frame-trimmed (guard start, no long tails). */
   rex: {
-    idle: strip("/sprites/rex-idle-v2.png", 24, true, 24),
+    idle: strip("/sprites/rex-idle-v2.png", 12, true, 8),
     jab: strip("/sprites/rex-light-v1.png", 24, false, 15), // Claw Slash (themed light, Dec 15)
     kick: strip("/sprites/rex-medium-v2.png", 20, false, 16), // Dino Stomp: tail+spikes, HIGH jump, stomp down (airborne height preserved)
     booger: strip("/sprites/rex-heavy-v2.png", 20, false, 19),
