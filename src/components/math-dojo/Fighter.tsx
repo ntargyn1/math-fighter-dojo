@@ -160,18 +160,28 @@ export function Fighter({
         case "booger":
         case "super": {
           const finished = new Promise<void>((r) => (stripDone.current = r));
-          // Super = full transformation ultimate (Kai -> dragon). Same
-          // ranged staging as the heavy: no dash, the flame travels.
+          // CONTACT RULE (Dec 15 2026, Nurlan): every strike must
+          // physically reach the opponent — either the fighter dashes
+          // in and hits point-blank, or the effect travels to the
+          // opponent (like Rex's ground spikes). Kai/Rex heavies and
+          // supers therefore DASH IN like melee; classic heavies keep
+          // ranged staging because their effect travels (monster
+          // runner, cat, hammer, scythe marks on the defender).
+          const dashIn = character === "kai" || character === "rex";
+          if (dashIn) {
+            show(sprites.idle);
+            await controls.start({ x: DASH_DIST * d, rotate: 4 * d, scaleY: 0.96, transition: { duration: DASH_MS / 1000, ease: "easeIn" } });
+            if (!alive) return;
+          }
           show(state === "super" ? (sprites.super ?? sprites.booger) : sprites.booger);
-          // Ranged heavy: no walk-up — the effect (monster / cat /
-          // hammer / scythe) travels to the opponent on its own.
-          // Small lunge (32px) with a y-bob, as before.
-          await controls.start({ x: 32 * d, y: [0, -5, 0], transition: { duration: LUNGE_MS / 1000, ease: "easeIn" } });
+          await controls.start({ x: (dashIn ? DASH_DIST + 32 : 32) * d, y: [0, -5, 0], rotate: 0, scaleY: 1, transition: { duration: LUNGE_MS / 1000, ease: "easeIn" } });
           if (!alive) return;
           await freeze();
           if (!alive) return;
-          await controls.start({ x: 0, y: 0, transition: { duration: 0.15, ease: "easeOut" } });
-          await finished; // strip plays exactly once
+          await finished; // strip plays exactly once, at point-blank range
+          if (!alive) return;
+          show(sprites.idle);
+          await controls.start({ x: 0, y: 0, transition: { duration: dashIn ? DASH_MS / 1000 : 0.15, ease: "easeOut" } });
           if (!alive) return;
           show(sprites.idle);
           return done();

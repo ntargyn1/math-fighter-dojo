@@ -241,10 +241,10 @@ const ALAN_BOOGER_IMPACT_MS = 2000;
 const BAYAN_CAT_IMPACT_MS = 1400;
 const KASH_ROBLOX_IMPACT_MS = 1900; // Kash's hammer hits the ground on strip frame ~23 (28f @ 12fps, v4).
 const LUCA_REAPER_IMPACT_MS = 1450;
-const KAI_FIRE_IMPACT_MS = 650; // Kai's flame is full-size on heavy strip frame ~7 (14f @ 12fps).
-const KAI_SUPER_IMPACT_MS = 850;
-const REX_TAIL_IMPACT_MS = 550; // Tail connects mid-spin on heavy strip frame ~6 (8f @ 12fps).
-const REX_SUPER_IMPACT_MS = 700; // T-rex roar peaks on super strip frame ~6 (7f @ 10fps). // Dragon flame full-size on super strip frame ~10 (15f @ 12fps). // Luca's scythe reaches its lowest sweep on strip frame ~17 (28f @ 12fps, v1).
+const KAI_FIRE_IMPACT_MS = 700; // dash 180ms + X-slash frame ~6 of 11f@12 // Kai's flame is full-size on heavy strip frame ~7 (14f @ 12fps).
+const KAI_SUPER_IMPACT_MS = 1000; // dash 180ms + flame peak frame ~10 of 15f@12
+const REX_TAIL_IMPACT_MS = 680; // dash 180ms + tail connect frame ~6 of 8f@12 // Tail connects mid-spin on heavy strip frame ~6 (8f @ 12fps).
+const REX_SUPER_IMPACT_MS = 780; // dash 180ms + roar frame ~6 of 7f@10 // T-rex roar peaks on super strip frame ~6 (7f @ 10fps). // Dragon flame full-size on super strip frame ~10 (15f @ 12fps). // Luca's scythe reaches its lowest sweep on strip frame ~17 (28f @ 12fps, v1).
 
 // ---------- Fight FX (framer-motion) ----------
 
