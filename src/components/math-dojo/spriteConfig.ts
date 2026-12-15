@@ -71,7 +71,7 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
     idle: strip("/sprites/bayan-idle-v7.png", 24, true, 24),
     intro: strip("/sprites/bayan-intro-v1.png", 10, false, 14),
     jab: strip("/sprites/bayan-jab-v6.png", 28, false, 12),
-    kick: strip("/sprites/bayan-jumpkick-v1.png", 16, false, 15),
+    kick: strip("/sprites/bayan-jumpkick-v1.png", 24, false, 23),
     booger: strip("/sprites/bayan-cat-v2.png", 12, false, 28),
     block: strip("/sprites/bayan-block-v2.png", 20, true, 12),
     // Nov 21 2026 (FlexFox prompts): real hit + KO strips.
@@ -163,7 +163,7 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
   luca: {
     idle: strip("/sprites/luca-idle-v4.png", 24, true, 24),
     jab: strip("/sprites/luca-jab-v3.png", 28, false, 12),
-    kick: strip("/sprites/luca-kick-v3.png", 16, false, 15),
+    kick: strip("/sprites/luca-kick-v3.png", 20, false, 15),
     booger: strip("/sprites/luca-reaper-v3.png", 12, false, 28),
     block: strip("/sprites/luca-block-v3.png", 20, true, 12),
     extinguisher: strip("/sprites/luca-extinguisher-v1.png", 24, false, 21),
