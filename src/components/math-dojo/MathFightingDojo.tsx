@@ -1214,6 +1214,20 @@ function ScreenFade({ children, id }: { children: React.ReactNode; id: string })
 
 // ---------- Home ----------
 
+/** Idle sprite normalized to one visual height: Bayan/Luca strips are
+ * built at 320px vs 255px for the boys, so they looked giant next to
+ * Alan on the home screen and in the picker (Dec 15 2026 video). */
+function HeroSprite({ character, mirrored }: { character: CharacterId; mirrored?: boolean }) {
+  const tall = character === "bayan" || character === "luca";
+  return (
+    <div className="flex h-full w-full items-end justify-center overflow-hidden">
+      <div style={tall ? { transform: "scale(0.8)", transformOrigin: "bottom center" } : undefined} className="h-full w-full">
+        <IdleSprite character={character} mirrored={mirrored} />
+      </div>
+    </div>
+  );
+}
+
 function HomeScreen({
   wins,
   character,
@@ -1248,9 +1262,9 @@ function HomeScreen({
         <p className="mt-1 text-center text-base text-foreground/70">Pick a punch. Solve it. Strike!</p>
       </div>
 
-      <div className="flex w-full items-center justify-center gap-4 py-4">
+      <div className="flex w-full items-end justify-center gap-4 py-4">
         <motion.div className="h-28 w-[105px]" animate={{ y: [0, -6, 0] }} transition={{ repeat: Infinity, duration: 1.2 }}>
-          <IdleSprite character="alan" />
+          <HeroSprite character={character} />
         </motion.div>
         <div className="self-center text-4xl">⚔️</div>
         <motion.div
@@ -1258,7 +1272,7 @@ function HomeScreen({
           animate={{ y: [0, -6, 0] }}
           transition={{ repeat: Infinity, duration: 1.2, delay: 0.6 }}
         >
-          <IdleSprite character="bayan" mirrored />
+          <HeroSprite character={character === "bayan" ? "alan" : "bayan"} mirrored />
         </motion.div>
       </div>
 
@@ -1274,7 +1288,7 @@ function HomeScreen({
               style={character === c ? { boxShadow: `0 0 0 4px ${CHARACTER_THEME[c].color}` } : undefined}
             >
               <div className="h-14 w-12">
-                <IdleSprite character={c} />
+                <HeroSprite character={c} />
               </div>
               <div className="text-xs font-black">{CHARACTER_NAMES[c]}</div>
             </button>
