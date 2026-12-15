@@ -174,7 +174,7 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
   kai: {
     idle: strip("/sprites/kai-idle-v1.png", 12, true, 12),
     jab: strip("/sprites/kai-light-v1.png", 16, false, 10), // Dragon Breath (themed light, Dec 15)
-    kick: strip("/sprites/kai-medium-v2.png", 14, false, 12), // Wing Kick: wings out, flies HIGH, horizontal flying kick (airborne height preserved)
+    kick: strip("/sprites/kai-medium-v3.png", 14, false, 13), // Dragon Cyclone: fire wings+tail, flies high, spins in a fire tornado flip kick (airborne height preserved)
     booger: strip("/sprites/kai-heavy2-v1.png", 12, false, 11), // Dragon Claws X-slash
     block: strip("/sprites/kai-block-v1.png", 20, true, 10),
     hit: strip("/sprites/kai-hit-v1.png", 28, false, 10),

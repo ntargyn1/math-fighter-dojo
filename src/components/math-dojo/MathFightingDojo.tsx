@@ -84,7 +84,7 @@ const lightFor = (c: CharacterId) =>
  * every roster fighter has their OWN light/medium/heavy/super). */
 const mediumFor = (c: CharacterId) =>
   c === "kai"
-    ? { label: "Wing Kick", emoji: "🪽" }
+    ? { label: "Dragon Cyclone", emoji: "🌀" }
     : c === "rex"
       ? { label: "Dino Stomp", emoji: "🦶" }
       : { label: PUNCHES.medium.label, emoji: PUNCHES.medium.emoji };
