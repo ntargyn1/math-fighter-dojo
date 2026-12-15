@@ -64,8 +64,8 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
     ko: strip("/sprites/alan-ko-v1.png", 12, false, 28),
     // Nov 21 2026: victory celebration — big smile, arms raised, small hop.
     victory: strip("/sprites/alan-victory-v1.png", 12, false, 12),
-    extinguisher: strip("/sprites/alan-extinguisher-v1.png", 12, false, 11),
-    steak: strip("/sprites/alan-steak-v1.png", 12, false, 12),
+    extinguisher: strip("/sprites/alan-extinguisher-v1.png", 24, false, 21),
+    steak: strip("/sprites/alan-steak-v1.png", 24, false, 23),
   },
   bayan: {
     idle: strip("/sprites/bayan-idle-v7.png", 12, true, 12),
@@ -81,8 +81,8 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
     ko: strip("/sprites/bayan-ko-v1.png", 12, false, 28),
     // Nov 21 2026: victory — crouch, jump with arms raised, big smile, land.
     victory: strip("/sprites/bayan-victory-v1.png", 12, false, 12),
-    extinguisher: strip("/sprites/bayan-extinguisher-v1.png", 12, false, 11),
-    steak: strip("/sprites/bayan-steak-v1.png", 12, false, 12),
+    extinguisher: strip("/sprites/bayan-extinguisher-v1.png", 24, false, 21),
+    steak: strip("/sprites/bayan-steak-v1.png", 24, false, 23),
   },
   /** Mateo (Alan's friend, Nov 20 2026): same strikes as Alan for now —
    * jab / kick / booger (monster) / block. v8: v7 body + v5 face +
@@ -100,8 +100,8 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
     kick: strip("/sprites/mateo-kick-v9.png", 12, false, 12),
     booger: strip("/sprites/mateo-booger-v9.png", 12, false, 28),
     block: strip("/sprites/mateo-block-v9.png", 20, true, 12),
-    extinguisher: strip("/sprites/mateo-extinguisher-v1.png", 12, false, 11),
-    steak: strip("/sprites/mateo-steak-v1.png", 12, false, 12),
+    extinguisher: strip("/sprites/mateo-extinguisher-v1.png", 24, false, 21),
+    steak: strip("/sprites/mateo-steak-v1.png", 24, false, 23),
     // Nov 21 2026 (FlexFox prompts): real hit strip. Guard -> impact
     // (white star at the cheek) -> recoil (eyes shut, pained) -> guard.
     // KO v2 (Nov 21): the v1 video never fell (only leaned back); v2 with
@@ -136,8 +136,8 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
     kick: strip("/sprites/kash-kick-v1.png", 12, false, 12),
     booger: strip("/sprites/kash-roblox-v4.png", 12, false, 28),
     block: strip("/sprites/kash-block-v1.png", 20, true, 12),
-    extinguisher: strip("/sprites/kash-extinguisher-v1.png", 12, false, 11),
-    steak: strip("/sprites/kash-steak-v1.png", 12, false, 12),
+    extinguisher: strip("/sprites/kash-extinguisher-v1.png", 24, false, 21),
+    steak: strip("/sprites/kash-steak-v1.png", 24, false, 23),
     // Nov 21 2026 (FlexFox prompts): real hit + KO strips.
     // Hit: guard -> flinch -> recoil (eyes shut, pained) -> guard.
     // KO: stagger, lean back, falls FLAT on his back, lies still.
@@ -191,9 +191,9 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
    * smoother motion. Boy scale: 255px tall like Alan. No intro strip. */
   kai: {
     idle: strip("/sprites/kai-idle-v1.png", 12, true, 12),
-    jab: strip("/sprites/kai-light-v1.png", 16, false, 10), // Dragon Breath (themed light, Dec 15)
-    kick: strip("/sprites/kai-medium-v3.png", 14, false, 13), // Dragon Cyclone: fire wings+tail, flies high, spins in a fire tornado flip kick (airborne height preserved)
-    booger: strip("/sprites/kai-heavy2-v1.png", 12, false, 11), // Dragon Claws X-slash
+    jab: strip("/sprites/kai-light-v1.png", 30, false, 19), // Dragon Breath (themed light, Dec 15)
+    kick: strip("/sprites/kai-medium-v3.png", 24, false, 22), // Dragon Cyclone: fire wings+tail, flies high, spins in a fire tornado flip kick (airborne height preserved)
+    booger: strip("/sprites/kai-heavy2-v1.png", 20, false, 19), // Dragon Claws X-slash
     block: strip("/sprites/kai-block-v1.png", 20, true, 10),
     hit: strip("/sprites/kai-hit-v1.png", 28, false, 10),
     ko: strip("/sprites/kai-ko-v1.png", 12, false, 12),
@@ -211,9 +211,9 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
    * v2 strips are frame-trimmed (guard start, no long tails). */
   rex: {
     idle: strip("/sprites/rex-idle-v2.png", 12, true, 8),
-    jab: strip("/sprites/rex-light-v1.png", 16, false, 10), // Claw Slash (themed light, Dec 15)
-    kick: strip("/sprites/rex-medium-v2.png", 14, false, 11), // Dino Stomp: tail+spikes, HIGH jump, stomp down (airborne height preserved)
-    booger: strip("/sprites/rex-heavy-v2.png", 12, false, 8),
+    jab: strip("/sprites/rex-light-v1.png", 24, false, 15), // Claw Slash (themed light, Dec 15)
+    kick: strip("/sprites/rex-medium-v2.png", 20, false, 16), // Dino Stomp: tail+spikes, HIGH jump, stomp down (airborne height preserved)
+    booger: strip("/sprites/rex-heavy-v2.png", 20, false, 19),
     block: strip("/sprites/rex-block-v1.png", 20, true, 9),
     hit: strip("/sprites/rex-hit-v1.png", 28, false, 10),
     ko: strip("/sprites/rex-ko-v1.png", 12, false, 11),
@@ -221,7 +221,7 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
     super: strip("/sprites/rex-super-v2.png", 10, false, 7),
     extinguisher: strip("/sprites/rex-extinguisher-v1.png", 12, false, 12),
     angry: strip("/sprites/rex-angry-v1.png", 12, false, 11),
-    chase: strip("/sprites/rex-chase-v1.png", 12, false, 10),
+    chase: strip("/sprites/rex-chase-v1.png", 24, false, 19),
   },
 };
 
