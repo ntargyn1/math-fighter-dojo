@@ -7,7 +7,7 @@ import { CHARACTERS, type CharacterId, type StripConfig } from "./spriteConfig";
  * Procedural motion (lunge, hitstop, knockback, KO fall) runs on the container;
  * the sprite strip inside plays frames with CSS steps(). Only the sprite element is mirrored.
  */
-export type FighterState = "idle" | "intro" | "jab" | "kick" | "booger" | "block" | "hit" | "ko" | "victory" | "super" | "charge" | "extinguisher" | "steak" | "angry" | "chase" | "haircut";
+export type FighterState = "idle" | "intro" | "jab" | "kick" | "booger" | "block" | "hit" | "ko" | "victory" | "super" | "charge" | "extinguisher" | "steak" | "angry" | "chase" | "haircut" | "racket" | "clipperface";
 export type AttackMove = "jab" | "kick" | "booger" | "super";
 export type Facing = "left" | "right";
 
@@ -261,6 +261,15 @@ export function Fighter({
           const finished = new Promise<void>((r) => (stripDone.current = r));
           const stageStrip = sprites.haircut?.[Math.min(Math.max(hairStage, 1), sprites.haircut.length) - 1];
           show(stageStrip ?? sprites.hit ?? idleStrip);
+          await finished;
+          if (!alive) return;
+          show(idleStrip);
+          return done();
+        }
+        case "racket":
+        case "clipperface": {
+          const finished = new Promise<void>((r) => (stripDone.current = r));
+          show((state === "racket" ? sprites.racket : sprites.clipperFace) ?? sprites.hit ?? idleStrip);
           await finished;
           if (!alive) return;
           show(idleStrip);

@@ -482,6 +482,31 @@ function useFightFx() {
     await Promise.all([atk, def]);
   };
 
+  /** Anti-clipper defense (Dec 15 2026, Nurlan): defender answers
+   * correctly vs Alan's Barber Clipper — Bayan smashes it back with
+   * her tennis racket and it buzzes Alan's own forehead. */
+  const clipperDeflect = async (attacker: Side) => {
+    const defender: Side = attacker === "top" ? "bottom" : "top";
+    const atk = play(attacker, "booger");
+    setTimeout(() => {
+      const id = ++idRef.current;
+      setClipperFlights((f) => [...f, { id, side: attacker, text: "" }]);
+      setTimeout(() => setClipperFlights((f) => f.filter((x) => x.id !== id)), 900);
+    }, 950);
+    await wait(1400);
+    addFx(defender, "🎾 SMASH!", false);
+    const def = play(defender, "racket");
+    await wait(650);
+    const id = ++idRef.current;
+    setClipperFlights((f) => [...f, { id, side: defender, text: "" }]);
+    setTimeout(() => setClipperFlights((f) => f.filter((x) => x.id !== id)), 900);
+    await wait(500);
+    addFx(attacker, "💈 OUCH!", true);
+    await atk;
+    const face = play(attacker, "clipperface");
+    await Promise.all([def, face]);
+  };
+
   /** Comedy super block: defender plays block strip with the prop
    * (extinguisher foam / steak), attacker gets the angry mark. */
   const funnyBlock = async (attacker: Side, prop: string) => {
@@ -522,7 +547,7 @@ function useFightFx() {
     await wait(700);
   };
 
-  return { stage, states, onEnd, popups, bursts, slimes, scratches, fires, monsters, steakFlights, clipperFlights, hairStages, vsIntro, showVsIntro, ko, strike, dodge, knockOut, play, funnyBlock };
+  return { stage, states, onEnd, popups, bursts, slimes, scratches, fires, monsters, steakFlights, clipperFlights, hairStages, vsIntro, showVsIntro, ko, strike, dodge, knockOut, play, funnyBlock, clipperDeflect };
 }
 type FightFx = ReturnType<typeof useFightFx>;
 
@@ -1499,7 +1524,8 @@ function BattleScreen({
       playHitAnimation("player");
       me -= r.counter;
       setPlayerHealth(me);
-      await fx.strike("top", `-${r.counter}`, true, round.punch === "heavy" ? "booger" : "kick");
+      if (character === "alan" && round.punch === "heavy") await fx.clipperDeflect("bottom");
+      else await fx.strike("top", `-${r.counter}`, true, round.punch === "heavy" ? "booger" : "kick");
     } else {
       sfx.whoosh();
       await fx.strike("bottom", "Blocked!", false, "jab", "block");
@@ -1829,7 +1855,8 @@ function TwoPlayerBattleScreen({
       sfx.punch(round.punch === "heavy");
       next[attacker] -= r.counter;
       setHealth(next);
-      await fx.strike(sideOf(defender), `-${r.counter}`, true, round.punch === "heavy" ? "booger" : "kick", "hit", round.punch === "heavy" ? defEffect : "none");
+      if (chars[attacker] === "alan" && chars[defender] === "bayan" && round.punch === "heavy") await fx.clipperDeflect(sideOf(attacker));
+      else await fx.strike(sideOf(defender), `-${r.counter}`, true, round.punch === "heavy" ? "booger" : "kick", "hit", round.punch === "heavy" ? defEffect : "none");
     } else {
       sfx.whoosh();
       await fx.strike(sideOf(attacker), "Blocked!", false, "jab", "block");

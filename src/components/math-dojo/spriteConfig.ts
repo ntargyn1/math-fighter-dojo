@@ -48,6 +48,9 @@ export interface CharacterSprites {
    * for the rest of the battle. Index 0 = first piece. */
   haircut?: StripConfig[];
   hairIdle?: StripConfig[];
+  /** Tennis-racket clipper deflect (Bayan) / clipper-to-the-face (Alan). */
+  racket?: StripConfig;
+  clipperFace?: StripConfig;
 }
 
 export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
@@ -71,6 +74,7 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
     victory: strip("/sprites/alan-victory-v1.png", 12, false, 12),
     extinguisher: strip("/sprites/alan-extinguisher-v1.png", 24, false, 21),
     steak: strip("/sprites/alan-steak-v1.png", 24, false, 23),
+    clipperFace: strip("/sprites/alan-clipperface-v1.png", 12, false, 19),
   },
   bayan: {
     idle: strip("/sprites/bayan-idle-v7.png", 12, true, 12),
@@ -89,7 +93,8 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
     extinguisher: strip("/sprites/bayan-extinguisher-v1.png", 24, false, 21),
     steak: strip("/sprites/bayan-steak-v1.png", 24, false, 23),
     haircut: [1, 2, 3, 4].map((n) => strip(`/sprites/bayan-haircut${n}-v1.png`, 12, false, 19)),
-    hairIdle: [1, 2, 3, 4].map((n) => strip(`/sprites/bayan-hairidle${n}-v1.png`, 12, true, 12)),
+    hairIdle: [1, 2, 3, 4].map((n) => strip(`/sprites/bayan-hairidle${n}-v2.png`, 12, true, 12)),
+    racket: strip("/sprites/bayan-racket-v1.png", 12, false, 17),
   },
   /** Mateo (Alan's friend, Nov 20 2026): same strikes as Alan for now —
    * jab / kick / booger (monster) / block. v8: v7 body + v5 face +
