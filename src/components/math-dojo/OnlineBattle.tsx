@@ -399,7 +399,8 @@ export function OnlineBattle() {
     setStatus("Connecting…");
     try {
       const { default: Peer } = await import("peerjs");
-      const peer = new Peer(undefined, peerOptions());
+      const options = peerOptions();
+      const peer = options ? new Peer(options) : new Peer();
       peerRef.current = peer;
       peer.on("open", () => {
         const conn = peer.connect(`mfd-dojo-${joinCode}`, { reliable: true });
