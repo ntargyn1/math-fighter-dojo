@@ -1510,6 +1510,20 @@ function BattleScreen({
     setStreak(r.newStreak);
     let npc = npcHealth;
     let me = playerHealth;
+    if (r.hit && !r.ultimate && round.punch === "heavy" && character === "alan" && Math.random() < 0.4) {
+      // Bayan NPC sometimes defends herself with the tennis racket.
+      sfx.whoosh();
+      me -= 20;
+      setPlayerHealth(me);
+      await fx.clipperDeflect("bottom");
+      setFlash("🎾 Bayan smashes the clipper back into Alan's face!");
+      await wait(650);
+      if (!mounted.current) return;
+      setFlash(null);
+      if (me <= 0) { round.setPhase("ko"); await fx.knockOut("bottom"); }
+      else round.setPhase("choose");
+      return;
+    }
     if (r.hit) {
       if (r.ultimate) playUltimateAnimation();
       playHitAnimation("npc");
@@ -1735,7 +1749,7 @@ function TwoPlayerBattleScreen({
   const [turn, setTurn] = useState<PlayerId>("player1");
   const [flash, setFlash] = useState<string | null>(null);
   /** Pending SUPER awaiting the defender's block problem (Dec 15). */
-  const [pendingSuper, setPendingSuper] = useState<{ q: Question; options: number[]; left: number; attacker: PlayerId } | null>(null);
+  const [pendingSuper, setPendingSuper] = useState<{ q: Question; options: number[]; left: number; attacker: PlayerId; clipper?: boolean } | null>(null);
   const round = useRound();
   const fx = useFightFx();
   const mounted = useMounted();
@@ -1777,7 +1791,21 @@ function TwoPlayerBattleScreen({
     setPendingSuper(null);
     const block = superBlockFor(chars[attacker]);
     const next = { ...health };
-    if (blocked && block) {
+    if (pendingSuper.clipper) {
+      if (blocked) {
+        sfx.whoosh();
+        next[attacker] -= 20;
+        setHealth(next);
+        await fx.clipperDeflect(sideOf(attacker));
+        setFlash("🎾 BLOCKED! Bayan smashes the clipper back into Alan's face!");
+      } else {
+        sfx.punch(true);
+        next[defender] -= 35;
+        setHealth(next);
+        await fx.strike(sideOf(attacker), "-35", true, "booger", "hit", "clipper");
+        setFlash("💈 Barber Clipper! Another piece shaved!");
+      }
+    } else if (blocked && block) {
       sfx.whoosh();
       await fx.funnyBlock(sideOf(attacker), block.prop);
       setFlash(block.label);
@@ -1835,6 +1863,19 @@ function TwoPlayerBattleScreen({
       setFlash(null);
       const q = generateQuestion(levels[defender]);
       setPendingSuper({ q, options: generateOptions(q.correctAnswer, q), left: SUPER_BLOCK_SECONDS, attacker });
+      return;
+    }
+    // Anti-clipper defense (Dec 16 2026, Nurlan): Alan's Barber
+    // Clipper vs Bayan always gives her a block problem — solve it
+    // and she smashes the clipper back with her tennis racket.
+    if (r.hit && !r.ultimate && round.punch === "heavy" && chars[attacker] === "alan" && chars[defender] === "bayan") {
+      setStreaks((s) => ({ ...s, [attacker]: r.newStreak }));
+      setFlash("💈 Barber Clipper coming! Bayan, solve to smash it back! 🎾");
+      await wait(1100);
+      if (!mounted.current) return;
+      setFlash(null);
+      const q = generateQuestion(levels[defender]);
+      setPendingSuper({ q, options: generateOptions(q.correctAnswer, q), left: SUPER_BLOCK_SECONDS, attacker, clipper: true });
       return;
     }
     setStreaks((s) => ({ ...s, [attacker]: r.newStreak }));

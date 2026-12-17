@@ -92,8 +92,8 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
     victory: strip("/sprites/bayan-victory-v1.png", 12, false, 12),
     extinguisher: strip("/sprites/bayan-extinguisher-v1.png", 24, false, 21),
     steak: strip("/sprites/bayan-steak-v1.png", 24, false, 23),
-    haircut: [1, 2, 3, 4].map((n) => strip(`/sprites/bayan-haircut${n}-v1.png`, 12, false, 19)),
-    hairIdle: [1, 2, 3, 4].map((n) => strip(`/sprites/bayan-hairidle${n}-v2.png`, 12, true, 12)),
+    haircut: [1, 2, 3, 4].map((n) => strip(`/sprites/bayan-haircut${n}-v2.png`, 12, false, 19)),
+    hairIdle: [1, 2, 3, 4].map((n) => strip(`/sprites/bayan-hairidle${n}-v3.png`, 12, true, 12)),
     racket: strip("/sprites/bayan-racket-v1.png", 12, false, 17),
   },
   /** Mateo (Alan's friend, Nov 20 2026): same strikes as Alan for now —
