@@ -82,12 +82,13 @@ export function Fighter({
   const controls = useAnimationControls();
   const sprites = CHARACTERS[character];
   const idleStrip = hairStage > 0 && sprites.hairIdle ? sprites.hairIdle[Math.min(hairStage, sprites.hairIdle.length) - 1] : sprites.idle;
-  const bald = hairStage > 0;
-  const jabStrip = bald && sprites.baldJab ? sprites.baldJab : sprites.jab;
-  const kickStrip = bald && sprites.baldKick ? sprites.baldKick : sprites.kick;
-  const heavyStrip = bald && sprites.baldHeavy ? sprites.baldHeavy : sprites.booger;
-  const blockStrip = bald && sprites.baldBlock ? sprites.baldBlock : sprites.block;
-  const hitStrip = bald && sprites.baldHit ? sprites.baldHit : sprites.hit;
+  // Action hairstyle matches the shaved stage: stage 1-3 use the
+  // stage-1 set (strip on top, hair on sides), stage 4 fully bald.
+  const jabStrip = hairStage >= 4 && sprites.baldJab ? sprites.baldJab : hairStage >= 1 && sprites.s1Jab ? sprites.s1Jab : sprites.jab;
+  const kickStrip = hairStage >= 4 && sprites.baldKick ? sprites.baldKick : hairStage >= 1 && sprites.s1Kick ? sprites.s1Kick : sprites.kick;
+  const heavyStrip = hairStage >= 4 && sprites.baldHeavy ? sprites.baldHeavy : hairStage >= 1 && sprites.s1Heavy ? sprites.s1Heavy : sprites.booger;
+  const blockStrip = hairStage >= 4 && sprites.baldBlock ? sprites.baldBlock : hairStage >= 1 && sprites.s1Block ? sprites.s1Block : sprites.block;
+  const hitStrip = hairStage >= 4 && sprites.baldHit ? sprites.baldHit : hairStage >= 1 && sprites.s1Hit ? sprites.s1Hit : sprites.hit;
   // Preload every fighter strip once, on mount: strips otherwise load on
   // demand at the strip swap, so the first punch renders blank (or only the
   // top rows of a half-downloaded PNG) until its image arrives.

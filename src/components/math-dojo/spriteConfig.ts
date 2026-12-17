@@ -58,6 +58,12 @@ export interface CharacterSprites {
   baldHeavy?: StripConfig;
   baldBlock?: StripConfig;
   baldHit?: StripConfig;
+  /** Stage-1 action strips (one bald strip on top, hair on sides). */
+  s1Jab?: StripConfig;
+  s1Kick?: StripConfig;
+  s1Heavy?: StripConfig;
+  s1Block?: StripConfig;
+  s1Hit?: StripConfig;
 }
 
 export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
@@ -107,6 +113,11 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
     baldHeavy: strip("/sprites/bayan-baldcat-v2.png", 12, false, 14),
     baldBlock: strip("/sprites/bayan-baldblock-v1.png", 12, true, 12),
     baldHit: strip("/sprites/bayan-baldhit-v1.png", 12, false, 12),
+    s1Jab: strip("/sprites/bayan-s1jab-v1.png", 12, false, 12),
+    s1Kick: strip("/sprites/bayan-s1kick-v1.png", 12, false, 12),
+    s1Heavy: strip("/sprites/bayan-s1cat-v1.png", 12, false, 12),
+    s1Block: strip("/sprites/bayan-s1block-v1.png", 12, true, 12),
+    s1Hit: strip("/sprites/bayan-s1hit-v1.png", 12, false, 12),
   },
   /** Mateo (Alan's friend, Nov 20 2026): same strikes as Alan for now —
    * jab / kick / booger (monster) / block. v8: v7 body + v5 face +
