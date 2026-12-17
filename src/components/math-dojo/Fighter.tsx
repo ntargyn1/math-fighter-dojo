@@ -276,21 +276,29 @@ export function Fighter({
         case "racket":
         case "clipperface": {
           const finished = new Promise<void>((r) => (stripDone.current = r));
-          show((state === "racket" ? sprites.racket : sprites.clipperFace) ?? sprites.hit ?? idleStrip);
+          show((state === "racket"
+            ? hairStage >= 4 && sprites.baldRacket
+              ? sprites.baldRacket
+              : hairStage >= 1 && sprites.s1Racket
+                ? sprites.s1Racket
+                : sprites.racket
+            : sprites.clipperFace) ?? sprites.hit ?? idleStrip);
           await finished;
           if (!alive) return;
           show(idleStrip);
           return done();
         }
         case "ko": {
-          if (sprites.ko) {
+          const koStrip =
+            hairStage >= 4 && sprites.baldKo ? sprites.baldKo : hairStage >= 1 && sprites.s1Ko ? sprites.s1Ko : sprites.ko;
+          if (koStrip) {
             // Real KO strip (Nov 21 2026): the drawing carries the fall
             // (stagger -> fall -> lie still). Play it once and hold the
             // last frame; do NOT rotate the container — that would double
             // the fall. The strip is mirrored by `facing`, so the fall
             // reads correctly on both sides.
             const finished = new Promise<void>((r) => (stripDone.current = r));
-            show(sprites.ko);
+            show(koStrip);
             setFrozen(false); // let the strip play (not frozen)
             setFlash("red");
             await wait(150);
@@ -340,7 +348,13 @@ export function Fighter({
           // in idle (the parent fires this for the winner regardless).
           if (sprites.victory) {
             const finished = new Promise<void>((r) => (stripDone.current = r));
-            show(sprites.victory);
+            show(
+              hairStage >= 4 && sprites.baldVictory
+                ? sprites.baldVictory
+                : hairStage >= 1 && sprites.s1Victory
+                  ? sprites.s1Victory
+                  : sprites.victory,
+            );
             await finished; // strip plays once
             if (!alive) return;
           }

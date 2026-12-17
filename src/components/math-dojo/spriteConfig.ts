@@ -64,6 +64,12 @@ export interface CharacterSprites {
   s1Heavy?: StripConfig;
   s1Block?: StripConfig;
   s1Hit?: StripConfig;
+  s1Racket?: StripConfig;
+  baldRacket?: StripConfig;
+  s1Victory?: StripConfig;
+  baldVictory?: StripConfig;
+  s1Ko?: StripConfig;
+  baldKo?: StripConfig;
 }
 
 export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
@@ -118,6 +124,12 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
     s1Heavy: strip("/sprites/bayan-s1cat-v1.png", 12, false, 12),
     s1Block: strip("/sprites/bayan-s1block-v1.png", 12, true, 12),
     s1Hit: strip("/sprites/bayan-s1hit-v1.png", 12, false, 12),
+    s1Racket: strip("/sprites/bayan-s1racket-v1.png", 12, false, 12),
+    baldRacket: strip("/sprites/bayan-baldracket-v1.png", 12, false, 12),
+    s1Victory: strip("/sprites/bayan-s1victory-v1.png", 12, false, 12),
+    baldVictory: strip("/sprites/bayan-baldvictory-v1.png", 12, false, 12),
+    s1Ko: strip("/sprites/bayan-s1ko-v1.png", 12, false, 16),
+    baldKo: strip("/sprites/bayan-baldko-v1.png", 12, false, 16),
   },
   /** Mateo (Alan's friend, Nov 20 2026): same strikes as Alan for now —
    * jab / kick / booger (monster) / block. v8: v7 body + v5 face +
