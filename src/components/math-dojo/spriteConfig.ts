@@ -51,6 +51,13 @@ export interface CharacterSprites {
   /** Tennis-racket clipper deflect (Bayan) / clipper-to-the-face (Alan). */
   racket?: StripConfig;
   clipperFace?: StripConfig;
+  /** Bald action strips: used once any hair is shaved, so hair never
+   * magically returns during attacks (Dec 16 2026). */
+  baldJab?: StripConfig;
+  baldKick?: StripConfig;
+  baldHeavy?: StripConfig;
+  baldBlock?: StripConfig;
+  baldHit?: StripConfig;
 }
 
 export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
@@ -95,6 +102,11 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
     haircut: [1, 2, 3, 4].map((n) => strip(`/sprites/bayan-haircut${n}-v2.png`, 12, false, 19)),
     hairIdle: [1, 2, 3, 4].map((n) => strip(`/sprites/bayan-hairidle${n}-v3.png`, 12, true, 12)),
     racket: strip("/sprites/bayan-racket-v1.png", 12, false, 17),
+    baldJab: strip("/sprites/bayan-baldjab-v1.png", 12, false, 12),
+    baldKick: strip("/sprites/bayan-baldkick-v1.png", 12, false, 14),
+    baldHeavy: strip("/sprites/bayan-baldcat-v1.png", 12, false, 14),
+    baldBlock: strip("/sprites/bayan-baldblock-v1.png", 12, true, 12),
+    baldHit: strip("/sprites/bayan-baldhit-v1.png", 12, false, 12),
   },
   /** Mateo (Alan's friend, Nov 20 2026): same strikes as Alan for now —
    * jab / kick / booger (monster) / block. v8: v7 body + v5 face +

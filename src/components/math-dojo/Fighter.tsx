@@ -82,6 +82,12 @@ export function Fighter({
   const controls = useAnimationControls();
   const sprites = CHARACTERS[character];
   const idleStrip = hairStage > 0 && sprites.hairIdle ? sprites.hairIdle[Math.min(hairStage, sprites.hairIdle.length) - 1] : sprites.idle;
+  const bald = hairStage > 0;
+  const jabStrip = bald && sprites.baldJab ? sprites.baldJab : sprites.jab;
+  const kickStrip = bald && sprites.baldKick ? sprites.baldKick : sprites.kick;
+  const heavyStrip = bald && sprites.baldHeavy ? sprites.baldHeavy : sprites.booger;
+  const blockStrip = bald && sprites.baldBlock ? sprites.baldBlock : sprites.block;
+  const hitStrip = bald && sprites.baldHit ? sprites.baldHit : sprites.hit;
   // Preload every fighter strip once, on mount: strips otherwise load on
   // demand at the strip swap, so the first punch renders blank (or only the
   // top rows of a half-downloaded PNG) until its image arrives.
@@ -147,7 +153,7 @@ export function Fighter({
           await controls.start({ x: dashDist * d, rotate: 4 * d, scaleY: 0.96, transition: { duration: DASH_MS / 1000, ease: "easeIn" } });
           if (!alive) return;
           const finished = new Promise<void>((r) => (stripDone.current = r));
-          show(sprites[state]);
+          show(state === "jab" ? jabStrip : kickStrip);
           // Small lunge from the dashed-in position (jab 52px, Alan kick
           // 32px, Bayan jump kick 40px), with a small y-bob.
           const dist = state === "kick" ? (character === "bayan" ? 40 : 32) : 52;
@@ -182,7 +188,7 @@ export function Fighter({
             await controls.start({ x: DASH_DIST * d, rotate: 4 * d, scaleY: 0.96, transition: { duration: DASH_MS / 1000, ease: "easeIn" } });
             if (!alive) return;
           }
-          show(state === "super" ? (sprites.super ?? sprites.booger) : sprites.booger);
+          show(state === "super" ? (sprites.super ?? heavyStrip) : heavyStrip);
           await controls.start({ x: (dashIn ? DASH_DIST + 32 : 32) * d, y: [0, -5, 0], rotate: 0, scaleY: 1, transition: { duration: LUNGE_MS / 1000, ease: "easeIn" } });
           if (!alive) return;
           await freeze();
@@ -196,7 +202,7 @@ export function Fighter({
           return done();
         }
         case "hit": {
-          if (sprites.hit) {
+          if (hitStrip) {
             // Real hit strip (Nov 21 2026): the drawing carries the recoil
             // (guard -> flinch -> recoil -> guard). Keep the impact flash
             // + hitstop, but do NOT move the container — the knockback and
@@ -204,7 +210,7 @@ export function Fighter({
             // The strip is mirrored by `facing`, so the baked-in recoil
             // reads correctly on both sides of the arena.
             const finished = new Promise<void>((r) => (stripDone.current = r));
-            show(sprites.hit);
+            show(hitStrip);
             setFlash("white");
             await freeze(); // hitstop: strip pauses 100ms on the impact
             if (!alive) return;
@@ -233,7 +239,7 @@ export function Fighter({
           return done();
         }
         case "block":
-          show(sprites.block);
+          show(blockStrip);
           await controls.start({ x: [0, -8 * d, -8 * d, 0], scaleY: [1, 0.95, 0.95, 1], y: 0, transition: { duration: BLOCK_HOLD_MS / 1000, times: [0, 0.15, 0.85, 1] } });
           if (!alive) return;
           show(idleStrip);
@@ -319,7 +325,7 @@ export function Fighter({
             if (!alive) return;
           } else if (state !== "angry" && state !== "chase") {
             const finished = new Promise<void>((r) => (stripDone.current = r));
-            show(sprites.block);
+            show(blockStrip);
             await wait(900);
             if (!alive) return;
             void finished;
