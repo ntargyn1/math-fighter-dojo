@@ -71,6 +71,8 @@ const heavyFor = (c: CharacterId) =>
             ? { label: "Tail Swipe", emoji: "🦖" }
             : c === "zara"
               ? { label: "Thunder Bolt", emoji: "⚡" }
+              : c === "yuki"
+                ? { label: "Santa Sleigh", emoji: "🎅" }
           : { label: "Booger Attack", emoji: "🤢" };
 
 /** Light jab is per-fighter too: Alan's jab is the Shark Bite (his own
@@ -84,6 +86,8 @@ const lightFor = (c: CharacterId) =>
         ? { label: "Claw Slash", emoji: "🦖" }
         : c === "zara"
           ? { label: "Spark Punch", emoji: "⚡" }
+          : c === "yuki"
+            ? { label: "Ice Kiss", emoji: "💋" }
         : { label: "Light Jab", emoji: "👊" };
 
 /** Medium is per-fighter too (Dec 15 2026, Nurlan: no plain strikes —
@@ -95,11 +99,13 @@ const mediumFor = (c: CharacterId) =>
       ? { label: "Dino Stomp", emoji: "🦶" }
       : c === "zara"
         ? { label: "Lightning Kick", emoji: "⚡" }
+        : c === "yuki"
+          ? { label: "Snow Tornado", emoji: "🌀" }
       : { label: PUNCHES.medium.label, emoji: PUNCHES.medium.emoji };
 
 /** Which visible hit mark a fighter's heavy leaves on the defender. */
 const effectFor = (c: CharacterId, punch?: PunchKind) =>
-  c === "alan" ? "clipper" : c === "bayan" ? "scratch" : c === "kash" ? "hammer" : c === "luca" ? "scythe" : c === "kai" ? "fire" : c === "rex" ? (punch === "medium" ? "spikes" : "tail") : c === "zara" ? "zap" : "slime";
+  c === "alan" ? "clipper" : c === "bayan" ? "scratch" : c === "kash" ? "hammer" : c === "luca" ? "scythe" : c === "kai" ? "fire" : c === "rex" ? (punch === "medium" ? "spikes" : "tail") : c === "zara" || c === "yuki" ? "zap" : "slime";
 
 /** SUPER unlock (Dec 15 2026, Nurlan's direction): transforming-kid
  * fighters get a full-transformation ultimate animation, unlocked at
@@ -1540,7 +1546,7 @@ function BattleScreen({
       sfx.punch(r.ultimate || round.punch === "heavy");
       npc -= r.damage;
       setNpcHealth(npc);
-      await fx.strike("bottom", `-${r.damage}`, r.ultimate || round.punch !== "light", r.ultimate ? ultimateMoveFor(character, wins) : round.punch === "heavy" ? "booger" : round.punch === "medium" ? "kick" : "jab", "hit", r.ultimate || round.punch === "heavy" || character === "kai" || character === "rex" || character === "zara" ? effectFor(character, round.punch) : "none");
+      await fx.strike("bottom", `-${r.damage}`, r.ultimate || round.punch !== "light", r.ultimate ? ultimateMoveFor(character, wins) : round.punch === "heavy" ? "booger" : round.punch === "medium" ? "kick" : "jab", "hit", r.ultimate || round.punch === "heavy" || character === "kai" || character === "rex" || character === "zara" || character === "yuki" ? effectFor(character, round.punch) : "none");
     } else if (r.counter > 0) {
       sfx.whoosh();
       await wait(120);
@@ -1702,7 +1708,7 @@ function LevelSlider({ label, value, onChange, accent }: { label: string; value:
   );
 }
 
-const CHARACTER_NAMES: Record<CharacterId, string> = { alan: "Alan", bayan: "Bayan", mateo: "Mateo", kash: "Kash", luca: "Luca", kai: "Kai", rex: "Rex", zara: "Zara" };
+const CHARACTER_NAMES: Record<CharacterId, string> = { alan: "Alan", bayan: "Bayan", mateo: "Mateo", kash: "Kash", luca: "Luca", kai: "Kai", rex: "Rex", zara: "Zara", yuki: "Yuki" };
 
 /** Theme follows the FIGHTER, not the player slot: Bayan (girl) is pink,
  * Alan and Mateo (boys) are blue — so Mateo is never pink. Kash is orange
@@ -1718,6 +1724,7 @@ const CHARACTER_THEME: Record<CharacterId, { color: string; emoji: string }> = {
   kai: { color: "#dc2626", emoji: "🐉" },
   rex: { color: "#16a34a", emoji: "🦖" },
   zara: { color: "#2563eb", emoji: "⚡" },
+  yuki: { color: "#0891b2", emoji: "❄️" },
 };
 
 /** Two-player fighter pick: three buttons, the selected one highlighted. */
@@ -1900,7 +1907,7 @@ function TwoPlayerBattleScreen({
       sfx.punch(r.ultimate || round.punch === "heavy");
       next[defender] -= r.damage;
       setHealth(next);
-      await fx.strike(sideOf(attacker), `-${r.damage}`, r.ultimate || round.punch !== "light", r.ultimate ? ultimateMoveFor(chars[attacker], loadWins()) : round.punch === "heavy" ? "booger" : round.punch === "medium" ? "kick" : "jab", "hit", r.ultimate || round.punch === "heavy" || chars[attacker] === "kai" || chars[attacker] === "rex" || chars[attacker] === "zara" ? atkEffect : "none");
+      await fx.strike(sideOf(attacker), `-${r.damage}`, r.ultimate || round.punch !== "light", r.ultimate ? ultimateMoveFor(chars[attacker], loadWins()) : round.punch === "heavy" ? "booger" : round.punch === "medium" ? "kick" : "jab", "hit", r.ultimate || round.punch === "heavy" || chars[attacker] === "kai" || chars[attacker] === "rex" || chars[attacker] === "zara" || chars[attacker] === "yuki" ? atkEffect : "none");
     } else if (r.counter > 0) {
       sfx.whoosh();
       await wait(120);

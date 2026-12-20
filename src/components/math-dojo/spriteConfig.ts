@@ -12,7 +12,7 @@ export interface StripConfig {
   loop: boolean;
 }
 
-export type CharacterId = "alan" | "bayan" | "mateo" | "kash" | "luca" | "kai" | "rex" | "zara";
+export type CharacterId = "alan" | "bayan" | "mateo" | "kash" | "luca" | "kai" | "rex" | "zara" | "yuki";
 export type SpriteAnim = "idle" | "intro" | "jab" | "kick" | "booger" | "block" | "hit" | "ko" | "victory" | "super";
 
 const FRAME = { frames: 6, frameWidth: 326, frameHeight: 348 } as const;
@@ -289,6 +289,26 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
     extinguisher: strip("/sprites/zara-extinguisher-v1.png", 14, false, 9),
     steak: strip("/sprites/zara-steak-v1.png", 14, false, 7),
     angry: strip("/sprites/zara-angry-v1.png", 14, false, 10),
+  },
+  /** Yuki, the ice girl (Dec 20 2026, Nurlan's move picks): light
+   * Ice Kiss (heart snowflake freezes the opponent), medium Snow
+   * Tornado Kick, heavy Santa Sleigh (she whistles, Santa rams the
+   * opponent), super Snow Leopard transformation. Kling 4.5 for
+   * strikes/super, Seedance for states. Hair-dryer funny block vs
+   * her super not built yet. */
+  yuki: {
+    idle: strip("/sprites/yuki-idle-v1.png", 12, true, 12),
+    jab: strip("/sprites/yuki-jab-v1.png", 14, false, 7),
+    kick: strip("/sprites/yuki-kick-v1.png", 14, false, 9),
+    booger: strip("/sprites/yuki-heavy-v1.png", 12, false, 10),
+    block: strip("/sprites/yuki-block-v1.png", 12, true, 7),
+    hit: strip("/sprites/yuki-hit-v1.png", 12, false, 8),
+    ko: strip("/sprites/yuki-ko-v1.png", 12, false, 10),
+    victory: strip("/sprites/yuki-victory-v1.png", 14, false, 10),
+    super: strip("/sprites/yuki-super-v1.png", 14, false, 12),
+    extinguisher: strip("/sprites/yuki-extinguisher-v1.png", 14, false, 9),
+    steak: strip("/sprites/yuki-steak-v1.png", 14, false, 8),
+    angry: strip("/sprites/yuki-angry-v1.png", 14, false, 9),
   },
 };
 
