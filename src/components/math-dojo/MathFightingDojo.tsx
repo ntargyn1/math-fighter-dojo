@@ -242,7 +242,10 @@ function resolveRound(punch: PunchKind, correct: boolean, elapsed: number, strea
     };
   }
   const fast = elapsed <= FAST_ANSWER_THRESHOLD;
-  const newStreak = fast ? streak + 1 : 0;
+  // Dec 20 2026 (Nurlan): SUPER after 3 correct in a row, speed or
+  // not — the old fast-only streak made supers fire "sometimes".
+  // Fast answers still earn the damage multiplier.
+  const newStreak = streak + 1;
   if (newStreak >= 3) {
     return { hit: true, damage: ULTIMATE_DAMAGE, counter: 0, newStreak: 0, ultimate: true, fast, label: "⚡ ULTIMATE STRIKE! ⚡" };
   }
