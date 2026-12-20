@@ -105,7 +105,7 @@ const effectFor = (c: CharacterId, punch?: PunchKind) =>
  * fighters get a full-transformation ultimate animation, unlocked at
  * Green belt (10 wins). Before that, ULTIMATE keeps the heavy
  * animation with ultimate damage, exactly as before. */
-const SUPER_UNLOCK_WINS = 10;
+const SUPER_UNLOCK_WINS = 0; // Dec 20 2026: Nurlan opened supers for everyone for now (was Green belt / 10 wins)
 /** FUNNY BLOCKS ON SUPERS (Dec 15 2026, Nurlan's idea): when a SUPER
  * is unleashed, the attacker winds up and freezes while a block
  * problem is solved — defender solves it (two-player) / attacker
