@@ -183,7 +183,7 @@ export function Fighter({
           // supers therefore DASH IN like melee; classic heavies keep
           // ranged staging because their effect travels (monster
           // runner, cat, hammer, scythe marks on the defender).
-          const dashIn = character === "kai" || character === "rex";
+          const dashIn = character === "kai" || character === "rex" || character === "yuki"; // Yuki: snow leopard leap must reach the opponent (Dec 20 catch)
           if (dashIn) {
             show(idleStrip);
             await controls.start({ x: DASH_DIST * d, rotate: 4 * d, scaleY: 0.96, transition: { duration: DASH_MS / 1000, ease: "easeIn" } });

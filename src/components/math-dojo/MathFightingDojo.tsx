@@ -105,7 +105,7 @@ const mediumFor = (c: CharacterId) =>
 
 /** Which visible hit mark a fighter's heavy leaves on the defender. */
 const effectFor = (c: CharacterId, punch?: PunchKind) =>
-  c === "alan" ? "clipper" : c === "bayan" ? "scratch" : c === "kash" ? "hammer" : c === "luca" ? "scythe" : c === "kai" ? "fire" : c === "rex" ? (punch === "medium" ? "spikes" : "tail") : c === "zara" || c === "yuki" ? "zap" : "slime";
+  c === "alan" ? "clipper" : c === "bayan" ? "scratch" : c === "kash" ? "hammer" : c === "luca" ? "scythe" : c === "kai" ? "fire" : c === "rex" ? (punch === "medium" ? "spikes" : "tail") : c === "zara" ? "zap" : c === "yuki" ? (punch === "light" ? "freeze" : punch === "heavy" ? "sleigh" : "zap") : "slime";
 
 /** SUPER unlock (Dec 15 2026, Nurlan's direction): transforming-kid
  * fighters get a full-transformation ultimate animation, unlocked at
@@ -330,6 +330,7 @@ function useFightFx() {
   const [monsters, setMonsters] = useState<Popup[]>([]);
   const [steakFlights, setSteakFlights] = useState<Popup[]>([]);
   const [clipperFlights, setClipperFlights] = useState<Popup[]>([]);
+  const [sleighFlights, setSleighFlights] = useState<Popup[]>([]);
   // Shaved pieces per side (Alan's Barber Clipper, Dec 15 2026): the
   // defender's hairstyle advances one stage per clipper hit and stays
   // for the rest of the battle; a new battle mounts a fresh hook.
@@ -418,7 +419,7 @@ function useFightFx() {
   // "slime" for Alan's and Mateo's monster booger, "scratch" for Bayan's
   // cat, "hammer" for Kash's Roblox sledgehammer, "scythe" for Luca's Grim
   // Reaper, "none" for the boss (an emoji, it has no monster or cat).
-  const strike = async (attacker: Side, text: string, shake: boolean, move: AttackMove = "jab", reaction: "hit" | "block" = "hit", effect: "slime" | "scratch" | "hammer" | "scythe" | "fire" | "tail" | "spikes" | "clipper" | "zap" | "none" = "none") => {
+  const strike = async (attacker: Side, text: string, shake: boolean, move: AttackMove = "jab", reaction: "hit" | "block" = "hit", effect: "slime" | "scratch" | "hammer" | "scythe" | "fire" | "tail" | "spikes" | "clipper" | "zap" | "freeze" | "sleigh" | "none" = "none") => {
     const defender: Side = attacker === "top" ? "bottom" : "top";
     // The heavy's contact frame differs per fighter (Alan's and Mateo's
     // monster slaps at ~2.0s, Bayan's cat starts scratching at ~1.33s,
@@ -435,7 +436,7 @@ function useFightFx() {
     const impactMs =
       effect === "spikes"
         ? 380 // Dino Stomp: Rex's feet land ~290ms into the 11f@14 strip, spikes erupt under the defender right after
-        : (move === "jab" || move === "kick") && (effect === "fire" || effect === "tail" || effect === "zap")
+        : (move === "jab" || move === "kick") && (effect === "fire" || effect === "tail" || effect === "zap" || effect === "freeze")
         ? 750 // themed light/medium (Dragon Breath, Wing Kick, Claw Slash): dash in, then the strike lands mid-strip
         : move === "super"
         ? effect === "tail"
@@ -458,7 +459,9 @@ function useFightFx() {
                     ? KAI_FIRE_IMPACT_MS
                     : effect === "tail"
                       ? REX_TAIL_IMPACT_MS
-                      : effect === "zap"
+                      : effect === "sleigh"
+                        ? 1500 // whistle, sleigh flies across the arena and rams the defender
+                        : effect === "zap"
                         ? 900 // Thunder Bolt strikes ~frame 8 of 12f@12
                         : LUNGE_MS
           : DASH_MS + LUNGE_MS;
@@ -469,6 +472,13 @@ function useFightFx() {
     if (move === "booger" && effect === "slime") {
       setTimeout(() => addMonster(attacker), 700);
     }
+    if (move === "booger" && effect === "sleigh") {
+      setTimeout(() => {
+        const id = ++idRef.current;
+        setSleighFlights((f) => [...f, { id, side: attacker, text: "" }]);
+        setTimeout(() => setSleighFlights((f) => f.filter((x) => x.id !== id)), 1100);
+      }, 650);
+    }
     if (move === "booger" && effect === "clipper") {
       setTimeout(() => {
         const id = ++idRef.current;
@@ -478,11 +488,12 @@ function useFightFx() {
     }
     await wait(impactMs); // impact frame
     addFx(defender, text, reaction === "hit");
-    if (reaction === "hit" && (move === "booger" || move === "super" || effect === "fire" || effect === "tail" || effect === "spikes" || effect === "zap")) {
+    if (reaction === "hit" && (move === "booger" || move === "super" || effect === "fire" || effect === "tail" || effect === "spikes" || effect === "zap" || effect === "freeze" || effect === "sleigh")) {
       if (effect === "slime") addSlime(defender);
       else if (effect === "scratch") addScratch(defender);
       else if (effect === "spikes") addFire(defender, "spikes");
-      else if (effect === "fire" || effect === "tail" || effect === "zap") addFire(defender, effect === "tail" ? "💥" : effect === "zap" ? "⚡" : "🔥");
+      else if (effect === "freeze") addFire(defender, "freeze");
+      else if (effect === "fire" || effect === "tail" || effect === "zap" || effect === "sleigh") addFire(defender, effect === "tail" || effect === "sleigh" ? "💥" : effect === "zap" ? "⚡" : "🔥");
     }
     // Barber Clipper hit: advance the defender's hairstyle one stage
     // and play that stage's shaving reaction (fighters without stage
@@ -563,7 +574,7 @@ function useFightFx() {
     await wait(700);
   };
 
-  return { stage, states, onEnd, popups, bursts, slimes, scratches, fires, monsters, steakFlights, clipperFlights, hairStages, vsIntro, showVsIntro, ko, strike, dodge, knockOut, play, funnyBlock, clipperDeflect };
+  return { stage, states, onEnd, popups, bursts, slimes, scratches, fires, monsters, steakFlights, clipperFlights, sleighFlights, hairStages, vsIntro, showVsIntro, ko, strike, dodge, knockOut, play, funnyBlock, clipperDeflect };
 }
 type FightFx = ReturnType<typeof useFightFx>;
 
@@ -870,7 +881,9 @@ function FighterSlot({ fx, side, color, bossEmoji, character }: { fx: FightFx; s
       {fx.fires
         .filter((b) => b.side === side)
         .map((b) =>
-          b.text === "spikes" ? (
+          b.text === "freeze" ? (
+            <FreezeMark key={b.id} side={side} />
+          ) : b.text === "spikes" ? (
             <SpikeMark key={b.id} />
           ) : (
             <FireMark key={b.id} side={side} emoji={b.text || "🔥"} />
@@ -938,6 +951,39 @@ function ClipperFlight({ from }: { from: Side }) {
   );
 }
 
+/** Yuki's Ice Kiss freezes the defender solid (Dec 20 2026, Nurlan):
+ * a translucent ice block over the whole fighter with snowflakes. */
+function FreezeMark({ side }: { side: Side }) {
+  return (
+    <motion.div
+      className="pointer-events-none absolute inset-x-6 bottom-1 top-6 z-20 flex items-start justify-center rounded-[2rem] border-4 border-sky-200/90 bg-sky-300/45 text-5xl shadow-[inset_0_0_30px_rgba(186,230,253,0.9)] backdrop-blur-[1px]"
+      initial={{ scale: 0.6, opacity: 0 }}
+      animate={{ scale: [0.6, 1.05, 1, 1], opacity: [0, 1, 1, 0] }}
+      transition={{ duration: 1.1, times: [0, 0.2, 0.75, 1] }}
+    >
+      ❄️
+    </motion.div>
+  );
+}
+
+/** Santa's sleigh ramming across the arena (Yuki's heavy, Dec 20
+ * 2026): real sleigh sprite cut from her whistle strip, flies from
+ * behind Yuki into the defender. */
+function SleighFlight({ from }: { from: Side }) {
+  const dir = from === "bottom" ? 1 : -1;
+  return (
+    <motion.img
+      src="/sprites/sleigh-sprite.png"
+      alt=""
+      className="pointer-events-none absolute bottom-[30%] z-20 w-36"
+      style={{ left: from === "bottom" ? "6%" : "68%", scaleX: dir }}
+      initial={{ x: 0, y: 0, opacity: 0 }}
+      animate={{ x: dir * 240, y: [0, -26, 4], opacity: [0, 1, 1, 0] }}
+      transition={{ duration: 0.85, times: [0, 0.15, 0.85, 1], ease: "easeIn" }}
+    />
+  );
+}
+
 function Arena({
   fx,
   leftColor,
@@ -968,6 +1014,9 @@ function Arena({
       ))}
       {fx.clipperFlights.map((m) => (
         <ClipperFlight key={m.id} from={m.side} />
+      ))}
+      {fx.sleighFlights.map((m) => (
+        <SleighFlight key={m.id} from={m.side} />
       ))}
       <AnimatePresence>
         {fx.vsIntro && (
