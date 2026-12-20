@@ -73,6 +73,8 @@ const heavyFor = (c: CharacterId) =>
               ? { label: "Thunder Bolt", emoji: "⚡" }
               : c === "yuki"
                 ? { label: "Santa Sleigh", emoji: "🎅" }
+                : c === "bolt"
+                  ? { label: "Call Drone", emoji: "🛸" }
           : { label: "Booger Attack", emoji: "🤢" };
 
 /** Light jab is per-fighter too: Alan's jab is the Shark Bite (his own
@@ -88,6 +90,8 @@ const lightFor = (c: CharacterId) =>
           ? { label: "Spark Punch", emoji: "⚡" }
           : c === "yuki"
             ? { label: "Ice Kiss", emoji: "💋" }
+            : c === "bolt"
+              ? { label: "Rocket Punch", emoji: "🚀" }
         : { label: "Light Jab", emoji: "👊" };
 
 /** Medium is per-fighter too (Dec 15 2026, Nurlan: no plain strikes —
@@ -101,11 +105,13 @@ const mediumFor = (c: CharacterId) =>
         ? { label: "Lightning Kick", emoji: "⚡" }
         : c === "yuki"
           ? { label: "Snow Tornado", emoji: "🌀" }
+          : c === "bolt"
+            ? { label: "Jet Kick", emoji: "🔥" }
       : { label: PUNCHES.medium.label, emoji: PUNCHES.medium.emoji };
 
 /** Which visible hit mark a fighter's heavy leaves on the defender. */
 const effectFor = (c: CharacterId, punch?: PunchKind) =>
-  c === "alan" ? "clipper" : c === "bayan" ? "scratch" : c === "kash" ? "hammer" : c === "luca" ? "scythe" : c === "kai" ? "fire" : c === "rex" ? (punch === "medium" ? "spikes" : "tail") : c === "zara" ? "zap" : c === "yuki" ? (punch === "light" ? "freeze" : punch === "heavy" ? "sleigh" : "zap") : "slime";
+  c === "alan" ? "clipper" : c === "bayan" ? "scratch" : c === "kash" ? "hammer" : c === "luca" ? "scythe" : c === "kai" ? "fire" : c === "rex" ? (punch === "medium" ? "spikes" : "tail") : c === "zara" ? "zap" : c === "yuki" ? (punch === "light" ? "freeze" : punch === "heavy" ? "sleigh" : "zap") : c === "bolt" ? (punch === "heavy" ? "drone" : "zap") : "slime";
 
 /** SUPER unlock (Dec 15 2026, Nurlan's direction): transforming-kid
  * fighters get a full-transformation ultimate animation, unlocked at
@@ -422,7 +428,7 @@ function useFightFx() {
   // "slime" for Alan's and Mateo's monster booger, "scratch" for Bayan's
   // cat, "hammer" for Kash's Roblox sledgehammer, "scythe" for Luca's Grim
   // Reaper, "none" for the boss (an emoji, it has no monster or cat).
-  const strike = async (attacker: Side, text: string, shake: boolean, move: AttackMove = "jab", reaction: "hit" | "block" = "hit", effect: "slime" | "scratch" | "hammer" | "scythe" | "fire" | "tail" | "spikes" | "clipper" | "zap" | "freeze" | "sleigh" | "none" = "none") => {
+  const strike = async (attacker: Side, text: string, shake: boolean, move: AttackMove = "jab", reaction: "hit" | "block" = "hit", effect: "slime" | "scratch" | "hammer" | "scythe" | "fire" | "tail" | "spikes" | "clipper" | "zap" | "freeze" | "sleigh" | "drone" | "none" = "none") => {
     const defender: Side = attacker === "top" ? "bottom" : "top";
     // The heavy's contact frame differs per fighter (Alan's and Mateo's
     // monster slaps at ~2.0s, Bayan's cat starts scratching at ~1.33s,
@@ -462,7 +468,7 @@ function useFightFx() {
                     ? KAI_FIRE_IMPACT_MS
                     : effect === "tail"
                       ? REX_TAIL_IMPACT_MS
-                      : effect === "sleigh"
+                      : effect === "sleigh" || effect === "drone"
                         ? 1500 // whistle, sleigh flies across the arena and rams the defender
                         : effect === "zap"
                         ? 900 // Thunder Bolt strikes ~frame 8 of 12f@12
@@ -475,10 +481,10 @@ function useFightFx() {
     if (move === "booger" && effect === "slime") {
       setTimeout(() => addMonster(attacker), 700);
     }
-    if (move === "booger" && effect === "sleigh") {
+    if (move === "booger" && (effect === "sleigh" || effect === "drone")) {
       setTimeout(() => {
         const id = ++idRef.current;
-        setSleighFlights((f) => [...f, { id, side: attacker, text: "" }]);
+        setSleighFlights((f) => [...f, { id, side: attacker, text: effect }]);
         setTimeout(() => setSleighFlights((f) => f.filter((x) => x.id !== id)), 1100);
       }, 650);
     }
@@ -491,12 +497,12 @@ function useFightFx() {
     }
     await wait(impactMs); // impact frame
     addFx(defender, text, reaction === "hit");
-    if (reaction === "hit" && (move === "booger" || move === "super" || effect === "fire" || effect === "tail" || effect === "spikes" || effect === "zap" || effect === "freeze" || effect === "sleigh")) {
+    if (reaction === "hit" && (move === "booger" || move === "super" || effect === "fire" || effect === "tail" || effect === "spikes" || effect === "zap" || effect === "freeze" || effect === "sleigh" || effect === "drone")) {
       if (effect === "slime") addSlime(defender);
       else if (effect === "scratch") addScratch(defender);
       else if (effect === "spikes") addFire(defender, "spikes");
       else if (effect === "freeze") addFire(defender, "freeze");
-      else if (effect === "fire" || effect === "tail" || effect === "zap" || effect === "sleigh") addFire(defender, effect === "tail" || effect === "sleigh" ? "💥" : effect === "zap" ? "⚡" : "🔥");
+      else if (effect === "fire" || effect === "tail" || effect === "zap" || effect === "sleigh" || effect === "drone") addFire(defender, effect === "tail" || effect === "sleigh" || effect === "drone" ? "💥" : effect === "zap" ? "⚡" : "🔥");
     }
     // Barber Clipper hit: advance the defender's hairstyle one stage
     // and play that stage's shaving reaction (fighters without stage
@@ -987,6 +993,23 @@ function SleighFlight({ from }: { from: Side }) {
   );
 }
 
+/** Bolt's combat drone flying across the arena (heavy, Dec 20
+ * 2026): real drone sprite cut from his signal strip. */
+function DroneFlight({ from }: { from: Side }) {
+  const dir = from === "bottom" ? 1 : -1;
+  return (
+    <motion.img
+      src="/sprites/drone-sprite.png"
+      alt=""
+      className="pointer-events-none absolute bottom-[58%] z-20 w-24"
+      style={{ left: from === "bottom" ? "8%" : "70%", scaleX: dir }}
+      initial={{ x: 0, y: 0, opacity: 0 }}
+      animate={{ x: dir * 230, y: [0, -18, 6], opacity: [0, 1, 1, 0] }}
+      transition={{ duration: 0.85, times: [0, 0.15, 0.85, 1], ease: "easeIn" }}
+    />
+  );
+}
+
 function Arena({
   fx,
   leftColor,
@@ -1018,9 +1041,9 @@ function Arena({
       {fx.clipperFlights.map((m) => (
         <ClipperFlight key={m.id} from={m.side} />
       ))}
-      {fx.sleighFlights.map((m) => (
-        <SleighFlight key={m.id} from={m.side} />
-      ))}
+      {fx.sleighFlights.map((m) =>
+        m.text === "drone" ? <DroneFlight key={m.id} from={m.side} /> : <SleighFlight key={m.id} from={m.side} />,
+      )}
       <AnimatePresence>
         {fx.vsIntro && (
           <motion.div
@@ -1598,7 +1621,7 @@ function BattleScreen({
       sfx.punch(r.ultimate || round.punch === "heavy");
       npc -= r.damage;
       setNpcHealth(npc);
-      await fx.strike("bottom", `-${r.damage}`, r.ultimate || round.punch !== "light", r.ultimate ? ultimateMoveFor(character, wins) : round.punch === "heavy" ? "booger" : round.punch === "medium" ? "kick" : "jab", "hit", r.ultimate || round.punch === "heavy" || character === "kai" || character === "rex" || character === "zara" || character === "yuki" ? effectFor(character, round.punch) : "none");
+      await fx.strike("bottom", `-${r.damage}`, r.ultimate || round.punch !== "light", r.ultimate ? ultimateMoveFor(character, wins) : round.punch === "heavy" ? "booger" : round.punch === "medium" ? "kick" : "jab", "hit", r.ultimate || round.punch === "heavy" || character === "kai" || character === "rex" || character === "zara" || character === "yuki" || character === "bolt" ? effectFor(character, round.punch) : "none");
     } else if (r.counter > 0) {
       sfx.whoosh();
       await wait(120);
@@ -1760,7 +1783,7 @@ function LevelSlider({ label, value, onChange, accent }: { label: string; value:
   );
 }
 
-const CHARACTER_NAMES: Record<CharacterId, string> = { alan: "Alan", bayan: "Bayan", mateo: "Mateo", kash: "Kash", luca: "Luca", kai: "Kai", rex: "Rex", zara: "Zara", yuki: "Yuki" };
+const CHARACTER_NAMES: Record<CharacterId, string> = { alan: "Alan", bayan: "Bayan", mateo: "Mateo", kash: "Kash", luca: "Luca", kai: "Kai", rex: "Rex", zara: "Zara", yuki: "Yuki", bolt: "Bolt" };
 
 /** Theme follows the FIGHTER, not the player slot: Bayan (girl) is pink,
  * Alan and Mateo (boys) are blue — so Mateo is never pink. Kash is orange
@@ -1777,6 +1800,7 @@ const CHARACTER_THEME: Record<CharacterId, { color: string; emoji: string }> = {
   rex: { color: "#16a34a", emoji: "🦖" },
   zara: { color: "#2563eb", emoji: "⚡" },
   yuki: { color: "#0891b2", emoji: "❄️" },
+  bolt: { color: "#0d9488", emoji: "🤖" },
 };
 
 /** Two-player fighter pick: three buttons, the selected one highlighted. */
@@ -1959,7 +1983,7 @@ function TwoPlayerBattleScreen({
       sfx.punch(r.ultimate || round.punch === "heavy");
       next[defender] -= r.damage;
       setHealth(next);
-      await fx.strike(sideOf(attacker), `-${r.damage}`, r.ultimate || round.punch !== "light", r.ultimate ? ultimateMoveFor(chars[attacker], loadWins()) : round.punch === "heavy" ? "booger" : round.punch === "medium" ? "kick" : "jab", "hit", r.ultimate || round.punch === "heavy" || chars[attacker] === "kai" || chars[attacker] === "rex" || chars[attacker] === "zara" || chars[attacker] === "yuki" ? atkEffect : "none");
+      await fx.strike(sideOf(attacker), `-${r.damage}`, r.ultimate || round.punch !== "light", r.ultimate ? ultimateMoveFor(chars[attacker], loadWins()) : round.punch === "heavy" ? "booger" : round.punch === "medium" ? "kick" : "jab", "hit", r.ultimate || round.punch === "heavy" || chars[attacker] === "kai" || chars[attacker] === "rex" || chars[attacker] === "zara" || chars[attacker] === "yuki" || chars[attacker] === "bolt" ? atkEffect : "none");
     } else if (r.counter > 0) {
       sfx.whoosh();
       await wait(120);
