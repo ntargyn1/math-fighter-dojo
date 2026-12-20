@@ -12,7 +12,7 @@ export interface StripConfig {
   loop: boolean;
 }
 
-export type CharacterId = "alan" | "bayan" | "mateo" | "kash" | "luca" | "kai" | "rex";
+export type CharacterId = "alan" | "bayan" | "mateo" | "kash" | "luca" | "kai" | "rex" | "zara";
 export type SpriteAnim = "idle" | "intro" | "jab" | "kick" | "booger" | "block" | "hit" | "ko" | "victory" | "super";
 
 const FRAME = { frames: 6, frameWidth: 326, frameHeight: 348 } as const;
@@ -269,6 +269,26 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
     extinguisher: strip("/sprites/rex-extinguisher-v1.png", 24, false, 21),
     angry: strip("/sprites/rex-angry-v1.png", 24, false, 21),
     chase: strip("/sprites/rex-chase-v1.png", 24, false, 19),
+  },
+  /** Zara, the lightning girl (Dec 19-20 2026, Nurlan's design: Black
+   * girl, puff ponytails with yellow lightning clips, electric-blue
+   * eyes, yellow tee with BLUE bolt). Light Spark Punch, medium
+   * Lightning Kick (Kling 4.5), heavy Thunder Bolt, super Storm Form
+   * (Kling 4.5 fixed camera). Funny-block defender strips vs Kai/Rex
+   * supers included; rubber-boots block vs HER super not built yet. */
+  zara: {
+    idle: strip("/sprites/zara-idle-v1.png", 12, true, 12),
+    jab: strip("/sprites/zara-jab-v1.png", 16, false, 7),
+    kick: strip("/sprites/zara-kick-v1.png", 14, false, 9),
+    booger: strip("/sprites/zara-heavy-v1.png", 12, false, 12),
+    block: strip("/sprites/zara-block-v1.png", 12, true, 7),
+    hit: strip("/sprites/zara-hit-v1.png", 12, false, 8),
+    ko: strip("/sprites/zara-ko-v1.png", 12, false, 11),
+    victory: strip("/sprites/zara-victory-v1.png", 14, false, 14),
+    super: strip("/sprites/zara-super-v1.png", 16, false, 15),
+    extinguisher: strip("/sprites/zara-extinguisher-v1.png", 14, false, 9),
+    steak: strip("/sprites/zara-steak-v1.png", 14, false, 7),
+    angry: strip("/sprites/zara-angry-v1.png", 14, false, 10),
   },
 };
 

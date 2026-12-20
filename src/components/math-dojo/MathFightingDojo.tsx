@@ -69,6 +69,8 @@ const heavyFor = (c: CharacterId) =>
           ? { label: "Dragon Claws", emoji: "🔥" }
           : c === "rex"
             ? { label: "Tail Swipe", emoji: "🦖" }
+            : c === "zara"
+              ? { label: "Thunder Bolt", emoji: "⚡" }
           : { label: "Booger Attack", emoji: "🤢" };
 
 /** Light jab is per-fighter too: Alan's jab is the Shark Bite (his own
@@ -80,6 +82,8 @@ const lightFor = (c: CharacterId) =>
       ? { label: "Dragon Breath", emoji: "🐉" }
       : c === "rex"
         ? { label: "Claw Slash", emoji: "🦖" }
+        : c === "zara"
+          ? { label: "Spark Punch", emoji: "⚡" }
         : { label: "Light Jab", emoji: "👊" };
 
 /** Medium is per-fighter too (Dec 15 2026, Nurlan: no plain strikes —
@@ -89,11 +93,13 @@ const mediumFor = (c: CharacterId) =>
     ? { label: "Dragon Cyclone", emoji: "🌀" }
     : c === "rex"
       ? { label: "Dino Stomp", emoji: "🦶" }
+      : c === "zara"
+        ? { label: "Lightning Kick", emoji: "⚡" }
       : { label: PUNCHES.medium.label, emoji: PUNCHES.medium.emoji };
 
 /** Which visible hit mark a fighter's heavy leaves on the defender. */
 const effectFor = (c: CharacterId, punch?: PunchKind) =>
-  c === "alan" ? "clipper" : c === "bayan" ? "scratch" : c === "kash" ? "hammer" : c === "luca" ? "scythe" : c === "kai" ? "fire" : c === "rex" ? (punch === "medium" ? "spikes" : "tail") : "slime";
+  c === "alan" ? "clipper" : c === "bayan" ? "scratch" : c === "kash" ? "hammer" : c === "luca" ? "scythe" : c === "kai" ? "fire" : c === "rex" ? (punch === "medium" ? "spikes" : "tail") : c === "zara" ? "zap" : "slime";
 
 /** SUPER unlock (Dec 15 2026, Nurlan's direction): transforming-kid
  * fighters get a full-transformation ultimate animation, unlocked at
@@ -406,7 +412,7 @@ function useFightFx() {
   // "slime" for Alan's and Mateo's monster booger, "scratch" for Bayan's
   // cat, "hammer" for Kash's Roblox sledgehammer, "scythe" for Luca's Grim
   // Reaper, "none" for the boss (an emoji, it has no monster or cat).
-  const strike = async (attacker: Side, text: string, shake: boolean, move: AttackMove = "jab", reaction: "hit" | "block" = "hit", effect: "slime" | "scratch" | "hammer" | "scythe" | "fire" | "tail" | "spikes" | "clipper" | "none" = "none") => {
+  const strike = async (attacker: Side, text: string, shake: boolean, move: AttackMove = "jab", reaction: "hit" | "block" = "hit", effect: "slime" | "scratch" | "hammer" | "scythe" | "fire" | "tail" | "spikes" | "clipper" | "zap" | "none" = "none") => {
     const defender: Side = attacker === "top" ? "bottom" : "top";
     // The heavy's contact frame differs per fighter (Alan's and Mateo's
     // monster slaps at ~2.0s, Bayan's cat starts scratching at ~1.33s,
@@ -423,12 +429,14 @@ function useFightFx() {
     const impactMs =
       effect === "spikes"
         ? 380 // Dino Stomp: Rex's feet land ~290ms into the 11f@14 strip, spikes erupt under the defender right after
-        : (move === "jab" || move === "kick") && (effect === "fire" || effect === "tail")
+        : (move === "jab" || move === "kick") && (effect === "fire" || effect === "tail" || effect === "zap")
         ? 750 // themed light/medium (Dragon Breath, Wing Kick, Claw Slash): dash in, then the strike lands mid-strip
         : move === "super"
         ? effect === "tail"
           ? REX_SUPER_IMPACT_MS
-          : KAI_SUPER_IMPACT_MS
+          : effect === "zap"
+            ? 800 // Storm Form dash lands ~frame 11 of 15f@16
+            : KAI_SUPER_IMPACT_MS
         : move === "booger"
           ? effect === "clipper"
             ? 1500 // lasso spin, throw, clipper flies across and buzzes the defender's head
@@ -444,7 +452,9 @@ function useFightFx() {
                     ? KAI_FIRE_IMPACT_MS
                     : effect === "tail"
                       ? REX_TAIL_IMPACT_MS
-                    : LUNGE_MS
+                      : effect === "zap"
+                        ? 900 // Thunder Bolt strikes ~frame 8 of 12f@12
+                        : LUNGE_MS
           : DASH_MS + LUNGE_MS;
     const atk = play(attacker, move);
     // Alan's Booger Attack: the monster runs on its own now (it is no
@@ -462,11 +472,11 @@ function useFightFx() {
     }
     await wait(impactMs); // impact frame
     addFx(defender, text, reaction === "hit");
-    if (reaction === "hit" && (move === "booger" || move === "super" || effect === "fire" || effect === "tail" || effect === "spikes")) {
+    if (reaction === "hit" && (move === "booger" || move === "super" || effect === "fire" || effect === "tail" || effect === "spikes" || effect === "zap")) {
       if (effect === "slime") addSlime(defender);
       else if (effect === "scratch") addScratch(defender);
       else if (effect === "spikes") addFire(defender, "spikes");
-      else if (effect === "fire" || effect === "tail") addFire(defender, effect === "tail" ? "💥" : "🔥");
+      else if (effect === "fire" || effect === "tail" || effect === "zap") addFire(defender, effect === "tail" ? "💥" : effect === "zap" ? "⚡" : "🔥");
     }
     // Barber Clipper hit: advance the defender's hairstyle one stage
     // and play that stage's shaving reaction (fighters without stage
@@ -1530,7 +1540,7 @@ function BattleScreen({
       sfx.punch(r.ultimate || round.punch === "heavy");
       npc -= r.damage;
       setNpcHealth(npc);
-      await fx.strike("bottom", `-${r.damage}`, r.ultimate || round.punch !== "light", r.ultimate ? ultimateMoveFor(character, wins) : round.punch === "heavy" ? "booger" : round.punch === "medium" ? "kick" : "jab", "hit", r.ultimate || round.punch === "heavy" || character === "kai" || character === "rex" ? effectFor(character, round.punch) : "none");
+      await fx.strike("bottom", `-${r.damage}`, r.ultimate || round.punch !== "light", r.ultimate ? ultimateMoveFor(character, wins) : round.punch === "heavy" ? "booger" : round.punch === "medium" ? "kick" : "jab", "hit", r.ultimate || round.punch === "heavy" || character === "kai" || character === "rex" || character === "zara" ? effectFor(character, round.punch) : "none");
     } else if (r.counter > 0) {
       sfx.whoosh();
       await wait(120);
@@ -1692,7 +1702,7 @@ function LevelSlider({ label, value, onChange, accent }: { label: string; value:
   );
 }
 
-const CHARACTER_NAMES: Record<CharacterId, string> = { alan: "Alan", bayan: "Bayan", mateo: "Mateo", kash: "Kash", luca: "Luca", kai: "Kai", rex: "Rex" };
+const CHARACTER_NAMES: Record<CharacterId, string> = { alan: "Alan", bayan: "Bayan", mateo: "Mateo", kash: "Kash", luca: "Luca", kai: "Kai", rex: "Rex", zara: "Zara" };
 
 /** Theme follows the FIGHTER, not the player slot: Bayan (girl) is pink,
  * Alan and Mateo (boys) are blue — so Mateo is never pink. Kash is orange
@@ -1707,6 +1717,7 @@ const CHARACTER_THEME: Record<CharacterId, { color: string; emoji: string }> = {
   luca: { color: "#7c3aed", emoji: "💀" },
   kai: { color: "#dc2626", emoji: "🐉" },
   rex: { color: "#16a34a", emoji: "🦖" },
+  zara: { color: "#2563eb", emoji: "⚡" },
 };
 
 /** Two-player fighter pick: three buttons, the selected one highlighted. */
@@ -1889,7 +1900,7 @@ function TwoPlayerBattleScreen({
       sfx.punch(r.ultimate || round.punch === "heavy");
       next[defender] -= r.damage;
       setHealth(next);
-      await fx.strike(sideOf(attacker), `-${r.damage}`, r.ultimate || round.punch !== "light", r.ultimate ? ultimateMoveFor(chars[attacker], loadWins()) : round.punch === "heavy" ? "booger" : round.punch === "medium" ? "kick" : "jab", "hit", r.ultimate || round.punch === "heavy" || chars[attacker] === "kai" || chars[attacker] === "rex" ? atkEffect : "none");
+      await fx.strike(sideOf(attacker), `-${r.damage}`, r.ultimate || round.punch !== "light", r.ultimate ? ultimateMoveFor(chars[attacker], loadWins()) : round.punch === "heavy" ? "booger" : round.punch === "medium" ? "kick" : "jab", "hit", r.ultimate || round.punch === "heavy" || chars[attacker] === "kai" || chars[attacker] === "rex" || chars[attacker] === "zara" ? atkEffect : "none");
     } else if (r.counter > 0) {
       sfx.whoosh();
       await wait(120);

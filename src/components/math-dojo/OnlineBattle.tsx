@@ -61,6 +61,7 @@ const CHARACTERS: { id: CharacterId; label: string }[] = [
   { id: "bayan", label: "Bayan" },
   { id: "kai", label: "Kai 🐉" },
   { id: "rex", label: "Rex 🦖" },
+  { id: "zara", label: "Zara ⚡" },
   { id: "mateo", label: "Mateo" },
   { id: "kash", label: "Kash" },
   { id: "luca", label: "Luca" },
