@@ -280,7 +280,7 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
     idle: strip("/sprites/zara-idle-v1.png", 12, true, 12),
     jab: strip("/sprites/zara-jab-v1.png", 16, false, 7),
     kick: strip("/sprites/zara-kick-v1.png", 14, false, 9),
-    booger: strip("/sprites/zara-heavy-v1.png", 12, false, 12),
+    booger: strip("/sprites/zara-heavy-v2.png", 12, false, 10), // Thunder Bolt, Kling 4.5 solid bolt
     block: strip("/sprites/zara-block-v1.png", 12, true, 7),
     hit: strip("/sprites/zara-hit-v1.png", 12, false, 8),
     ko: strip("/sprites/zara-ko-v1.png", 12, false, 11),
