@@ -93,7 +93,7 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
     clipperFace: strip("/sprites/alan-clipperface-v2.png", 12, false, 15),
   },
   bayan: {
-    idle: strip("/sprites/bayan-idle-v7.png", 12, true, 12),
+    idle: strip("/sprites/bayan-idle-v8.png", 12, true, 12),
     intro: strip("/sprites/bayan-intro-v1.png", 10, false, 14),
     jab: strip("/sprites/bayan-jab-v6.png", 28, false, 12),
     kick: strip("/sprites/bayan-jumpkick-v1.png", 16, false, 14),
@@ -109,7 +109,7 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
     extinguisher: strip("/sprites/bayan-extinguisher-v1.png", 24, false, 21),
     steak: strip("/sprites/bayan-steak-v1.png", 24, false, 23),
     haircut: [1, 2, 3].map((n) => strip(`/sprites/bayan-haircut${n}-v2.png`, 12, false, 19)).concat(strip("/sprites/bayan-haircut4-v3.png", 12, false, 18)),
-    hairIdle: [1, 2, 3, 4].map((n) => strip(`/sprites/bayan-hairidle${n}-v3.png`, 12, true, 12)),
+    hairIdle: [1, 2, 3, 4].map((n) => strip(`/sprites/bayan-hairidle${n}-v4.png`, 12, true, 12)),
     racket: strip("/sprites/bayan-racket-v2.png", 12, false, 17),
     baldJab: strip("/sprites/bayan-baldjab-v1.png", 12, false, 12),
     baldKick: strip("/sprites/bayan-baldkick-v3.png", 12, false, 12),
@@ -139,7 +139,7 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
    * (Nov 20): idle rebuilt again — only frames 1-4, the single
    * outlier frame removed; now as steady as Alan (1px spans). */
   mateo: {
-    idle: strip("/sprites/mateo-idle-v11.png", 12, true, 12),
+    idle: strip("/sprites/mateo-idle-v12.png", 12, true, 12),
     jab: strip("/sprites/mateo-jab-v9.png", 28, false, 12),
     kick: strip("/sprites/mateo-kick-v9.png", 20, false, 18),
     booger: strip("/sprites/mateo-booger-v9.png", 12, false, 28),
@@ -175,7 +175,7 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
    * video generated of the hammer actually slamming down with a
    * dust impact; impact ~1.9s. */
   kash: {
-    idle: strip("/sprites/kash-idle-v4.png", 12, true, 12),
+    idle: strip("/sprites/kash-idle-v5.png", 12, true, 12),
     jab: strip("/sprites/kash-jab-v1.png", 28, false, 12),
     kick: strip("/sprites/kash-kick-v1.png", 16, false, 14),
     booger: strip("/sprites/kash-roblox-v4.png", 12, false, 28),
@@ -205,7 +205,7 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
    * stable frames 8-10 only (frame 7 had closed eyes). No intro
    * strip yet. */
   luca: {
-    idle: strip("/sprites/luca-idle-v4.png", 12, true, 12),
+    idle: strip("/sprites/luca-idle-v5.png", 12, true, 12),
     jab: strip("/sprites/luca-jab-v3.png", 28, false, 12),
     kick: strip("/sprites/luca-kick-v3.png", 20, false, 15),
     booger: strip("/sprites/luca-reaper-v3.png", 12, false, 28),
@@ -234,7 +234,7 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
    * kai-guard-v1.png; jab/kick extracted denser (15f/19f @ 24fps) for
    * smoother motion. Boy scale: 255px tall like Alan. No intro strip. */
   kai: {
-    idle: strip("/sprites/kai-idle-v1.png", 12, true, 12),
+    idle: strip("/sprites/kai-idle-v2.png", 12, true, 12),
     jab: strip("/sprites/kai-light-v1.png", 30, false, 19), // Dragon Breath (themed light, Dec 15)
     kick: strip("/sprites/kai-medium-v3.png", 24, false, 22), // Dragon Cyclone: fire wings+tail, flies high, spins in a fire tornado flip kick (airborne height preserved)
     booger: strip("/sprites/kai-heavy2-v1.png", 20, false, 19), // Dragon Claws X-slash
@@ -294,7 +294,7 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
    * strikes/super, Seedance for states. Hair-dryer funny block vs
    * her super not built yet. */
   yuki: {
-    idle: strip("/sprites/yuki-idle-v1.png", 12, true, 12),
+    idle: strip("/sprites/yuki-idle-v2.png", 12, true, 12),
     jab: strip("/sprites/yuki-jab-v1.png", 14, false, 7),
     kick: strip("/sprites/yuki-kick-v1.png", 14, false, 9),
     booger: strip("/sprites/yuki-heavy-v1.png", 12, false, 10),
