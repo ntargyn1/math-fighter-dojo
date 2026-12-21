@@ -312,18 +312,18 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
    * (drone flies across arena as overlay sprite), super Tank Mode.
    * Magnet funny block vs his super not built yet. */
   bolt: {
-    idle: strip("/sprites/bolt-idle-v1.png", 12, true, 12),
-    jab: strip("/sprites/bolt-jab-v1.png", 14, false, 9),
-    kick: strip("/sprites/bolt-kick-v1.png", 14, false, 10),
-    booger: strip("/sprites/bolt-heavy-v1.png", 12, false, 11),
-    block: strip("/sprites/bolt-block-v1.png", 12, true, 9),
+    idle: strip("/sprites/bolt-idle-v2.png", 12, true, 12),
+    jab: strip("/sprites/bolt-jab-v2.png", 14, false, 9),
+    kick: strip("/sprites/bolt-kick-v2.png", 14, false, 10),
+    booger: strip("/sprites/bolt-heavy-v2.png", 12, false, 11),
+    block: strip("/sprites/bolt-block-v2.png", 12, true, 9),
     hit: strip("/sprites/bolt-hit-v1.png", 12, false, 8),
     ko: strip("/sprites/bolt-ko-v1.png", 12, false, 9),
     victory: strip("/sprites/bolt-victory-v1.png", 14, false, 10),
-    super: strip("/sprites/bolt-super-v1.png", 14, false, 12),
-    extinguisher: strip("/sprites/bolt-extinguisher-v1.png", 14, false, 9),
-    steak: strip("/sprites/bolt-steak-v1.png", 14, false, 9),
-    angry: strip("/sprites/bolt-angry-v1.png", 14, false, 9),
+    super: strip("/sprites/bolt-super-v2.png", 14, false, 12),
+    extinguisher: strip("/sprites/bolt-extinguisher-v2.png", 14, false, 9),
+    steak: strip("/sprites/bolt-steak-v2.png", 14, false, 9),
+    angry: strip("/sprites/bolt-angry-v2.png", 14, false, 9),
   },
 };
 
