@@ -35,23 +35,27 @@ export interface Question {
   prompt?: string;
 }
 
-const QUESTION_TIME = 10;
-export const questionTime = (level: number) => Math.max(5, 11 - clampLevel(level));
+const QUESTION_TIME = 13;
+// Balance pass Dec 20 2026 (7-step audit, approved by Nurlan): single
+// battle was 4–11 min at kid pace and SUPER dealt ~80% of cycle damage.
+// NPC 1500→600 HP, strikes 10/20/35→15/30/50, SUPER 150→100, question
+// timer floor 5s→8s. Target: ~12–15 correct answers, 2–2.5 min battle.
+export const questionTime = (level: number) => Math.max(8, 14 - clampLevel(level));
 const FAST_ANSWER_THRESHOLD = 2; // seconds
 const FAST_MULTIPLIER = 1.5;
-const ULTIMATE_DAMAGE = 150;
-const START_NPC_HEALTH = 1500;
+export const ULTIMATE_DAMAGE = 100;
+export const START_NPC_HEALTH = 600;
 const START_PLAYER_HEALTH = 500;
 const TP_START_HEALTH = 500;
 
-type PunchKind = "light" | "medium" | "heavy";
-const PUNCHES: Record<
+export type PunchKind = "light" | "medium" | "heavy";
+export const PUNCHES: Record<
   PunchKind,
   { label: string; emoji: string; levelShift: number; damage: number; counter: number; risk: string }
 > = {
-  light: { label: "Light Jab", emoji: "👊", levelShift: -2, damage: 10, counter: 0, risk: "Easy • No risk" },
-  medium: { label: "Medium Kick", emoji: "🦶", levelShift: 0, damage: 20, counter: 10, risk: "Normal • Miss = -10 you" },
-  heavy: { label: "Booger Attack", emoji: "🤢", levelShift: 2, damage: 35, counter: 20, risk: "Hard • Miss = -20 you" },
+  light: { label: "Light Jab", emoji: "👊", levelShift: -2, damage: 15, counter: 0, risk: "Easy • No risk" },
+  medium: { label: "Medium Kick", emoji: "🦶", levelShift: 0, damage: 30, counter: 10, risk: "Normal • Miss = -10 you" },
+  heavy: { label: "Booger Attack", emoji: "🤢", levelShift: 2, damage: 50, counter: 25, risk: "Hard • Miss = -25 you" },
 };
 
 /** Heavy is per-fighter: Alan's and Mateo's monster booger, Bayan's cat
@@ -231,7 +235,7 @@ interface RoundResult {
   label: string;
 }
 
-function resolveRound(punch: PunchKind, correct: boolean, elapsed: number, streak: number, attacker: PlayerId = "player1", attackerChar: CharacterId = "alan"): RoundResult {
+export function resolveRound(punch: PunchKind, correct: boolean, elapsed: number, streak: number, attacker: PlayerId = "player1", attackerChar: CharacterId = "alan"): RoundResult {
   const p = PUNCHES[punch];
   const heavy = heavyFor(attackerChar);
   const light = lightFor(attackerChar);
@@ -2251,7 +2255,16 @@ function SettingsScreen({ level, setLevel, onHome }: { level: number; setLevel: 
 
 export function MathFightingDojo() {
   const [screen, setScreen] = useState<Screen>("home");
-  const [currentLevel, setCurrentLevel] = useState(1);
+  const [currentLevel, setCurrentLevelState] = useState(1);
+  // Persist question level between sessions (audit plan #5, Dec 20 2026):
+  // it used to reset to 1 on every app start.
+  const setCurrentLevel = useCallback((next: number | ((l: number) => number)) => {
+    setCurrentLevelState((l) => {
+      const v = clampLevel(typeof next === "function" ? next(l) : next);
+      try { window.localStorage.setItem("mfd-level", String(v)); } catch { /* private mode */ }
+      return v;
+    });
+  }, []);
   const [battleKey, setBattleKey] = useState(0);
   const [tpWinner, setTpWinner] = useState<PlayerId>("player1");
   const [wins, setWins] = useState(0);
@@ -2260,6 +2273,8 @@ export function MathFightingDojo() {
 
   useEffect(() => {
     setWins(loadWins());
+    const savedLevel = Number(window.localStorage.getItem("mfd-level"));
+    if (savedLevel >= 1) setCurrentLevelState(clampLevel(savedLevel));
     const saved = window.localStorage.getItem("mfd-character");
     if (saved && saved in CHARACTER_NAMES) setCharacter(saved as CharacterId);
   }, []);

@@ -90,7 +90,7 @@ const rnd = (min: number, max: number) => min + Math.floor(Math.random() * (max 
 const pick = <T,>(arr: T[]) => arr[Math.floor(Math.random() * arr.length)];
 
 /** Difficulty ladder. L1-2 = Alan (grade 2), L3+ = Dad handicap. */
-function makeQuestion(level: number, id: number): Question {
+export function makeQuestion(level: number, id: number): Question {
   let text = "";
   let answer = 0;
   const kind = rnd(0, 2);
@@ -106,7 +106,7 @@ function makeQuestion(level: number, id: number): Question {
   } else if (level === 3) {
     if (kind === 0) { const a = rnd(6, 9), b = rnd(6, 9); text = `${a} × ${b}`; answer = a * b; }
     else if (kind === 1) { const b = rnd(3, 9), q = rnd(3, 12); text = `${b * q} ÷ ${b}`; answer = q; }
-    else { const a = rnd(120, 480), b = rnd(60, 390); text = `${a} − ${b}`; answer = a - b; }
+    else { const a = rnd(120, 480), b = rnd(60, a - 20); text = `${a} − ${b}`; answer = a - b; } // b < a: answer never negative (audit bug, Dec 20 2026)
   } else if (level === 4) {
     if (kind === 0) { const a = rnd(13, 49), b = rnd(3, 9); text = `${a} × ${b}`; answer = a * b; }
     else if (kind === 1) { const a = rnd(240, 890), b = rnd(150, 780); text = `${a} + ${b}`; answer = a + b; }

@@ -204,7 +204,7 @@ export const BOSSES: BossDef[] = [
   { id: "zombie", name: "Zombie", emoji: "🧟", tagline: "Counting to 100", hp: 450, timerSec: null, gen: genZombie },
   { id: "golem", name: "Golem", emoji: "🗿", tagline: "Place value: tens and hundreds", hp: 600, timerSec: 20, gen: genGolem },
   { id: "witch", name: "Witch", emoji: "🧙", tagline: "1–2 step word problems", hp: 750, timerSec: 30, gen: genWitch },
-  { id: "dragon", name: "Dragon", emoji: "🐉", tagline: "Final: everything + time & money", hp: 1000, timerSec: 20, gen: genDragon },
+  { id: "dragon", name: "Dragon", emoji: "🐉", tagline: "Final: everything + time & money", hp: 800, timerSec: 20, gen: genDragon },
 ];
 
 export function getBoss(id: BossId): BossDef {
