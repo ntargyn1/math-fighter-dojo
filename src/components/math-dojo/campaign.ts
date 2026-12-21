@@ -217,12 +217,20 @@ const CAMPAIGN_KEY = "mfd-campaign";
 
 export function loadUnlocked(): number {
   if (typeof window === "undefined") return 0;
-  const n = Number(window.localStorage.getItem(CAMPAIGN_KEY) ?? 0) || 0;
-  return Math.max(0, Math.min(BOSSES.length - 1, n));
+  try {
+    const n = Number(window.localStorage.getItem(CAMPAIGN_KEY) ?? 0) || 0;
+    return Math.max(0, Math.min(BOSSES.length - 1, n));
+  } catch {
+    return 0; // storage blocked (private mode / WebView) — start locked
+  }
 }
 
 export function saveUnlocked(i: number): void {
-  window.localStorage.setItem(CAMPAIGN_KEY, String(Math.max(0, Math.min(BOSSES.length - 1, i))));
+  try {
+    window.localStorage.setItem(CAMPAIGN_KEY, String(Math.max(0, Math.min(BOSSES.length - 1, i))));
+  } catch {
+    // Storage unavailable — progress just won't persist.
+  }
 }
 
 /** Call when boss i is defeated; returns the new unlocked index. */

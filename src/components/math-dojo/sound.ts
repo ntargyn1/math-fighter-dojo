@@ -7,7 +7,11 @@ let loaded = false;
 function loadMute() {
   if (loaded || typeof window === "undefined") return;
   loaded = true;
-  muted = window.localStorage.getItem(MUTE_KEY) === "1";
+  try {
+    muted = window.localStorage.getItem(MUTE_KEY) === "1";
+  } catch {
+    muted = false; // storage blocked (private mode / WebView)
+  }
 }
 
 export function isMuted() {
@@ -18,7 +22,11 @@ export function isMuted() {
 export function setMuted(v: boolean) {
   muted = v;
   loaded = true;
-  if (typeof window !== "undefined") window.localStorage.setItem(MUTE_KEY, v ? "1" : "0");
+  try {
+    if (typeof window !== "undefined") window.localStorage.setItem(MUTE_KEY, v ? "1" : "0");
+  } catch {
+    // Storage unavailable — mute still applies for this session.
+  }
 }
 
 function ac(): AudioContext | null {
