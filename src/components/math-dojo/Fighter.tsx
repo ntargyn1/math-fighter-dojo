@@ -24,7 +24,14 @@ export const DASH_MS = 180; // dash-in duration (also the dash-back)
 // the strip itself — dashing the full 130px puts half the shark BEHIND
 // the opponent. It only needs a short dash.
 const dashDistFor = (character: CharacterId, state: "jab" | "kick") =>
-  character === "alan" && state === "jab" ? 60 : DASH_DIST;
+  character === "alan" && state === "jab"
+    ? 90
+    : // Ranged lights do NOT dash (Dec 21 2026, Nurlan): Bolt's fist
+      // flies on its cable, Yuki's ice-kiss heart travels — the
+      // effect reaches the opponent, the fighter stays home.
+      state === "jab" && (character === "bolt" || character === "yuki")
+      ? 0
+      : DASH_DIST;
 const BLOCK_HOLD_MS = 600;
 
 // Preloaded strip images are held here for the app's lifetime: without a
@@ -183,7 +190,16 @@ export function Fighter({
           // supers therefore DASH IN like melee; classic heavies keep
           // ranged staging because their effect travels (monster
           // runner, cat, hammer, scythe marks on the defender).
-          const dashIn = character === "kai" || character === "rex" || character === "yuki"; // Yuki: snow leopard leap must reach the opponent (Dec 20 catch)
+          // Per-state dash (Dec 21 audit): melee heavies/supers dash
+          // point-blank (Kai/Rex heavy+super, Zara storm super, Yuki
+          // snow-leopard super); ranged heavies stay home and the
+          // effect travels (Yuki sleigh, Bolt drone/tank shell, Zara
+          // thunder bolt, classics' cat/clipper/hammer/scythe marks).
+          const dashIn =
+            character === "kai" ||
+            character === "rex" ||
+            character === "zara" || character === "kash" || character === "luca" || // thunder bolt/hammer/scythe land beside attacker: dash so they land on defender + storm bubble land beside her: dash so they land on the defender
+            (state === "super" && (character === "yuki" || character === "bolt")); // leopard leap / tank point-blank shot
           if (dashIn) {
             show(idleStrip);
             await controls.start({ x: DASH_DIST * d, rotate: 4 * d, scaleY: 0.96, transition: { duration: DASH_MS / 1000, ease: "easeIn" } });

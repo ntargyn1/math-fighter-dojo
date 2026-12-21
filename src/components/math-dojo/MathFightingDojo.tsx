@@ -284,9 +284,9 @@ function playUltimateAnimation() {
 const ALAN_BOOGER_IMPACT_MS = 2000;
 const BAYAN_CAT_IMPACT_MS = 1100; // cat leaps right, scratch lands ~frame 7 + flight
 const KASH_ROBLOX_IMPACT_MS = 1900; // Kash's hammer hits the ground on strip frame ~23 (28f @ 12fps, v4).
-const LUCA_REAPER_IMPACT_MS = 1450;
-const KAI_FIRE_IMPACT_MS = 700; // dash 180ms + X-slash frame ~6 of 11f@12 // Kai's flame is full-size on heavy strip frame ~7 (14f @ 12fps).
-const KAI_SUPER_IMPACT_MS = 1000; // dash 180ms + flame peak frame ~10 of 15f@12
+const LUCA_REAPER_IMPACT_MS = 1350;
+const KAI_FIRE_IMPACT_MS = 550; // dash 180ms + X-slash frame ~6 of 11f@12 // Kai's flame is full-size on heavy strip frame ~7 (14f @ 12fps).
+const KAI_SUPER_IMPACT_MS = 800; // dash 180ms + flame peak frame ~10 of 15f@12
 const REX_TAIL_IMPACT_MS = 680; // dash 180ms + tail connect frame ~6 of 8f@12 // Tail connects mid-spin on heavy strip frame ~6 (8f @ 12fps).
 const REX_SUPER_IMPACT_MS = 780; // dash 180ms + roar frame ~6 of 7f@10 // T-rex roar peaks on super strip frame ~6 (7f @ 10fps). // Dragon flame full-size on super strip frame ~10 (15f @ 12fps). // Luca's scythe reaches its lowest sweep on strip frame ~17 (28f @ 12fps, v1).
 
@@ -449,9 +449,9 @@ function useFightFx() {
     // effect travels on its own.
     const impactMs =
       effect === "spikes"
-        ? 380 // Dino Stomp: Rex's feet land ~290ms into the 11f@14 strip, spikes erupt under the defender right after
+        ? 480 // Dino Stomp: Rex's feet land ~290ms into the 11f@14 strip, spikes erupt under the defender right after
         : (move === "jab" || move === "kick") && (effect === "fire" || effect === "tail" || effect === "zap" || effect === "freeze")
-        ? 750 // themed light/medium (Dragon Breath, Wing Kick, Claw Slash): dash in, then the strike lands mid-strip
+        ? 550 // themed light/medium (Dragon Breath, Wing Kick, Claw Slash): dash in, then the strike lands mid-strip
         : move === "super"
         ? effect === "tail"
           ? REX_SUPER_IMPACT_MS
@@ -460,7 +460,7 @@ function useFightFx() {
             : KAI_SUPER_IMPACT_MS
         : move === "booger"
           ? effect === "clipper"
-            ? 1500 // lasso spin, throw, clipper flies across and buzzes the defender's head
+            ? 1750 // lasso spin, throw, clipper flies across and buzzes the defender's head
             : effect === "slime"
             ? ALAN_BOOGER_IMPACT_MS
             : effect === "scratch"
@@ -474,11 +474,11 @@ function useFightFx() {
                     : effect === "tail"
                       ? REX_TAIL_IMPACT_MS
                       : effect === "sleigh" || effect === "drone"
-                        ? 1500 // whistle, sleigh flies across the arena and rams the defender
+                        ? 1150 // whistle, sleigh flies across the arena and rams the defender
                         : effect === "zap"
-                        ? 900 // Thunder Bolt strikes ~frame 8 of 12f@12
+                        ? 680 // Thunder Bolt strikes (dash-in) ~frame 8 of 12f@12
                         : LUNGE_MS
-          : DASH_MS + LUNGE_MS;
+          : 500; // melee strike frames land ~500ms (dash + strip wind-up), not at lunge start
     const atk = play(attacker, move);
     // Alan's Booger Attack: the monster runs on its own now (it is no
     // longer baked into Alan's strip). It spawns as the booger leaves his
@@ -498,7 +498,7 @@ function useFightFx() {
         const id = ++idRef.current;
         setClipperFlights((f) => [...f, { id, side: attacker, text: "" }]);
         setTimeout(() => setClipperFlights((f) => f.filter((x) => x.id !== id)), 900);
-      }, 950);
+      }, 1150); // throw frame f14@12fps
     }
     await wait(impactMs); // impact frame
     addFx(defender, text, reaction === "hit");
@@ -534,7 +534,7 @@ function useFightFx() {
       setClipperFlights((f) => [...f, { id, side: attacker, text: "" }]);
       setTimeout(() => setClipperFlights((f) => f.filter((x) => x.id !== id)), 900);
     }, 950);
-    await wait(1400);
+    await wait(1100);
     addFx(defender, "🎾 SMASH!", false);
     const def = play(defender, "racket");
     await wait(650);

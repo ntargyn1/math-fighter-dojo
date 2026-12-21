@@ -1,3 +1,4 @@
+/* Game fonts loaded via <link> in __root.tsx (CSS @import breaks lightningcss build) */
 @import "tailwindcss" source(none);
 @source "../src";
 @import "tw-animate-css";
