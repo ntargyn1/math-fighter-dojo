@@ -1565,6 +1565,9 @@ function HomeScreen({
         <BigButton onClick={onCampaign} variant="primary">
           🗺️ Boss Campaign
         </BigButton>
+        <BigButton onClick={() => { window.location.href = "/online"; }} variant="p1">
+          🌐 Online Battle
+        </BigButton>
         <div className="grid grid-cols-2 gap-3">
           <BigButton onClick={onTwoPlayer} variant="p2" small>
             👥 Two Players

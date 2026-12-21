@@ -50,6 +50,9 @@ interface Snapshot {
   /** host answer delay handicap, ms from round start */
   hostDelayMs: number;
   sentAt: number;
+  wins: [number, number];
+  guestReady: boolean;
+  count: number | null;
 }
 
 const MAX_HP = 100;
@@ -138,6 +141,9 @@ interface HostGame {
   levels: [number, number];
   hostDelayMs: number;
   damage: [number, number];
+  wins: [number, number];
+  guestReady: boolean;
+  count: number | null;
 }
 
 export function OnlineBattle() {
@@ -207,6 +213,9 @@ export function OnlineBattle() {
       roundMs: Math.max(0, g.roundEndsAt - t),
       hostDelayMs: g.hostDelayMs,
       sentAt: t,
+      wins: g.wins,
+      guestReady: g.guestReady,
+      count: g.count,
     };
     setSnap(s);
     try { connRef.current?.send({ t: "state", snap: s }); } catch { /* guest gone */ }
@@ -272,12 +281,13 @@ export function OnlineBattle() {
     g.phase = "strike";
     g.actor = player;
     g.heavy = heavy;
-    g.message = heavy ? `${p.name} HEAVY STRIKE! −${dmg} 💥` : `${p.name} hits! −${dmg}`;
+    g.message = heavy ? `${p.name} SUPER STRIKE! −${dmg} 💥` : `${p.name} hits! −${dmg}`;
     broadcast();
     later(STRIKE_MS, () => {
       const gg = gameRef.current;
       if (!gg) return;
       if (foe.hp <= 0) {
+        gg.wins[player] += 1;
         gg.phase = "ko";
         gg.actor = player;
         gg.message = `${p.name} WINS! 🏆`;
@@ -305,21 +315,32 @@ export function OnlineBattle() {
     levels: [hostLevel, guestLevel],
     hostDelayMs: hostDelay * 1000,
     damage: [12, 18], // Alan hits harder — handicap
+    wins: [0, 0],
+    guestReady: false,
+    count: null,
   }), [myName, myChar, hostLevel, guestLevel, hostDelay]);
 
   const beginMatch = useCallback(() => {
     const g = gameRef.current;
     if (!g) return;
     g.phase = "countdown";
+    let n = 3;
+    g.count = n;
     g.message = "Ready…";
     broadcast();
-    later(1400, () => {
+    const tick = () => {
       const gg = gameRef.current;
-      if (!gg) return;
-      gg.message = "FIGHT! 🥊";
-      broadcast();
-      later(700, startRound);
-    });
+      if (!gg || gg.phase !== "countdown") return;
+      n -= 1;
+      if (n > 0) { gg.count = n; broadcast(); later(750, tick); }
+      else {
+        gg.count = null;
+        gg.message = "FIGHT! 🥊";
+        broadcast();
+        later(700, startRound);
+      }
+    };
+    later(750, tick);
   }, [broadcast, later, startRound]);
 
   const rematch = useCallback(() => {
@@ -335,9 +356,14 @@ export function OnlineBattle() {
     const g = gameRef.current;
     if (!g) return;
     if (d.t === "hello") {
+      const reconnected = g.phase !== "waiting";
       setGuestJoined(true);
+      if (reconnected) setStatus("");
       g.players[1].name = d.name || "Alan";
       if (d.character) g.players[1].character = d.character;
+      broadcast();
+    } else if (d.t === "ready") {
+      g.guestReady = !g.guestReady;
       broadcast();
     } else if (d.t === "answer" && d.qid != null && d.value != null) {
       handleAnswerRef.current(1, d.qid, d.value);
@@ -366,6 +392,18 @@ export function OnlineBattle() {
   }, [broadcast, onGuestMessage]);
 
   /** Host on this phone: claim a 4-digit room code on the PeerJS broker. */
+  /** Host without WebRTC: room lives only on the MQTT relay. */
+  const startMqttOnlyHost = (battleCode: string) => {
+    if (roleRef.current === "host") return;
+    setCode(battleCode);
+    codeRef.current = battleCode;
+    setRole("host");
+    gameRef.current = newGame("Alan", "alan");
+    setStatus("Relay mode (direct connection blocked) — code still works 📡");
+    broadcast();
+    void startMqttHost(battleCode);
+  };
+
   const createBattle = async () => {
     setStatus("Creating battle…");
     try {
@@ -383,15 +421,16 @@ export function OnlineBattle() {
           broadcast();
           void startMqttHost(c);
         });
+        window.setTimeout(() => { if (roleRef.current !== "host") startMqttOnlyHost(c); }, 8000);
         peer.on("error", (err: { type?: string }) => {
           if (err.type === "unavailable-id" && attempt < 5) { peer.destroy(); tryCode(attempt + 1); }
-          else setStatus("Could not create the battle. Check internet and try again.");
+          else startMqttOnlyHost(c);
         });
         peer.on("connection", (conn) => {
           setGuestJoined(true);
           connRef.current = conn as never;
           conn.on("data", (data: unknown) => onGuestMessage(data as never));
-          conn.on("close", () => setStatus("Opponent disconnected 😢"));
+          conn.on("close", () => { setGuestJoined(false); const g = gameRef.current; if (g && g.phase === "waiting") g.guestReady = false; setStatus("Opponent disconnected 😢 — they can rejoin with the same code."); broadcast(); });
         });
       };
       tryCode(0);
@@ -427,12 +466,15 @@ export function OnlineBattle() {
             if (myLock > 0) setLocalLockUntil(Date.now() + myLock);
           }
         });
-        conn.on("close", () => setStatus("Connection lost 😢"));
+        conn.on("close", () => { setStatus("Connection lost 😢 Reconnecting…"); void joinViaMqtt(joinCode); });
         window.setTimeout(() => {
           if (roleRef.current !== "guest") void joinViaMqtt(joinCode);
         }, 6000);
       });
-      peer.on("error", () => setStatus("Connection failed. Check internet and the code."));
+      peer.on("error", () => { if (roleRef.current !== "guest") void joinViaMqtt(joinCode); });
+      window.setTimeout(() => {
+        if (roleRef.current !== "guest") void joinViaMqtt(joinCode);
+      }, 7000);
     } catch {
       setStatus("Could not load the connection library. Check internet.");
     }
@@ -444,7 +486,10 @@ export function OnlineBattle() {
   };
 
   /** Guest fallback when WebRTC cannot punch through (hotel Wi-Fi). */
+  const mqttJoinStartedRef = useRef(false);
   const joinViaMqtt = async (battleCode: string) => {
+    if (mqttJoinStartedRef.current) return;
+    mqttJoinStartedRef.current = true;
     setStatus("Direct connection blocked — trying relay…");
     try {
       const mqtt = (await import("mqtt")).default;
@@ -478,6 +523,7 @@ export function OnlineBattle() {
   const startBot = () => {
     setRole("bot");
     gameRef.current = newGame("Bot 🤖", "kai");
+    gameRef.current.guestReady = true;
     broadcast();
     later(300, beginMatch);
   };
@@ -494,6 +540,12 @@ export function OnlineBattle() {
     } else {
       handleAnswer(me, q.id, value);
     }
+  };
+
+  const copyLink = async () => {
+    const url = `${window.location.origin}/online?room=${code}`;
+    try { await navigator.clipboard.writeText(url); setStatus("Invite link copied 📋"); }
+    catch { setStatus(url); }
   };
 
   const shareLink = async () => {
@@ -516,7 +568,7 @@ export function OnlineBattle() {
     if (!snap) return "idle";
     if (snap.phase === "ko") return snap.actor === i ? "victory" : "ko";
     if (snap.phase === "strike" && snap.actor != null) {
-      if (snap.actor === i) return snap.heavy ? "booger" : pick(["jab", "kick"] as const);
+      if (snap.actor === i) return snap.heavy ? "booger" : (snap.round % 2 === 0 ? "jab" : "kick");
       return "hit";
     }
     return "idle";
@@ -534,7 +586,10 @@ export function OnlineBattle() {
   const charPicker = (
     <div className="flex flex-wrap justify-center gap-2">
       {CHARACTERS.map((c) => (
-        <button key={c.id} onClick={() => setMyChar(c.id)}
+        <button key={c.id} onClick={() => { setMyChar(c.id);
+          if (roleRef.current === "guest") sendToHost({ t: "hello", name: myName.trim() || "Alan", character: c.id });
+          if (roleRef.current === "host" && gameRef.current) { gameRef.current.players[0].character = c.id; broadcast(); }
+        }}
           className={`${btn} min-h-[44px] px-3 py-2 text-sm ${myChar === c.id ? "bg-amber-400 text-stone-900" : "bg-white/15 text-white"}`}>
           {c.label}
         </button>
@@ -600,16 +655,33 @@ export function OnlineBattle() {
           <section className="rounded-3xl bg-white/10 p-4 text-center">
             <p className="text-sm font-bold text-white/70">Battle code — Alan enters this:</p>
             <p className="my-1 text-6xl font-black tracking-[0.2em] text-amber-400">{code}</p>
-            <button onClick={shareLink} className={`${btn} mb-3 bg-emerald-400 px-5 py-3 text-lg text-stone-900`}>📲 Send link to Inzhu</button>
+            <div className="mb-3 flex flex-wrap justify-center gap-2">
+              <button onClick={shareLink} className={`${btn} bg-emerald-400 px-5 py-3 text-lg text-stone-900`}>📲 Send link</button>
+              <button onClick={copyLink} className={`${btn} bg-white/15 px-5 py-3 text-lg`}>📋 Copy invite link</button>
+            </div>
+            <p className="text-lg font-black">{snap.players[0].name} ⚔️ {guestJoined ? snap.players[1].name : "…"}</p>
             <p className="text-sm text-white/70">
-              {!guestJoined ? "Waiting for Alan to join…" : `${snap.players[1].name} is in! Press start 👇`}
+              {!guestJoined ? "Waiting for Alan to join…"
+                : snap.guestReady ? `${snap.players[1].name} is READY! Press start 👇`
+                : `${snap.players[1].name} is in — waiting for READY…`}
             </p>
-            <button onClick={beginMatch} disabled={!guestJoined}
+            <div className="my-3">{charPicker}</div>
+            <p className="mt-2 text-xs text-white/50">Share the code only with family — anyone with the code can join.</p>
+            <button onClick={beginMatch} disabled={!guestJoined || !snap.guestReady}
               className={`${btn} mt-3 w-full bg-amber-400 px-4 py-4 text-2xl text-stone-900 disabled:opacity-40`}>▶ Start fight</button>
           </section>
         )}
         {role === "guest" && (!snap || snap.phase === "waiting") && (
-          <p className="rounded-3xl bg-white/10 p-6 text-center text-xl font-black">Connected! 🎉<br />Waiting for Dad to start…</p>
+          <section className="rounded-3xl bg-white/10 p-6 text-center">
+            <p className="text-xl font-black">Connected! 🎉</p>
+            {snap && <p className="mt-2 text-lg font-black">{snap.players[0].name} ⚔️ {snap.players[1].name}</p>}
+            <p className="mt-1 text-sm text-white/70">Pick your fighter, then press READY. Dad starts the fight.</p>
+            <div className="my-4">{charPicker}</div>
+            <button onClick={() => { sendToHost({ t: "hello", name: myName.trim() || "Alan", character: myChar }); sendToHost({ t: "ready" }); }}
+              className={`${btn} w-full px-4 py-4 text-2xl text-stone-900 ${snap?.guestReady ? "bg-emerald-400" : "bg-amber-400"}`}>
+              {snap?.guestReady ? "✅ READY! (tap to undo)" : "✋ I'm READY!"}
+            </button>
+          </section>
         )}
 
         {snap && snap.phase !== "waiting" && (
@@ -618,7 +690,7 @@ export function OnlineBattle() {
               {snap.players.map((p, i) => (
                 <div key={i} className={`rounded-2xl p-2 ${i === me ? "bg-amber-400/20 ring-2 ring-amber-400" : "bg-white/10"}`}>
                   <div className="flex items-center justify-between text-sm font-black">
-                    <span>{p.name}{i === me ? " (you)" : ""}</span><span>{p.hp} HP</span>
+                    <span>{p.name}{i === me ? " (you)" : ""} {"⭐".repeat(snap.wins[i])}</span><span>{p.hp} HP</span>
                   </div>
                   <div className="mt-1 h-3 overflow-hidden rounded-full bg-stone-800">
                     <div className={`h-full transition-all duration-500 ${p.hp > 35 ? "bg-emerald-400" : "bg-red-500"}`} style={{ width: `${p.hp}%` }} />
@@ -636,6 +708,9 @@ export function OnlineBattle() {
               <div className="relative z-10 -ml-6 h-48 w-36 sm:h-64 sm:w-48">
                 <Fighter state={fighterState(1)} facing="left" character={snap.players[1].character} />
               </div>
+              {snap.phase === "countdown" && snap.count != null && (
+                <p className="absolute inset-0 z-30 flex items-center justify-center text-8xl font-black text-amber-300 drop-shadow-[0_4px_4px_rgba(0,0,0,0.9)]">{snap.count}</p>
+              )}
               {snap.message && (
                 <p className="absolute inset-x-2 top-2 z-20 text-center text-xl font-black text-amber-300 drop-shadow-[0_2px_2px_rgba(0,0,0,0.8)]">{snap.message}</p>
               )}
@@ -660,6 +735,9 @@ export function OnlineBattle() {
               </section>
             )}
 
+            {snap.phase === "ko" && (
+              <p className="text-center text-lg font-black">Score: {snap.players[0].name} {snap.wins[0]} — {snap.wins[1]} {snap.players[1].name}</p>
+            )}
             {snap.phase === "ko" && (
               <button onClick={() => role === "guest"
                 ? sendToHost({ t: "rematch" })
