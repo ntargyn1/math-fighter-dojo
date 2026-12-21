@@ -358,6 +358,14 @@ function useFightFx() {
 
   // State machine: a busy fighter must finish (onAnimationEnd) before a new state starts; only "ko" interrupts.
   const play = async (side: Side, s: FighterState): Promise<void> => {
+    // "charge" never calls onEnd (frozen super wind-up while the block
+    // problem is solved) — it must be interruptible, otherwise the next
+    // play() on that side (angry/super after the block answer) waits on
+    // the charge promise forever and the battle hangs (Dec 21 2026).
+    if (cur.current[side] === "charge" && s !== "charge") {
+      ends.current[side]?.r();
+      ends.current[side] = null;
+    }
     if (s !== "ko") while (ends.current[side]) await ends.current[side]!.p;
     if (cur.current[side] === "ko") return;
     ends.current[side]?.r();

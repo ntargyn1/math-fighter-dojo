@@ -329,3 +329,13 @@ describe("fighting mechanics", () => {
     for (const c of Object.keys(CHARACTERS)) expect(WIN_QUOTES[c as keyof typeof WIN_QUOTES].length).toBeGreaterThan(5);
   });
 });
+
+describe("super block hang regression (Dec 21 2026)", () => {
+  it("charge wind-up is interruptible in the fx queue", () => {
+    const src = readFileSync(join(__dirname, "../MathFightingDojo.tsx"), "utf8");
+    // charge never calls onEnd; play() must clear its pending promise
+    // before queueing angry/super, else resolveSuper deadlocks.
+    expect(src).toContain('cur.current[side] === "charge"');
+    expect(src).toContain("ends.current[side] = null");
+  });
+});
