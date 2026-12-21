@@ -81,12 +81,12 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
     intro: strip("/sprites/alan-intro-v3.png", 10, false, 12),
     // Jab is the SHARK BITE: shark teeth, transform into a shark in the
     // same blue tee, lunge bite, transform back. 21f @ 10fps.
-    jab: strip("/sprites/alan-shark-v2.png", 10, false, 21),
+    jab: strip("/sprites/alan-shark-v2.png", 14, false, 12),
     kick: strip("/sprites/alan-kick-v3.png", 16, false, 14),
     booger: strip("/sprites/alan-clipper-v2.png", 12, false, 23), // Barber Clipper: cowboy lasso by the cord, throws it
     block: strip("/sprites/alan-block-v5.png", 12, true, 12),
     hit: strip("/sprites/alan-hit-v2.png", 16, false, 12),
-    ko: strip("/sprites/alan-ko-v2.png", 12, false, 12),
+    ko: strip("/sprites/alan-ko-v2.png", 12, false, 9),
     victory: strip("/sprites/alan-victory-v2.png", 12, false, 12),
     extinguisher: strip("/sprites/alan-extinguisher-v2.png", 16, false, 14),
     steak: strip("/sprites/alan-steak-v2.png", 16, false, 13),
@@ -97,7 +97,7 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
     intro: strip("/sprites/bayan-intro-v1.png", 10, false, 14),
     jab: strip("/sprites/bayan-jab-v6.png", 28, false, 12),
     kick: strip("/sprites/bayan-jumpkick-v1.png", 16, false, 14),
-    booger: strip("/sprites/bayan-cat-v2.png", 12, false, 18),
+    booger: strip("/sprites/bayan-cat-v3.png", 12, false, 16),
     block: strip("/sprites/bayan-block-v2.png", 20, true, 12),
     // Nov 21 2026 (FlexFox prompts): real hit + KO strips.
     // Hit: guard -> flinch -> recoil (eyes shut, pained) -> guard.

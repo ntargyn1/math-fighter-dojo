@@ -282,7 +282,7 @@ function playUltimateAnimation() {
 // 17 (~1.33s). Each fighter gets its own delay, so the popup, burst, flinch
 // and the slime/scratch mark land on the actual contact frame.
 const ALAN_BOOGER_IMPACT_MS = 2000;
-const BAYAN_CAT_IMPACT_MS = 1400;
+const BAYAN_CAT_IMPACT_MS = 1100; // cat leaps right, scratch lands ~frame 7 + flight
 const KASH_ROBLOX_IMPACT_MS = 1900; // Kash's hammer hits the ground on strip frame ~23 (28f @ 12fps, v4).
 const LUCA_REAPER_IMPACT_MS = 1450;
 const KAI_FIRE_IMPACT_MS = 700; // dash 180ms + X-slash frame ~6 of 11f@12 // Kai's flame is full-size on heavy strip frame ~7 (14f @ 12fps).
