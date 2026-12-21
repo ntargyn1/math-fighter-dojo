@@ -533,15 +533,15 @@ function useFightFx() {
       const id = ++idRef.current;
       setClipperFlights((f) => [...f, { id, side: attacker, text: "" }]);
       setTimeout(() => setClipperFlights((f) => f.filter((x) => x.id !== id)), 900);
-    }, 950);
-    await wait(1100);
+    }, 1150); // Alan throw frame (same as normal clipper flight)
+    await wait(1250);
     addFx(defender, "🎾 SMASH!", false);
     const def = play(defender, "racket");
-    await wait(650);
+    await wait(550); // racket swing contact frame, clipper arrives ~1700ms
     const id = ++idRef.current;
     setClipperFlights((f) => [...f, { id, side: defender, text: "" }]);
     setTimeout(() => setClipperFlights((f) => f.filter((x) => x.id !== id)), 900);
-    await wait(500);
+    await wait(550); // return flight .55s lands on Alan
     addFx(attacker, "💈 OUCH!", true);
     await atk;
     const face = play(attacker, "clipperface");
@@ -1656,7 +1656,7 @@ function BattleScreen({
     setStreak(r.newStreak);
     let npc = npcHealth;
     let me = playerHealth;
-    if (r.hit && !r.ultimate && round.punch === "heavy" && character === "alan" && Math.random() < 0.4) {
+    if (r.hit && !r.ultimate && round.punch === "heavy" && character === "alan" && !boss && Math.random() < 0.4) {
       // Bayan NPC sometimes defends herself with the tennis racket.
       sfx.whoosh();
       me -= 20;
@@ -1684,7 +1684,7 @@ function BattleScreen({
       playHitAnimation("player");
       me -= r.counter;
       setPlayerHealth(me);
-      if (character === "alan" && round.punch === "heavy") await fx.clipperDeflect("bottom");
+      if (character === "alan" && !boss && round.punch === "heavy") await fx.clipperDeflect("bottom");
       else await fx.strike("top", `-${r.counter}`, true, round.punch === "heavy" ? "booger" : "kick");
     } else {
       sfx.whoosh();
