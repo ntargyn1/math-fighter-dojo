@@ -6,7 +6,7 @@ import { TrainingScreen } from "./Training";
 import { SchoolTestScreen } from "./SchoolTest";
 import { Fighter, IdleSprite, SpriteStrip, DASH_MS, LUNGE_MS, preloadAllStrips, type FighterState, type AttackMove } from "./Fighter";
 import { CHARACTERS, MONSTER_BOOGER, type CharacterId } from "./spriteConfig";
-import { BOSSES, defeatBoss, loadUnlocked, type BossDef } from "./campaign";
+import { BOSSES, defeatBoss, loadUnlocked, pickBossAttack, type BossAttackKind, type BossDef } from "./campaign";
 import { ARENAS, ArenaBackground, ArenaThumb, arenaForBoss, arenaName, type ArenaId } from "./arenas";
 import { ROUNDS_TO_WIN, ROUND_TIME_SEC, ROUND_PLAYER_HP, ROUND_NPC_HP, ROUND_TP_HP, clampMeter, meterFull, meterGainDealing, meterGainTaking, METER_CORRECT_BONUS, METER_BLOCK_BONUS, CHIP_LIGHT, CHIP_SUPER_BLOCKED, isRage, scaledDamage, timeOverWinner, isPerfect, roundLabel, WIN_QUOTES } from "./mechanics";
 
@@ -345,6 +345,8 @@ function useFightFx() {
   const [steakFlights, setSteakFlights] = useState<Popup[]>([]);
   const [clipperFlights, setClipperFlights] = useState<Popup[]>([]);
   const [sleighFlights, setSleighFlights] = useState<Popup[]>([]);
+  const [bossAttackKind, setBossAttackKind] = useState<BossAttackKind | null>(null);
+  const [frogSide, setFrogSide] = useState<Side | null>(null);
   // Shaved pieces per side (Alan's Barber Clipper, Dec 15 2026): the
   // defender's hairstyle advances one stage per clipper hit and stays
   // for the rest of the battle; a new battle mounts a fresh hook.
@@ -446,7 +448,7 @@ function useFightFx() {
   // "slime" for Alan's and Mateo's monster booger, "scratch" for Bayan's
   // cat, "hammer" for Kash's Roblox sledgehammer, "scythe" for Luca's Grim
   // Reaper, "none" for the boss (an emoji, it has no monster or cat).
-  const strike = async (attacker: Side, text: string, shake: boolean, move: AttackMove = "jab", reaction: "hit" | "block" = "hit", effect: "slime" | "scratch" | "hammer" | "scythe" | "fire" | "tail" | "spikes" | "clipper" | "zap" | "freeze" | "sleigh" | "drone" | "none" = "none") => {
+  const strike = async (attacker: Side, text: string, shake: boolean, move: AttackMove = "jab", reaction: "hit" | "block" = "hit", effect: "slime" | "scratch" | "hammer" | "scythe" | "fire" | "tail" | "spikes" | "clipper" | "zap" | "freeze" | "sleigh" | "drone" | "none" | BossAttackKind = "none") => {
     const defender: Side = attacker === "top" ? "bottom" : "top";
     // The heavy's contact frame differs per fighter (Alan's and Mateo's
     // monster slaps at ~2.0s, Bayan's cat starts scratching at ~1.33s,
@@ -460,8 +462,12 @@ function useFightFx() {
     // lands at DASH_MS + LUNGE_MS, so the defender's reaction waits
     // for the dash, not just the lunge. Boogers are unchanged — the
     // effect travels on its own.
+    const bossKind = (BOSSES.some((b) => b.attacks.some((a) => a.kind === effect)) ? effect : null) as BossAttackKind | null;
+    if (bossKind) setBossAttackKind(bossKind);
     const impactMs =
-      effect === "spikes"
+      bossKind
+        ? (["slime-splash","slime-tsunami","brain-bonk","zombie-horde","rock-throw","potion-throw","magic-zap","frog-spell","wing-gust","inferno-breath"].includes(bossKind) ? 720 : 560)
+        : effect === "spikes"
         ? 480 // Dino Stomp: Rex's feet land ~290ms into the 11f@14 strip, spikes erupt under the defender right after
         : (move === "jab" || move === "kick") && (effect === "fire" || effect === "tail" || effect === "zap" || effect === "freeze")
         ? 550 // themed light/medium (Dragon Breath, Wing Kick, Claw Slash): dash in, then the strike lands mid-strip
@@ -493,6 +499,15 @@ function useFightFx() {
                         : LUNGE_MS
           : 500; // melee strike frames land ~500ms (dash + strip wind-up), not at lunge start
     const atk = play(attacker, move);
+    if (bossKind) {
+      // Boss counter: projectile/wave/horde travels boss -> player and
+      // physically lands on the defender at impactMs.
+      setTimeout(() => {
+        const id = ++idRef.current;
+        setSleighFlights((f) => [...f, { id, side: attacker, text: `boss:${bossKind}` }]);
+        setTimeout(() => setSleighFlights((f) => f.filter((x) => x.id !== id)), 1150);
+      }, 140);
+    }
     // Alan's Booger Attack: the monster runs on its own now (it is no
     // longer baked into Alan's strip). It spawns as the booger leaves his
     // hand (~0.7s, throw frame) and slaps at the impact moment.
@@ -531,9 +546,14 @@ function useFightFx() {
       defReaction = "haircut";
       await wait(60); // let the new stage reach Fighter before it picks the strip
     }
+    if (bossKind === "frog-spell") {
+      setFrogSide(defender);
+      setTimeout(() => setFrogSide(null), 2200);
+    }
     const def = play(defender, defReaction);
     if (shake && reaction === "hit") void stage.start({ x: [0, 4, -4, 4, -4, 0], transition: { duration: 0.2 } });
     await Promise.all([atk, def]);
+    if (bossKind) setBossAttackKind(null);
   };
 
   /** Anti-clipper defense (Dec 15 2026, Nurlan): defender answers
@@ -624,7 +644,7 @@ function useFightFx() {
     setShattering({ top: false, bottom: false });
   };
 
-  return { stage, states, onEnd, popups, bursts, slimes, scratches, fires, monsters, steakFlights, clipperFlights, sleighFlights, hairStages, frozenSides, shattering, breakIce, vsIntro, showVsIntro, ko, strike, dodge, knockOut, play, funnyBlock, clipperDeflect, resetRound };
+  return { stage, states, onEnd, popups, bursts, slimes, scratches, fires, monsters, steakFlights, clipperFlights, sleighFlights, bossAttackKind, frogSide, hairStages, frozenSides, shattering, breakIce, vsIntro, showVsIntro, ko, strike, dodge, knockOut, play, funnyBlock, clipperDeflect, resetRound };
 }
 type FightFx = ReturnType<typeof useFightFx>;
 
@@ -838,14 +858,18 @@ function StarBurst({ side }: { side: Side }) {
   );
 }
 
-/** Emoji boss fighter: driven by the same FighterState machine as sprite fighters. */
+/** Campaign boss fighter: cut-out cartoon sprite (variant 1 lineup)
+ * animated in code — idle bounce/breathing per boss, lunge attacks,
+ * hit flash/shake, KO fall, victory bounce. */
 function BossFighter({
-  emoji,
+  boss,
   state,
+  attackKind,
   onAnimationEnd,
 }: {
-  emoji: string;
+  boss: BossDef;
   state: FighterState;
+  attackKind: BossAttackKind | null;
   onAnimationEnd?: (s: FighterState) => void;
 }) {
   const controls = useAnimationControls();
@@ -853,38 +877,53 @@ function BossFighter({
     let alive = true;
     (async () => {
       controls.stop();
-      if (state === "idle") {
-        // Endless bob; never completes — the next state change restarts this effect.
-        void controls.start({ y: [0, -12, 0], transition: { repeat: Infinity, duration: 1.8, ease: "easeInOut" } });
+      if (state === "idle" || state === "intro") {
+        const idle =
+          boss.id === "slime"
+            ? { y: [0, -16, 0], scaleY: [1, 0.88, 1.06, 1], scaleX: [1, 1.08, 0.96, 1] }
+            : boss.id === "witch"
+              ? { y: [0, -14, 0], rotate: [0, -2, 2, 0] }
+              : boss.id === "zombie"
+                ? { rotate: [0, -3, 3, 0], y: [0, -4, 0] }
+                : boss.id === "dragon"
+                  ? { scale: [1, 1.035, 1], y: [0, -6, 0] }
+                  : { y: [0, -5, 0], scale: [1, 1.015, 1] };
+        void controls.start({ ...idle, transition: { repeat: Infinity, duration: boss.id === "slime" ? 1.1 : 2, ease: "easeInOut" } });
         return;
       }
       if (state === "ko") {
-        await controls.start({ rotate: -90, y: 60, opacity: 0.5, transition: { duration: 0.5, ease: "easeIn" } });
+        await controls.start({ rotate: -82, y: 46, x: 30, opacity: 0.45, filter: "grayscale(0.7) brightness(0.8)", transition: { duration: 0.65, ease: "easeIn" } });
+      } else if (state === "victory") {
+        await controls.start({ y: [0, -34, 0, -34, 0], rotate: [0, -4, 4, 0], transition: { duration: 1.1 } });
       } else if (state === "hit") {
-        await controls.start({ x: [0, -22, 16, -10, 0], transition: { duration: 0.35 } });
+        await controls.start({ x: [0, 24, -14, 10, 0], filter: ["brightness(1)", "brightness(2.2) saturate(0.4)", "brightness(1)"], transition: { duration: 0.4 } });
       } else if (state === "block") {
-        await controls.start({ scale: [1, 0.8, 1], transition: { duration: 0.5 } });
+        await controls.start({ scale: [1, 0.86, 1], x: [0, 12, 0], transition: { duration: 0.5 } });
       } else if (state === "extinguisher" || state === "steak") {
-        // Funny super block (Dec 15 2026): the boss has no character
-        // strip, so the real cartoon extinguisher/steak strip plays
-        // in its place — otherwise the gag was invisible in single
-        // player (emoji just lunged).
         await wait(1000);
       } else {
-        // jab | kick | booger — lunge toward the player (left)
-        const lunge = { x: -40, y: 0 };
-        await controls.start({ ...lunge, transition: { duration: 0.12, ease: "easeIn" } });
-        await controls.start({ x: 0, y: 0, transition: { duration: 0.2, ease: "easeOut" } });
+        // Boss counter attack: lunges physically reach the player,
+        // projectile bosses recoil while the shot travels.
+        const k = attackKind ?? "";
+        if (["mega-bounce", "broom-dive"].includes(k)) {
+          await controls.start({ x: [-30, -150], y: [0, -90, 10], rotate: [0, -8, 0], transition: { duration: 0.42, ease: "easeIn" } });
+          await controls.start({ x: 0, y: 0, transition: { duration: 0.45, ease: "easeOut" } });
+        } else if (["blob-slap", "zombie-grab", "zombie-scratch", "rock-punch", "claw-swipe", "tail-swipe"].includes(k)) {
+          await controls.start({ x: -165, rotate: -6, transition: { duration: 0.34, ease: "easeIn" } });
+          await controls.start({ x: 0, rotate: 0, transition: { duration: 0.4, ease: "easeOut" } });
+        } else if (k === "ground-slam" || k === "earthquake") {
+          await controls.start({ y: [0, -46, 8], scaleY: [1, 1.05, 0.9, 1], transition: { duration: 0.5 } });
+        } else if (k === "inferno-breath" || k === "slime-tsunami" || k === "zombie-horde" || k === "frog-spell") {
+          await controls.start({ scale: [1, 1.12, 1.05, 1], x: [0, 14, -8, 0], rotate: [0, 3, -3, 0], transition: { duration: 0.85 } });
+        } else {
+          await controls.start({ x: [0, 18, -26, 0], rotate: [0, 4, -4, 0], transition: { duration: 0.6 } });
+        }
       }
       if (alive) onAnimationEnd?.(state);
     })();
-    return () => {
-      alive = false;
-    };
-    // onAnimationEnd intentionally omitted: it is stable enough (uses refs) and
-    // including it would restart animations on every parent render.
+    return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state, controls, emoji]);
+  }, [state, controls, boss.id, attackKind]);
   const funnyStrip =
     state === "extinguisher" ? CHARACTERS.rex.extinguisher : state === "steak" ? CHARACTERS.kai.steak : null;
   if (funnyStrip) {
@@ -898,22 +937,114 @@ function BossFighter({
   }
   return (
     <div className="flex h-full w-full items-end justify-center">
-      <motion.div animate={controls} className="text-8xl leading-none" style={{ originY: 1 }}>
-        {emoji}
-      </motion.div>
+      <motion.img
+        src={boss.sprite}
+        alt={boss.name}
+        animate={controls}
+        className="max-w-none object-contain drop-shadow-[0_10px_10px_rgba(0,0,0,0.35)]"
+        style={{ height: `${boss.scale}%`, originY: 1 }}
+        draggable={false}
+      />
     </div>
   );
 }
 
-function FighterSlot({ fx, side, color, bossEmoji, character }: { fx: FightFx; side: Side; color: string; bossEmoji?: string; character?: CharacterId }) {
+/** Boss projectile / wave / horde travelling boss -> player. Cartoon
+ * SVG shapes + cut sprites, lands on the defender. */
+function BossFlight({ kind }: { kind: BossAttackKind }) {
+  const travel = {
+    initial: { x: 0, y: 0, opacity: 0 },
+    animate: { x: -215, y: [0, -34, 6], opacity: [0, 1, 1, 0] },
+    transition: { duration: 0.72, times: [0, 0.2, 0.85, 1], ease: "easeIn" as const },
+  };
+  const base = "pointer-events-none absolute z-20";
+  if (kind === "slime-splash" || kind === "slime-tsunami") {
+    const big = kind === "slime-tsunami";
+    return (
+      <>
+        <motion.img src="/sprites/boss-slime.png" alt="" className={`${base} bottom-[26%] ${big ? "w-44" : "w-20"}`} style={{ left: big ? "52%" : "66%" }} {...travel} />
+        {big && [0, 1, 2].map((i) => (
+          <motion.img key={i} src="/sprites/boss-slime.png" alt="" className={`${base} bottom-[12%] w-16`} style={{ left: `${58 + i * 9}%` }}
+            initial={{ x: 0, opacity: 0 }} animate={{ x: -230 - i * 18, y: [0, -26, 0], opacity: [0, 1, 1, 0] }}
+            transition={{ duration: 0.85, delay: i * 0.09, ease: "easeIn" }} />
+        ))}
+        {!big && [0, 1, 2].map((i) => (
+          <motion.img key={i} src="/sprites/boss-slime.png" alt="" className={`${base} bottom-[30%] w-9`} style={{ left: "20%" }}
+            initial={{ x: 0, y: 0, opacity: 0, scale: 0.4 }}
+            animate={{ x: (i - 1) * 52, y: [0, -44, 26], opacity: [0, 1, 1, 0], scale: 1 }}
+            transition={{ duration: 0.55, delay: 0.62, ease: "easeOut" }} />
+        ))}
+      </>
+    );
+  }
+  if (kind === "zombie-horde") {
+    return <>{[0, 1, 2].map((i) => (
+      <motion.img key={i} src="/sprites/boss-zombie.png" alt="" className={`${base} bottom-[6%] w-16`} style={{ left: `${62 + i * 10}%` }}
+        initial={{ x: 0, opacity: 0 }} animate={{ x: -235 - i * 14, y: [0, -12, 0, -12, 0], opacity: [0, 1, 1, 1, 0] }}
+        transition={{ duration: 0.9, delay: i * 0.1, ease: "easeIn" }} />
+    ))}</>;
+  }
+  if (kind === "inferno-breath") {
+    return (
+      <motion.svg viewBox="0 0 220 110" className={`${base} bottom-[30%] w-56`} style={{ left: "34%" }}
+        initial={{ scaleX: 0.1, opacity: 0 }} animate={{ scaleX: [0.1, 1, 1.05], opacity: [0, 1, 1, 0] }}
+        transition={{ duration: 0.85, times: [0, 0.35, 0.8, 1] }}>
+        <defs><linearGradient id="inferno" x1="1" x2="0"><stop offset="0%" stopColor="#fde68a" /><stop offset="45%" stopColor="#f97316" /><stop offset="100%" stopColor="#dc2626" /></linearGradient></defs>
+        <path d="M220 55 L40 8 Q8 30 22 55 Q8 80 40 102 Z" fill="url(#inferno)" opacity="0.95" />
+        <path d="M220 55 L90 30 Q70 55 90 80 Z" fill="#fef3c7" opacity="0.9" />
+      </motion.svg>
+    );
+  }
+  if (kind === "earthquake" || kind === "ground-slam") {
+    return (
+      <div className={`${base} bottom-[2%] left-[6%] flex items-end`}>
+        {[34, 62, 88, 62, 34].map((h, i) => (
+          <motion.svg key={i} width={30} height={h} viewBox="0 0 30 90" preserveAspectRatio="none" style={{ marginLeft: i ? -7 : 0 }}
+            initial={{ y: h }} animate={{ y: [h, 0, 0, h] }} transition={{ duration: 0.9, delay: 0.35 + i * 0.06, times: [0, 0.25, 0.75, 1] }}>
+            <path d="M15 0 L28 90 L2 90 Z" fill={i % 2 ? "#38bdf8" : "#7dd3fc"} stroke="#0369a1" strokeWidth="2" />
+          </motion.svg>
+        ))}
+      </div>
+    );
+  }
+  const shapes: Partial<Record<BossAttackKind, React.ReactNode>> = {
+    "brain-bonk": (<svg viewBox="0 0 80 64" className="w-16"><path d="M40 6 a18 14 0 1 1 18 14 a16 13 0 1 1 -6 24 a15 12 0 1 1 -24 0 a16 13 0 1 1 -6 -24 A18 14 0 1 1 40 6Z" fill="#f9a8d4" stroke="#be185d" strokeWidth="3" /><path d="M40 8 V52 M22 22 q8 6 0 12 M58 22 q-8 6 0 12" stroke="#be185d" strokeWidth="3" fill="none" /></svg>),
+    "rock-throw": (<svg viewBox="0 0 80 80" className="w-16"><circle cx="40" cy="40" r="34" fill="#94a3b8" stroke="#475569" strokeWidth="4" /><path d="M18 34 l16 8 -8 14 M52 16 l-6 18 16 8" stroke="#475569" strokeWidth="3" fill="none" /><circle cx="30" cy="28" r="7" fill="#cbd5e1" /></svg>),
+    "potion-throw": (<svg viewBox="0 0 60 80" className="w-12"><rect x="24" y="4" width="12" height="14" rx="3" fill="#b45309" /><path d="M24 18 h12 l4 14 a22 22 0 1 1 -20 0Z" fill="#a855f7" stroke="#6b21a8" strokeWidth="3" /><circle cx="24" cy="52" r="5" fill="#e9d5ff" /><circle cx="38" cy="62" r="4" fill="#e9d5ff" /></svg>),
+    "magic-zap": (<svg viewBox="0 0 90 60" className="w-20"><path d="M86 30 L30 30" stroke="#c084fc" strokeWidth="7" strokeLinecap="round" /><path d="M30 6 l6 16 16 2 -13 10 4 16 -13 -9 -13 9 4 -16 -13 -10 16 -2Z" fill="#facc15" stroke="#a16207" strokeWidth="2" /></svg>),
+    "frog-spell": (<svg viewBox="0 0 90 60" className="w-20"><path d="M86 30 L34 30" stroke="#4ade80" strokeWidth="7" strokeLinecap="round" /><circle cx="24" cy="30" r="17" fill="#22c55e" stroke="#166534" strokeWidth="3" /><circle cx="17" cy="18" r="6" fill="#bbf7d0" stroke="#166534" strokeWidth="2" /><circle cx="31" cy="18" r="6" fill="#bbf7d0" stroke="#166534" strokeWidth="2" /></svg>),
+    "wing-gust": (<svg viewBox="0 0 110 70" className="w-24"><path d="M105 18 Q55 2 18 20 M105 38 Q50 24 10 42 M105 56 Q60 46 26 60" stroke="#e0f2fe" strokeWidth="8" fill="none" strokeLinecap="round" /></svg>),
+  };
+  const shape = shapes[kind];
+  if (!shape) return null;
+  return <motion.div className={`${base} bottom-[38%]`} style={{ left: "64%" }} {...travel}>{shape}</motion.div>;
+}
+
+/** Frog Spell: player briefly turned into a frog. */
+function FrogOverlay() {
+  return (
+    <motion.svg viewBox="0 0 120 100" className="pointer-events-none absolute bottom-[4%] left-1/2 z-20 w-32 -translate-x-1/2"
+      initial={{ scale: 0.3, opacity: 0 }} animate={{ scale: [0.3, 1.15, 1], opacity: 1, y: [0, -16, 0] }} transition={{ duration: 0.5 }}>
+      <ellipse cx="60" cy="66" rx="46" ry="30" fill="#22c55e" stroke="#166534" strokeWidth="4" />
+      <ellipse cx="60" cy="76" rx="26" ry="17" fill="#bbf7d0" />
+      <circle cx="36" cy="34" r="15" fill="#22c55e" stroke="#166534" strokeWidth="4" />
+      <circle cx="84" cy="34" r="15" fill="#22c55e" stroke="#166534" strokeWidth="4" />
+      <circle cx="36" cy="34" r="7" fill="white" /><circle cx="84" cy="34" r="7" fill="white" />
+      <circle cx="36" cy="36" r="3.5" fill="#14532d" /><circle cx="84" cy="36" r="3.5" fill="#14532d" />
+      <path d="M42 66 Q60 78 78 66" stroke="#166534" strokeWidth="4" fill="none" strokeLinecap="round" />
+    </motion.svg>
+  );
+}
+
+function FighterSlot({ fx, side, color, boss, character }: { fx: FightFx; side: Side; color: string; boss?: BossDef; character?: CharacterId }) {
   // Left fighter (bottom) faces right; right fighter (top) is mirrored to face left.
   const flipped = side === "top";
   const fighter = character ?? (flipped ? "bayan" : "alan");
   return (
     <div className="relative flex h-full w-[32%] items-end justify-center">
       <div className="h-[85%] w-full" style={fx.frozenSides[side] ? { filter: "saturate(0.55) hue-rotate(18deg) brightness(1.12)" } : undefined}>
-        {bossEmoji && flipped ? (
-          <BossFighter emoji={bossEmoji} state={fx.states[side]} onAnimationEnd={(s) => fx.onEnd(side, s)} />
+        {boss && flipped ? (
+          <BossFighter boss={boss} state={fx.states[side]} attackKind={fx.bossAttackKind} onAnimationEnd={(s) => fx.onEnd(side, s)} />
         ) : (
           <Fighter state={fx.states[side]} facing={flipped ? "left" : "right"} character={fighter} color={color} hairStage={fx.hairStages[side]} onAnimationEnd={(s) => fx.onEnd(side, s)} />
         )}
@@ -943,6 +1074,7 @@ function FighterSlot({ fx, side, color, bossEmoji, character }: { fx: FightFx; s
           <ScratchMarks key={b.id} side={side} />
         ))}
       {fx.frozenSides[side] && <IceCrystal shattering={fx.shattering[side]} />}
+      {fx.frogSide === side && <FrogOverlay />}
       <AnimatePresence>
         {fx.popups
           .filter((p) => p.side === side)
@@ -1093,7 +1225,7 @@ function Arena({
   leftColor,
   rightColor,
   banner,
-  bossEmoji,
+  boss,
   characters,
   arena = "dojo",
 }: {
@@ -1101,7 +1233,7 @@ function Arena({
   leftColor: string;
   rightColor: string;
   banner?: React.ReactNode;
-  bossEmoji?: string;
+  boss?: BossDef;
   arena?: ArenaId;
   /** Two-player picks; when omitted the classic Alan (bottom) vs Bayan (top). */
   characters?: { bottom?: CharacterId; top?: CharacterId };
@@ -1114,7 +1246,7 @@ function Arena({
       </div>
       {banner && <div className="absolute inset-x-0 top-2 z-10 flex justify-center">{banner}</div>}
       <FighterSlot fx={fx} side="bottom" color={leftColor} character={characters?.bottom} />
-      <FighterSlot fx={fx} side="top" color={rightColor} bossEmoji={bossEmoji} character={characters?.top} />
+      <FighterSlot fx={fx} side="top" color={rightColor} boss={boss} character={characters?.top} />
       {fx.monsters.map((m) => (
         <MonsterRunner key={m.id} from={m.side} />
       ))}
@@ -1125,7 +1257,7 @@ function Arena({
         <ClipperFlight key={m.id} from={m.side} />
       ))}
       {fx.sleighFlights.map((m) =>
-        m.text === "drone" ? <DroneFlight key={m.id} from={m.side} /> : m.text === "scratch" ? <CatFlight key={m.id} from={m.side} /> : <SleighFlight key={m.id} from={m.side} />,
+        m.text.startsWith("boss:") ? <BossFlight key={m.id} kind={m.text.slice(5) as BossAttackKind} /> : m.text === "drone" ? <DroneFlight key={m.id} from={m.side} /> : m.text === "scratch" ? <CatFlight key={m.id} from={m.side} /> : <SleighFlight key={m.id} from={m.side} />,
       )}
       <AnimatePresence>
         {fx.vsIntro && (
@@ -1689,10 +1821,10 @@ function BattleScreen({
       if (!alive) return;
       fx.showVsIntro();
       void fx.play("bottom", "intro");
-      setBanner(boss ? "FIGHT!" : "ROUND 1");
-      await wait(1100);
+      setBanner(boss ? boss.intro : "ROUND 1");
+      await wait(1400);
       if (!alive) return;
-      if (!boss) {
+      {
         setBanner("FIGHT!");
         await wait(650);
         if (!alive) return;
@@ -1764,6 +1896,7 @@ function BattleScreen({
     if (won) sfx.victory();
     else sfx.defeat();
     if (won) void fx.play("bottom", "victory");
+    else if (boss) void fx.play("top", "victory");
     await wait(1300);
     if (!mounted.current) return;
     if (won) onVictory();
@@ -1923,7 +2056,13 @@ function BattleScreen({
       setCombo(0);
       lastPunchRef.current = { punch: null, count: 0 };
       const npcSuper = meterFull(npcMeter);
-      const counter = npcSuper ? 40 : r.counter > 0 ? r.counter : 5;
+      const counter = npcSuper ? 55 : r.counter > 0 ? r.counter : 5;
+      const bossAttack = boss ? pickBossAttack(boss, npcSuper ? "super" : round.punch) : null;
+      if (bossAttack?.tier === "super") {
+        setBanner(`SUPER! ${bossAttack.name}!`);
+        await wait(900);
+        setBanner(null);
+      }
       if (npcSuper) setNpcMeter(0);
       sfx.whoosh();
       await wait(120);
@@ -1932,9 +2071,9 @@ function BattleScreen({
       me -= counter;
       setPlayerHealth(me);
       setMeter((m) => clampMeter(m + meterGainTaking(counter)));
-      r.label = npcSuper ? `👹 BOSS SUPER! -${counter}` : timedOut && r.counter === 0 ? `⏰ Too slow! Boss hits you -${counter}` : r.label;
+      r.label = bossAttack ? `${bossAttack.tier === "super" ? "SUPER! " : ""}${boss!.name}: ${bossAttack.name}! -${counter}` : npcSuper ? `👹 BOSS SUPER! -${counter}` : timedOut && r.counter === 0 ? `⏰ Too slow! Boss hits you -${counter}` : r.label;
       if (character === "alan" && !boss && round.punch === "heavy" && !timedOut) await fx.clipperDeflect("bottom");
-      else await fx.strike("top", `-${counter}`, true, round.punch === "heavy" || npcSuper ? "booger" : "kick");
+      else await fx.strike("top", `-${counter}`, true, round.punch === "heavy" || npcSuper ? "booger" : "kick", "hit", bossAttack ? bossAttack.kind : "none");
     } else {
       // Blocked light: chip damage (SF) — light is safe, not free.
       setCombo(0);
@@ -1976,7 +2115,7 @@ function BattleScreen({
           </div>
         )}
       </div>
-      <HealthBar value={npcHealth} max={maxNpc} color="var(--dojo-danger)" label={boss ? `${boss.emoji} ${boss.name}` : "👹 Boss"} rage={isRage(npcHealth, maxNpc)} />
+      <HealthBar value={npcHealth} max={maxNpc} color="var(--dojo-danger)" label={boss ? boss.name : "👹 Boss"} rage={isRage(npcHealth, maxNpc)} />
       {(
         <div className="flex items-center gap-2 text-xs font-bold text-foreground/60">
           <span>BOSS SUPER</span>
@@ -1986,7 +2125,7 @@ function BattleScreen({
         </div>
       )}
 
-      <Arena fx={fx} arena={arena} leftColor="var(--dojo-primary)" rightColor="var(--dojo-danger)" bossEmoji={boss?.emoji} characters={{ bottom: character }} />
+      <Arena fx={fx} arena={arena} leftColor="var(--dojo-primary)" rightColor="var(--dojo-danger)" boss={boss} characters={{ bottom: character }} />
 
       <div className="flex flex-1 flex-col items-center justify-end gap-2">
         <SuperMeter meter={meter} streak={streak} combo={combo} />
@@ -2060,7 +2199,11 @@ function CampaignScreen({ onBack, onSelect }: { onBack: () => void; onSelect: (i
                 locked ? "bg-white/50 opacity-50" : "card-pop active:translate-y-1"
               }`}
             >
-              <span className="text-5xl">{locked ? "🔒" : b.emoji}</span>
+              <span className="relative flex h-20 w-20 shrink-0 items-end justify-center">
+                <img src={b.sprite} alt={locked ? "Locked boss" : b.name} draggable={false}
+                  className={`max-h-20 object-contain ${locked ? "opacity-45 brightness-0" : "drop-shadow-[0_4px_4px_rgba(0,0,0,0.3)]"}`} />
+                {locked && <span className="absolute inset-0 flex items-center justify-center text-2xl">🔒</span>}
+              </span>
               <span>
                 <span className="font-display block text-xl text-foreground">
                   {i + 1}. {b.name} {done ? "✅" : ""}

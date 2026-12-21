@@ -11,10 +11,26 @@ import type { Question, Operator } from "./MathFightingDojo";
 
 export type BossId = "slime" | "zombie" | "golem" | "witch" | "dragon";
 
+export type BossAttackKind =
+  | "blob-slap" | "slime-splash" | "mega-bounce" | "slime-tsunami"
+  | "zombie-scratch" | "zombie-grab" | "brain-bonk" | "zombie-horde"
+  | "rock-punch" | "rock-throw" | "ground-slam" | "earthquake"
+  | "magic-zap" | "potion-throw" | "broom-dive" | "frog-spell"
+  | "claw-swipe" | "wing-gust" | "tail-swipe" | "inferno-breath";
+
+export type BossTier = "light" | "medium" | "heavy" | "super";
+export interface BossAttack { name: string; kind: BossAttackKind; tier: BossTier }
+
 export interface BossDef {
   id: BossId;
   name: string;
   emoji: string;
+  /** Cut-out cartoon sprite (variant 1 lineup, Dec 21 2026), facing left. */
+  sprite: string;
+  /** Arena height % of the fighter slot — dragon biggest, slime smallest. */
+  scale: number;
+  intro: string;
+  attacks: BossAttack[];
   tagline: string;
   /** Boss HP. Player fights with the standard 500 HP. */
   hp: number;
@@ -200,12 +216,19 @@ function genDragon(): Question {
 // ---------- boss roster ----------
 
 export const BOSSES: BossDef[] = [
-  { id: "slime", name: "Slime", emoji: "🟢", tagline: "Quick math to 20", hp: 300, timerSec: null, gen: genSlime },
-  { id: "zombie", name: "Zombie", emoji: "🧟", tagline: "Counting to 100", hp: 450, timerSec: null, gen: genZombie },
-  { id: "golem", name: "Golem", emoji: "🗿", tagline: "Place value: tens and hundreds", hp: 600, timerSec: 20, gen: genGolem },
-  { id: "witch", name: "Witch", emoji: "🧙", tagline: "1–2 step word problems", hp: 750, timerSec: 30, gen: genWitch },
-  { id: "dragon", name: "Dragon", emoji: "🐉", tagline: "Final: everything + time & money", hp: 800, timerSec: 20, gen: genDragon },
+  { id: "slime", name: "Slime King", emoji: "🟢", sprite: "/sprites/boss-slime.png", scale: 68, intro: "The Slime King bounces in!", attacks: [{ name: "Blob Slap", kind: "blob-slap", tier: "light" }, { name: "Slime Splash", kind: "slime-splash", tier: "medium" }, { name: "Mega Bounce", kind: "mega-bounce", tier: "heavy" }, { name: "Slime Tsunami", kind: "slime-tsunami", tier: "super" }], tagline: "Quick math to 20", hp: 300, timerSec: null, gen: genSlime },
+  { id: "zombie", name: "Zombie", emoji: "🧟", sprite: "/sprites/boss-zombie.png", scale: 88, intro: "The Zombie wants your brain… for math!", attacks: [{ name: "Scratch", kind: "zombie-scratch", tier: "light" }, { name: "Zombie Grab", kind: "zombie-grab", tier: "medium" }, { name: "Brain Bonk", kind: "brain-bonk", tier: "heavy" }, { name: "Zombie Horde", kind: "zombie-horde", tier: "super" }], tagline: "Counting to 100", hp: 450, timerSec: null, gen: genZombie },
+  { id: "golem", name: "Stone Golem", emoji: "🗿", sprite: "/sprites/boss-golem.png", scale: 98, intro: "The Stone Golem rumbles awake!", attacks: [{ name: "Rock Punch", kind: "rock-punch", tier: "light" }, { name: "Rock Throw", kind: "rock-throw", tier: "medium" }, { name: "Ground Slam", kind: "ground-slam", tier: "heavy" }, { name: "Earthquake", kind: "earthquake", tier: "super" }], tagline: "Place value: tens and hundreds", hp: 600, timerSec: 20, gen: genGolem },
+  { id: "witch", name: "Witch", emoji: "🧙", sprite: "/sprites/boss-witch.png", scale: 96, intro: "The Witch cackles on her broom!", attacks: [{ name: "Magic Zap", kind: "magic-zap", tier: "light" }, { name: "Potion Throw", kind: "potion-throw", tier: "medium" }, { name: "Broom Dive", kind: "broom-dive", tier: "heavy" }, { name: "Frog Spell", kind: "frog-spell", tier: "super" }], tagline: "1–2 step word problems", hp: 750, timerSec: 30, gen: genWitch },
+  { id: "dragon", name: "Dragon", emoji: "🐉", sprite: "/sprites/boss-dragon.png", scale: 104, intro: "ROAR! The Dragon spreads its wings!", attacks: [{ name: "Claw Swipe", kind: "claw-swipe", tier: "light" }, { name: "Wing Gust", kind: "wing-gust", tier: "medium" }, { name: "Tail Swipe", kind: "tail-swipe", tier: "heavy" }, { name: "Inferno Breath", kind: "inferno-breath", tier: "super" }], tagline: "Final: everything + time & money", hp: 800, timerSec: 20, gen: genDragon },
 ];
+
+/** Boss move set mirrors the player's: counter tier follows the move
+ * the player chose and got wrong (light mistake = light counter);
+ * full boss meter unleashes the SUPER. */
+export function pickBossAttack(boss: BossDef, tier: BossTier): BossAttack {
+  return boss.attacks.find((a) => a.tier === tier) ?? boss.attacks[0];
+}
 
 export function getBoss(id: BossId): BossDef {
   return BOSSES.find((b) => b.id === id) ?? BOSSES[0];

@@ -15,7 +15,7 @@ import {
   levelDescription,
 } from "../MathFightingDojo";
 import { BELTS, getBelt, loadWins } from "../belts";
-import { BOSSES, getBoss, loadUnlocked } from "../campaign";
+import { BOSSES, getBoss, loadUnlocked, pickBossAttack } from "../campaign";
 import { CHARACTERS, MONSTER_BOOGER, type StripConfig } from "../spriteConfig";
 import { makeQuestion } from "../OnlineBattle";
 import { GENERATORS } from "../SchoolTest";
@@ -180,6 +180,15 @@ describe("belts", () => {
 // ---------- campaign bosses ----------
 
 describe("campaign", () => {
+  it("every boss has sprite art and light/medium/heavy/super attacks", () => {
+    for (const b of BOSSES) {
+      expect(b.sprite).toBe(`/sprites/boss-${b.id}.png`);
+      expect(b.attacks.map((a) => a.tier)).toEqual(["light", "medium", "heavy", "super"]);
+      expect(pickBossAttack(b, "super").tier).toBe("super");
+      expect(pickBossAttack(b, "heavy").name.length).toBeGreaterThan(3);
+    }
+    expect(BOSSES[4].scale).toBeGreaterThan(BOSSES[0].scale); // dragon biggest
+  });
   it("5 bosses with audit HP (Dragon 1000→800) and sane timers", () => {
     expect(BOSSES.map((b) => b.hp)).toEqual([300, 450, 600, 750, 800]);
     for (const b of BOSSES) {
