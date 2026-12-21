@@ -1653,6 +1653,9 @@ function BattleScreen({
     })();
     return () => {
       alive = false;
+      // StrictMode remount: allow the re-run effect to play the intro,
+      // otherwise the battle hangs in phase "intro" forever.
+      introPlayed.current = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -2153,6 +2156,9 @@ function TwoPlayerBattleScreen({
     })();
     return () => {
       alive = false;
+      // StrictMode remount: allow the re-run effect to play the intro,
+      // otherwise the battle hangs in phase "intro" forever.
+      introPlayed.current = false;
     };
     // fx.play only closes over refs + setState; the fx object itself is fresh each render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -2666,20 +2672,22 @@ export function MathFightingDojo() {
 
   useEffect(() => {
     setWins(loadWins());
-    const savedLevel = Number(window.localStorage.getItem("mfd-level"));
-    if (savedLevel >= 1) setCurrentLevelState(clampLevel(savedLevel));
-    const saved = window.localStorage.getItem("mfd-character");
-    if (saved && saved in CHARACTER_NAMES) setCharacter(saved as CharacterId);
-    const savedArena = window.localStorage.getItem("mfd-arena");
-    if (savedArena && ARENAS.some((a) => a.id === savedArena)) setArena(savedArena as ArenaId);
+    try {
+      const savedLevel = Number(window.localStorage.getItem("mfd-level"));
+      if (savedLevel >= 1) setCurrentLevelState(clampLevel(savedLevel));
+      const saved = window.localStorage.getItem("mfd-character");
+      if (saved && saved in CHARACTER_NAMES) setCharacter(saved as CharacterId);
+      const savedArena = window.localStorage.getItem("mfd-arena");
+      if (savedArena && ARENAS.some((a) => a.id === savedArena)) setArena(savedArena as ArenaId);
+    } catch { /* private mode / WebView storage throws */ }
   }, []);
   const pickArena = (a: ArenaId) => {
     setArena(a);
-    window.localStorage.setItem("mfd-arena", a);
+    try { window.localStorage.setItem("mfd-arena", a); } catch { /* private mode */ }
   };
   const pickCharacter = (c: CharacterId) => {
     setCharacter(c);
-    window.localStorage.setItem("mfd-character", c);
+    try { window.localStorage.setItem("mfd-character", c); } catch { /* private mode */ }
   };
 
   // Warm the sprite cache at app start (home screen): the strips otherwise

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { motion, useAnimationControls } from "framer-motion";
-import { CHARACTERS, type CharacterId, type StripConfig } from "./spriteConfig";
+import { CHARACTERS, MONSTER_BOOGER, type CharacterId, type StripConfig } from "./spriteConfig";
 
 /**
  * Fighter — animation state machine for one fighter.
@@ -60,6 +60,11 @@ export function preloadAllStrips() {
       });
     });
   });
+  // Flight overlays + Mateo's monster: not in CHARACTERS, preload too so
+  // first use does not pop in blank mid-flight.
+  [MONSTER_BOOGER.src, "/sprites/cat-sprite.png", "/sprites/clipper-sprite.png",
+   "/sprites/drone-sprite.png", "/sprites/sleigh-sprite.png", "/sprites/steak-sprite.png"]
+    .forEach((src) => { const img = new Image(); img.src = src; preloadedImages.push(img); });
 }
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));

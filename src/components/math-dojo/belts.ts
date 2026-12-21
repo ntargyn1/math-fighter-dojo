@@ -18,9 +18,11 @@ export function getBelt(wins: number) {
 
 export function loadWins(): number {
   if (typeof window === "undefined") return 0;
-  return Math.max(0, Number(window.localStorage.getItem(WINS_KEY) ?? 0) || 0);
+  try {
+    return Math.max(0, Number(window.localStorage.getItem(WINS_KEY) ?? 0) || 0);
+  } catch { return 0; /* private mode / WebView storage throws */ }
 }
 
 export function saveWins(n: number) {
-  window.localStorage.setItem(WINS_KEY, String(n));
+  try { window.localStorage.setItem(WINS_KEY, String(n)); } catch { /* private mode */ }
 }
