@@ -1402,10 +1402,9 @@ function ScreenFade({ children, id }: { children: React.ReactNode; id: string })
  * built at 320px vs 255px for the boys, so they looked giant next to
  * Alan on the home screen and in the picker (Dec 15 2026 video). */
 function HeroSprite({ character, mirrored }: { character: CharacterId; mirrored?: boolean }) {
-  const tall = character === "bayan" || character === "luca";
   return (
     <div className="flex h-full w-full items-end justify-center overflow-hidden">
-      <div style={tall ? { transform: "scale(0.8)", transformOrigin: "bottom center" } : undefined} className="h-full w-full">
+      <div className="h-full w-full">
         <IdleSprite character={character} mirrored={mirrored} />
       </div>
     </div>

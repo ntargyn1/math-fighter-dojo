@@ -374,11 +374,7 @@ export function Fighter({
     <div className="flex h-full w-full items-end justify-center">
       <motion.div
         animate={controls}
-        // Bayan/Luca strips are drawn 320px vs 255px for everyone
-        // else; render them at 0.8 width so arena heights match
-        // (Dec 20 2026, Nurlan: "вначале они большие, потом
-        // становятся одинаковы ростом" — home already normalized).
-        className={`relative max-w-none shrink-0 ${character === "bayan" || character === "luca" ? "w-[128%]" : "w-[160%]"}`}
+        className="relative w-[160%] max-w-none shrink-0"
         style={{ aspectRatio: `${strip.frameWidth} / ${strip.frameHeight}`, originY: 1, originX: 0.5, filter: FILTERS[flash] }}
         data-fighter-state={state}
       >
