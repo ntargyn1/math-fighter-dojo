@@ -77,6 +77,57 @@ export const isPerfect = (winnerHp: number, winnerMax: number) => winnerHp >= wi
 export const roundLabel = (round: number, winsA: number, winsB: number) =>
   winsA === 1 && winsB === 1 ? "FINAL ROUND" : `ROUND ${round}`;
 
+/** Single-battle difficulty (Dec 21 2026, Nurlan: "no difficulty
+ * choice in single player"). Fighter = Normal = the balance the game
+ * already shipped with, unchanged. Rookie is forgiving for Alan,
+ * Champion is a real challenge for Bayan. Campaign bosses keep their
+ * own defs and are NOT scaled by this. */
+export type DifficultyId = "rookie" | "fighter" | "champion";
+export interface Difficulty {
+  id: DifficultyId;
+  name: string;
+  sub: string;
+  emoji: string;
+  npcHp: number;
+  counterMultiplier: number;
+  timeoutCounter: number;
+  npcSuperDamage: number;
+  timerBonusSec: number;
+  levelOffset: number;
+  npcMeterMultiplier: number;
+  racketChance: number;
+  racketDamage: number;
+}
+export const DIFFICULTIES: Record<DifficultyId, Difficulty> = {
+  rookie: {
+    id: "rookie", name: "Rookie", sub: "Easy", emoji: "🌱",
+    npcHp: 300, counterMultiplier: 0.5, timeoutCounter: 0, npcSuperDamage: 40,
+    timerBonusSec: 5, levelOffset: -2, npcMeterMultiplier: 0.6,
+    racketChance: 0.1, racketDamage: 8,
+  },
+  fighter: {
+    id: "fighter", name: "Fighter", sub: "Normal", emoji: "🥊",
+    npcHp: ROUND_NPC_HP, counterMultiplier: 1, timeoutCounter: 5, npcSuperDamage: 55,
+    timerBonusSec: 0, levelOffset: 0, npcMeterMultiplier: 1,
+    racketChance: 0.25, racketDamage: 15,
+  },
+  champion: {
+    id: "champion", name: "Champion", sub: "Hard", emoji: "👑",
+    npcHp: 460, counterMultiplier: 1.5, timeoutCounter: 8, npcSuperDamage: 70,
+    timerBonusSec: -2, levelOffset: 2, npcMeterMultiplier: 1.4,
+    racketChance: 0.35, racketDamage: 22,
+  },
+};
+export const DEFAULT_DIFFICULTY: DifficultyId = "fighter";
+export const isDifficultyId = (v: unknown): v is DifficultyId =>
+  v === "rookie" || v === "fighter" || v === "champion";
+/** NPC counter damage under a difficulty (medium 10 / heavy 25 base). */
+export const scaledCounter = (base: number, d: Difficulty) =>
+  Math.round(base * d.counterMultiplier);
+/** NPC SUPER-meter gain under a difficulty. */
+export const scaledNpcMeterGain = (gain: number, d: Difficulty) =>
+  Math.round(gain * d.npcMeterMultiplier);
+
 /** MK-style win quotes, shown on the result screen. */
 export const WIN_QUOTES: Record<CharacterId, string> = {
   alan: "Shark bite beats homework every time!",

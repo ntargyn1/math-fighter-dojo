@@ -290,7 +290,7 @@ describe("audit regressions", () => {
 });
 
 // ---------- classic fighting mechanics (SF/MK/Tekken, Dec 21 2026) ----------
-import { ROUNDS_TO_WIN, ROUND_TIME_SEC, ROUND_PLAYER_HP, ROUND_NPC_HP, clampMeter, meterFull, meterGainDealing, meterGainTaking, CHIP_LIGHT, CHIP_SUPER_BLOCKED, comboMultiplier, repeatMultiplier, isRage, scaledDamage, timeOverWinner, isPerfect, roundLabel, WIN_QUOTES } from "../mechanics";
+import { ROUNDS_TO_WIN, ROUND_TIME_SEC, ROUND_PLAYER_HP, ROUND_NPC_HP, clampMeter, meterFull, meterGainDealing, meterGainTaking, CHIP_LIGHT, CHIP_SUPER_BLOCKED, comboMultiplier, repeatMultiplier, isRage, scaledDamage, timeOverWinner, isPerfect, roundLabel, WIN_QUOTES, DIFFICULTIES, DEFAULT_DIFFICULTY, isDifficultyId, scaledCounter, scaledNpcMeterGain } from "../mechanics";
 
 describe("fighting mechanics", () => {
   it("best of 3, 99s round timer, scaled round HP", () => {
@@ -356,5 +356,55 @@ describe("Yuki ice encasement (Dec 21 2026)", () => {
     expect(src).toContain("frozenRef.current[defender] = true");
     expect(src).toContain("await fx.breakIce(sideOf(defender))");
     expect(src).not.toContain("FreezeMark");
+  });
+});
+
+describe("single-battle difficulty (Dec 21 2026)", () => {
+  it("Fighter is Normal: shipped balance unchanged", () => {
+    const d = DIFFICULTIES.fighter;
+    expect(DEFAULT_DIFFICULTY).toBe("fighter");
+    expect(d.npcHp).toBe(ROUND_NPC_HP);
+    expect(scaledCounter(10, d)).toBe(10);
+    expect(scaledCounter(25, d)).toBe(25);
+    expect(d.timeoutCounter).toBe(5);
+    expect(d.npcSuperDamage).toBe(55);
+    expect(d.timerBonusSec).toBe(0);
+    expect(d.levelOffset).toBe(0);
+    expect(scaledNpcMeterGain(20, d)).toBe(20);
+    expect(d.racketChance).toBe(0.25);
+    expect(d.racketDamage).toBe(15);
+  });
+  it("Rookie forgiving, Champion harder on every axis", () => {
+    const r = DIFFICULTIES.rookie, c = DIFFICULTIES.champion;
+    expect(r.npcHp).toBeLessThan(DIFFICULTIES.fighter.npcHp);
+    expect(c.npcHp).toBeGreaterThan(DIFFICULTIES.fighter.npcHp);
+    expect(scaledCounter(25, r)).toBe(13);
+    expect(scaledCounter(25, c)).toBe(38);
+    expect(r.timeoutCounter).toBe(0);
+    expect(c.timeoutCounter).toBeGreaterThan(5);
+    expect(r.timerBonusSec).toBeGreaterThan(0);
+    expect(c.timerBonusSec).toBeLessThan(0);
+    expect(r.levelOffset).toBeLessThan(0);
+    expect(c.levelOffset).toBeGreaterThan(0);
+    expect(scaledNpcMeterGain(20, r)).toBeLessThan(20);
+    expect(scaledNpcMeterGain(20, c)).toBeGreaterThan(20);
+    expect(r.racketChance).toBeLessThan(0.25);
+    expect(c.racketChance).toBeGreaterThan(0.25);
+  });
+  it("persisted value validation", () => {
+    expect(isDifficultyId("rookie")).toBe(true);
+    expect(isDifficultyId("champion")).toBe(true);
+    expect(isDifficultyId("hard")).toBe(false);
+    expect(isDifficultyId(null)).toBe(false);
+  });
+  it("wired: home selector, localStorage, battle values", () => {
+    const src = readFileSync(join(__dirname, "../MathFightingDojo.tsx"), "utf8");
+    expect(src).toContain("mfd-difficulty");
+    expect(src).toContain("difficulty.npcHp");
+    expect(src).toContain("difficulty.racketChance");
+    expect(src).toContain("scaledCounter(r.counter, difficulty)");
+    expect(src).toContain("level + difficulty.levelOffset");
+    expect(src).toContain("difficulty.timerBonusSec");
+    expect(src).toContain("scaledNpcMeterGain");
   });
 });

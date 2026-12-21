@@ -8,7 +8,7 @@ import { Fighter, IdleSprite, SpriteStrip, DASH_MS, LUNGE_MS, preloadAllStrips, 
 import { CHARACTERS, MONSTER_BOOGER, type CharacterId } from "./spriteConfig";
 import { BOSSES, defeatBoss, loadUnlocked, pickBossAttack, type BossAttackKind, type BossDef } from "./campaign";
 import { ARENAS, ArenaBackground, ArenaThumb, arenaForBoss, arenaName, type ArenaId } from "./arenas";
-import { ROUNDS_TO_WIN, ROUND_TIME_SEC, ROUND_PLAYER_HP, ROUND_NPC_HP, ROUND_TP_HP, clampMeter, meterFull, meterGainDealing, meterGainTaking, METER_CORRECT_BONUS, METER_BLOCK_BONUS, CHIP_LIGHT, CHIP_SUPER_BLOCKED, isRage, scaledDamage, timeOverWinner, isPerfect, roundLabel, WIN_QUOTES } from "./mechanics";
+import { ROUNDS_TO_WIN, ROUND_TIME_SEC, ROUND_PLAYER_HP, ROUND_NPC_HP, ROUND_TP_HP, clampMeter, meterFull, meterGainDealing, meterGainTaking, METER_CORRECT_BONUS, METER_BLOCK_BONUS, CHIP_LIGHT, CHIP_SUPER_BLOCKED, isRage, scaledDamage, timeOverWinner, isPerfect, roundLabel, WIN_QUOTES, DIFFICULTIES, DEFAULT_DIFFICULTY, isDifficultyId, scaledCounter, scaledNpcMeterGain, type Difficulty, type DifficultyId } from "./mechanics";
 
 type Screen =
   | "home"
@@ -1570,9 +1570,9 @@ function useRound() {
   const startRef = useRef(Date.now());
   const timeoutRef = useRef<() => void>(() => {});
 
-  const begin = (p: PunchKind, level: number, custom?: { q: Question; timerSec: number | null }) => {
+  const begin = (p: PunchKind, level: number, custom?: { q: Question; timerSec: number | null }, timerBonusSec = 0) => {
     const q = custom?.q ?? generateQuestion(level + PUNCHES[p].levelShift);
-    const total = custom ? custom.timerSec : questionTime(q.level);
+    const total = custom ? custom.timerSec : Math.max(6, questionTime(q.level) + timerBonusSec);
     setPunch(p);
     setQuestion(q);
     setOptions(generateOptions(q.correctAnswer, q));
@@ -1650,6 +1650,8 @@ function HomeScreen({
   onCharacter,
   arena,
   onArena,
+  difficulty,
+  onDifficulty,
   onPlay,
   onTwoPlayer,
   onTrain,
@@ -1662,6 +1664,8 @@ function HomeScreen({
   onCharacter: (c: CharacterId) => void;
   arena: ArenaId;
   onArena: (a: ArenaId) => void;
+  difficulty: DifficultyId;
+  onDifficulty: (d: DifficultyId) => void;
   onPlay: () => void;
   onTwoPlayer: () => void;
   onTrain: () => void;
@@ -1736,6 +1740,26 @@ function HomeScreen({
         </div>
       </div>
 
+      <div className="card-pop w-full max-w-sm rounded-[2rem] p-3">
+        <div className="font-display text-center text-xl text-[var(--dojo-primary)]">Difficulty</div>
+        <div className="mt-2 grid grid-cols-3 gap-1.5">
+          {(Object.values(DIFFICULTIES)).map((d) => (
+            <button
+              key={d.id}
+              type="button"
+              onClick={() => onDifficulty(d.id)}
+              aria-pressed={difficulty === d.id}
+              className={`flex flex-col items-center rounded-2xl px-1 py-2 transition-transform active:scale-95 ${difficulty === d.id ? "bg-white" : "bg-white/40 opacity-75"}`}
+              style={difficulty === d.id ? { boxShadow: "0 0 0 4px var(--dojo-accent), 0 5px 0 rgba(0,0,0,0.25)" } : undefined}
+            >
+              <span className="text-2xl">{d.emoji}</span>
+              <span className="font-display text-base leading-tight">{d.name}</span>
+              <span className="text-[11px] font-bold text-foreground/60">{d.sub}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
       <div className="flex w-full max-w-sm flex-col gap-3 pb-2">
         <BigButton onClick={onPlay} variant="primary">
           ▶ Single Battle
@@ -1776,11 +1800,14 @@ function BattleScreen({
   onHome,
   boss,
   arena = "dojo",
+  difficulty = DIFFICULTIES[DEFAULT_DIFFICULTY],
 }: {
   level: number;
   wins: number;
   character?: CharacterId;
   arena?: ArenaId;
+  /** Single-battle difficulty; campaign bosses ignore it. */
+  difficulty?: Difficulty;
   onVictory: () => void;
   onDefeat: () => void;
   onHome: () => void;
@@ -1789,7 +1816,7 @@ function BattleScreen({
   boss?: BossDef;
 }) {
   const maxPlayer = boss ? START_PLAYER_HEALTH : ROUND_PLAYER_HP;
-  const maxNpc = boss?.hp ?? ROUND_NPC_HP;
+  const maxNpc = boss?.hp ?? difficulty.npcHp;
   const [playerHealth, setPlayerHealth] = useState(maxPlayer);
   const [npcHealth, setNpcHealth] = useState(maxNpc);
   const [streak, setStreak] = useState(0);
@@ -1942,7 +1969,7 @@ function BattleScreen({
       sfx.punch(true);
       npc -= ULTIMATE_DAMAGE;
       setNpcHealth(npc);
-      setNpcMeter((m) => clampMeter(m + meterGainTaking(ULTIMATE_DAMAGE)));
+      setNpcMeter((m) => clampMeter(m + (boss ? meterGainTaking(ULTIMATE_DAMAGE) : scaledNpcMeterGain(meterGainTaking(ULTIMATE_DAMAGE), difficulty))));
       await fx.strike("bottom", `-${ULTIMATE_DAMAGE}`, true, "super", "hit", effectFor(character));
       setFlash("⚡ ULTIMATE STRIKE! ⚡");
     } else if (block) {
@@ -1999,24 +2026,23 @@ function BattleScreen({
       await wait(1100);
       if (!mounted.current) return;
       setFlash(null);
-      const q = boss ? boss.gen() : generateQuestion(level);
-      setPendingSuper({ q, options: generateOptions(q.correctAnswer, q), left: SUPER_BLOCK_SECONDS });
+      const q = boss ? boss.gen() : generateQuestion(level + difficulty.levelOffset);
+      setPendingSuper({ q, options: generateOptions(q.correctAnswer, q), left: boss ? SUPER_BLOCK_SECONDS : Math.max(6, SUPER_BLOCK_SECONDS + difficulty.timerBonusSec) });
       return;
     }
     setStreak(r.newStreak);
     let npc = npcHealth;
     let me = playerHealth;
-    if (r.hit && !r.ultimate && round.punch === "heavy" && character === "alan" && !boss && Math.random() < 0.25) {
+    if (r.hit && !r.ultimate && round.punch === "heavy" && character === "alan" && !boss && Math.random() < difficulty.racketChance) {
       // Bayan NPC sometimes defends herself with the tennis racket.
-      // 25% (was 40%) and -15 (was -20): Alan's heavy must stay worth
-      // picking vs medium (balance audit Dec 21).
+      // Fighter: 25% and -15 (balance audit Dec 21); difficulty scales both.
       sfx.whoosh();
-      me -= 15;
+      me -= difficulty.racketDamage;
       setPlayerHealth(me);
       setCombo(0);
-      setMeter((m) => clampMeter(m + meterGainTaking(15)));
+      setMeter((m) => clampMeter(m + meterGainTaking(difficulty.racketDamage)));
       await fx.clipperDeflect("bottom");
-      setFlash("🎾 Bayan smashes the clipper back into Alan's face! -15");
+      setFlash(`🎾 Bayan smashes the clipper back into Alan's face! -${difficulty.racketDamage}`);
       await wait(650);
       if (!mounted.current) return;
       setFlash(null);
@@ -2042,7 +2068,7 @@ function BattleScreen({
       } else {
         setMeter((m) => clampMeter(m + meterGainDealing(damage, round.punch) + METER_CORRECT_BONUS));
       }
-      setNpcMeter((m) => clampMeter(m + meterGainTaking(damage)));
+      setNpcMeter((m) => clampMeter(m + (boss ? meterGainTaking(damage) : scaledNpcMeterGain(meterGainTaking(damage), difficulty))));
       playHitAnimation("npc");
       sfx.punch(r.ultimate || round.punch === "heavy");
       npc -= damage;
@@ -2056,7 +2082,7 @@ function BattleScreen({
       setCombo(0);
       lastPunchRef.current = { punch: null, count: 0 };
       const npcSuper = meterFull(npcMeter);
-      const counter = npcSuper ? 55 : r.counter > 0 ? r.counter : 5;
+      const counter = boss ? (npcSuper ? 55 : r.counter > 0 ? r.counter : 5) : npcSuper ? difficulty.npcSuperDamage : r.counter > 0 ? scaledCounter(r.counter, difficulty) : difficulty.timeoutCounter;
       const bossAttack = boss ? pickBossAttack(boss, npcSuper ? "super" : round.punch) : null;
       if (bossAttack?.tier === "super") {
         setBanner(`SUPER! ${bossAttack.name}!`);
@@ -2071,8 +2097,9 @@ function BattleScreen({
       me -= counter;
       setPlayerHealth(me);
       setMeter((m) => clampMeter(m + meterGainTaking(counter)));
-      r.label = bossAttack ? `${bossAttack.tier === "super" ? "SUPER! " : ""}${boss!.name}: ${bossAttack.name}! -${counter}` : npcSuper ? `👹 BOSS SUPER! -${counter}` : timedOut && r.counter === 0 ? `⏰ Too slow! Boss hits you -${counter}` : r.label;
-      if (character === "alan" && !boss && round.punch === "heavy" && !timedOut) await fx.clipperDeflect("bottom");
+      r.label = bossAttack ? `${bossAttack.tier === "super" ? "SUPER! " : ""}${boss!.name}: ${bossAttack.name}! -${counter}` : npcSuper ? `👹 BOSS SUPER! -${counter}` : timedOut && r.counter === 0 ? (counter > 0 ? `⏰ Too slow! Boss hits you -${counter}` : "⏰ Too slow! No hit this time.") : r.label.replace(/-\d+$/, `-${counter}`);
+      if (counter <= 0) await wait(300); // Rookie timeout: no hit, just the label
+      else if (character === "alan" && !boss && round.punch === "heavy" && !timedOut) await fx.clipperDeflect("bottom");
       else await fx.strike("top", `-${counter}`, true, round.punch === "heavy" || npcSuper ? "booger" : "kick", "hit", bossAttack ? bossAttack.kind : "none");
     } else {
       // Blocked light: chip damage (SF) — light is safe, not free.
@@ -2080,7 +2107,7 @@ function BattleScreen({
       lastPunchRef.current = { punch: null, count: 0 };
       npc -= CHIP_LIGHT;
       setNpcHealth(npc);
-      setNpcMeter((m) => clampMeter(m + METER_BLOCK_BONUS));
+      setNpcMeter((m) => clampMeter(m + (boss ? METER_BLOCK_BONUS : scaledNpcMeterGain(METER_BLOCK_BONUS, difficulty))));
       sfx.whoosh();
       r.label = `Blocked! Chip -${CHIP_LIGHT}`;
       await fx.strike("bottom", `Chip -${CHIP_LIGHT}`, false, "jab", "block");
@@ -2136,7 +2163,7 @@ function BattleScreen({
             question={pendingSuper.q}
             options={pendingSuper.options}
             timeRemaining={pendingSuper.left}
-            timerTotal={SUPER_BLOCK_SECONDS}
+            timerTotal={boss ? SUPER_BLOCK_SECONDS : Math.max(6, SUPER_BLOCK_SECONDS + difficulty.timerBonusSec)}
             timerColor="var(--dojo-danger)"
             onAnswer={(v) => void resolveSuper(v === pendingSuper.q.correctAnswer)}
             disabled={false}
@@ -2145,11 +2172,11 @@ function BattleScreen({
           />
         ) : round.phase === "choose" ? (
           <PunchPicker
-            title={boss ? `Choose your punch!` : `Round ${roundNum} — choose your punch! (Level ${level})`}
+            title={boss ? `Choose your punch!` : `Round ${roundNum} — choose your punch! (${difficulty.emoji} ${difficulty.name} • Level ${clampLevel(level + difficulty.levelOffset)})`}
             light={lightFor(character)}
             heavy={heavyFor(character)}
             medium={mediumFor(character)}
-            onPick={(p) => (boss ? round.begin(p, 0, { q: boss.gen(), timerSec: boss.timerSec }) : round.begin(p, level))}
+            onPick={(p) => (boss ? round.begin(p, 0, { q: boss.gen(), timerSec: boss.timerSec }) : round.begin(p, level + difficulty.levelOffset, undefined, difficulty.timerBonusSec))}
           />
         ) : (
           <QuestionCard
@@ -2866,6 +2893,7 @@ export function MathFightingDojo() {
   const [character, setCharacter] = useState<CharacterId>("alan");
   const [campaignBoss, setCampaignBoss] = useState(0);
   const [arena, setArena] = useState<ArenaId>("dojo");
+  const [difficulty, setDifficulty] = useState<DifficultyId>(DEFAULT_DIFFICULTY);
 
   useEffect(() => {
     setWins(loadWins());
@@ -2876,11 +2904,17 @@ export function MathFightingDojo() {
       if (saved && saved in CHARACTER_NAMES) setCharacter(saved as CharacterId);
       const savedArena = window.localStorage.getItem("mfd-arena");
       if (savedArena && ARENAS.some((a) => a.id === savedArena)) setArena(savedArena as ArenaId);
+      const savedDifficulty = window.localStorage.getItem("mfd-difficulty");
+      if (isDifficultyId(savedDifficulty)) setDifficulty(savedDifficulty);
     } catch { /* private mode / WebView storage throws */ }
   }, []);
   const pickArena = (a: ArenaId) => {
     setArena(a);
     try { window.localStorage.setItem("mfd-arena", a); } catch { /* private mode */ }
+  };
+  const pickDifficulty = (d: DifficultyId) => {
+    setDifficulty(d);
+    try { window.localStorage.setItem("mfd-difficulty", d); } catch { /* private mode */ }
   };
   const pickCharacter = (c: CharacterId) => {
     setCharacter(c);
@@ -2915,6 +2949,8 @@ export function MathFightingDojo() {
               onCharacter={pickCharacter}
               arena={arena}
               onArena={pickArena}
+              difficulty={difficulty}
+              onDifficulty={pickDifficulty}
               onPlay={startBattle}
               onTwoPlayer={startTwoPlayer}
               onTrain={() => setScreen("training")}
@@ -2929,6 +2965,7 @@ export function MathFightingDojo() {
               wins={wins}
               character={character}
               arena={arena}
+              difficulty={DIFFICULTIES[difficulty]}
               onVictory={() => {
                 const w = wins + 1;
                 setWins(w);
