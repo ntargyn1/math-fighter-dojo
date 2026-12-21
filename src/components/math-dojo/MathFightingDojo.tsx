@@ -349,6 +349,11 @@ function useFightFx() {
   // defender's hairstyle advances one stage per clipper hit and stays
   // for the rest of the battle; a new battle mounts a fresh hook.
   const [hairStages, setHairStages] = useState<Record<Side, number>>({ top: 0, bottom: 0 });
+  // Yuki Ice Kiss (Dec 21 2026, Nurlan): defender literally frozen in
+  // a crystal until their own attack turn begins, then it shatters.
+  const [frozenSides, setFrozenSides] = useState<Record<Side, boolean>>({ top: false, bottom: false });
+  const [shattering, setShattering] = useState<Record<Side, boolean>>({ top: false, bottom: false });
+  const frozenRef = useRef<Record<Side, boolean>>({ top: false, bottom: false });
   // Big red VS intro at fight start: zooms in, then disappears.
   const [vsIntro, setVsIntro] = useState(false);
   const [ko, setKo] = useState<Side | null>(null);
@@ -514,7 +519,7 @@ function useFightFx() {
       if (effect === "slime") addSlime(defender);
       else if (effect === "scratch") addScratch(defender);
       else if (effect === "spikes") addFire(defender, "spikes");
-      else if (effect === "freeze") addFire(defender, "freeze");
+      else if (effect === "freeze") { frozenRef.current[defender] = true; setFrozenSides((f) => ({ ...f, [defender]: true })); }
       else if (effect === "fire" || effect === "tail" || effect === "zap" || effect === "sleigh" || effect === "drone") addFire(defender, effect === "tail" || effect === "sleigh" || effect === "drone" ? "💥" : effect === "zap" ? "⚡" : "🔥");
     }
     // Barber Clipper hit: advance the defender's hairstyle one stage
@@ -596,6 +601,17 @@ function useFightFx() {
     await wait(700);
   };
 
+  /** Defender's attack turn begins: cracks spread, shards fly, the
+   * frozen fighter breaks out before choosing their attack. */
+  const breakIce = async (side: Side) => {
+    if (!frozenRef.current[side]) return;
+    setShattering((f) => ({ ...f, [side]: true }));
+    await wait(700);
+    frozenRef.current[side] = false;
+    setFrozenSides((f) => ({ ...f, [side]: false }));
+    setShattering((f) => ({ ...f, [side]: false }));
+  };
+
   /** Between rounds (best-of-3): clear KO/poses back to idle. Hair
    * stages persist for the whole match, like SF meter. */
   const resetRound = () => {
@@ -603,9 +619,12 @@ function useFightFx() {
     cur.current = { top: "idle", bottom: "idle" };
     ends.current = { top: null, bottom: null };
     setStates({ top: "idle", bottom: "idle" });
+    frozenRef.current = { top: false, bottom: false };
+    setFrozenSides({ top: false, bottom: false });
+    setShattering({ top: false, bottom: false });
   };
 
-  return { stage, states, onEnd, popups, bursts, slimes, scratches, fires, monsters, steakFlights, clipperFlights, sleighFlights, hairStages, vsIntro, showVsIntro, ko, strike, dodge, knockOut, play, funnyBlock, clipperDeflect, resetRound };
+  return { stage, states, onEnd, popups, bursts, slimes, scratches, fires, monsters, steakFlights, clipperFlights, sleighFlights, hairStages, frozenSides, shattering, breakIce, vsIntro, showVsIntro, ko, strike, dodge, knockOut, play, funnyBlock, clipperDeflect, resetRound };
 }
 type FightFx = ReturnType<typeof useFightFx>;
 
@@ -892,7 +911,7 @@ function FighterSlot({ fx, side, color, bossEmoji, character }: { fx: FightFx; s
   const fighter = character ?? (flipped ? "bayan" : "alan");
   return (
     <div className="relative flex h-full w-[32%] items-end justify-center">
-      <div className="h-[85%] w-full">
+      <div className="h-[85%] w-full" style={fx.frozenSides[side] ? { filter: "saturate(0.55) hue-rotate(18deg) brightness(1.12)" } : undefined}>
         {bossEmoji && flipped ? (
           <BossFighter emoji={bossEmoji} state={fx.states[side]} onAnimationEnd={(s) => fx.onEnd(side, s)} />
         ) : (
@@ -912,9 +931,7 @@ function FighterSlot({ fx, side, color, bossEmoji, character }: { fx: FightFx; s
       {fx.fires
         .filter((b) => b.side === side)
         .map((b) =>
-          b.text === "freeze" ? (
-            <FreezeMark key={b.id} side={side} />
-          ) : b.text === "spikes" ? (
+          b.text === "spikes" ? (
             <SpikeMark key={b.id} />
           ) : (
             <FireMark key={b.id} side={side} emoji={b.text || "🔥"} />
@@ -925,6 +942,7 @@ function FighterSlot({ fx, side, color, bossEmoji, character }: { fx: FightFx; s
         .map((b) => (
           <ScratchMarks key={b.id} side={side} />
         ))}
+      {fx.frozenSides[side] && <IceCrystal shattering={fx.shattering[side]} />}
       <AnimatePresence>
         {fx.popups
           .filter((p) => p.side === side)
@@ -982,18 +1000,38 @@ function ClipperFlight({ from }: { from: Side }) {
   );
 }
 
-/** Yuki's Ice Kiss freezes the defender solid (Dec 20 2026, Nurlan):
- * a translucent ice block over the whole fighter with snowflakes. */
-function FreezeMark({ side }: { side: Side }) {
+/** Yuki's Ice Kiss (Dec 21 2026, Nurlan): defender encased in a real
+ * faceted cartoon ice crystal — fighter visible inside, blue-tinted.
+ * Persists until their attack turn, then cracks and shatters. */
+function IceCrystal({ shattering }: { shattering: boolean }) {
+  const shards = [
+    { x: -70, y: -90, r: -140 }, { x: 64, y: -110, r: 160 }, { x: -88, y: -20, r: -90 },
+    { x: 86, y: -34, r: 110 }, { x: -46, y: 40, r: -60 }, { x: 52, y: 46, r: 70 },
+  ];
   return (
-    <motion.div
-      className="pointer-events-none absolute inset-x-6 bottom-1 top-6 z-20 flex items-start justify-center rounded-[2rem] border-4 border-sky-200/90 bg-sky-300/45 text-5xl shadow-[inset_0_0_30px_rgba(186,230,253,0.9)] backdrop-blur-[1px]"
-      initial={{ scale: 0.6, opacity: 0 }}
-      animate={{ scale: [0.6, 1.05, 1, 1], opacity: [0, 1, 1, 0] }}
-      transition={{ duration: 1.1, times: [0, 0.2, 0.75, 1] }}
-    >
-      ❄️
-    </motion.div>
+    <div className="pointer-events-none absolute inset-0 z-20 flex items-end justify-center">
+      <motion.img
+        src="/sprites/ice-crystal.png"
+        alt=""
+        className="h-[94%] scale-x-125 object-contain drop-shadow-[0_0_14px_rgba(125,211,252,0.85)]"
+        initial={{ scale: 0.55, opacity: 0, y: 26 }}
+        animate={shattering
+          ? { scale: [1, 1.04, 1.16], opacity: [1, 1, 0], rotate: [0, -1.6, 1.6, 0], x: [0, -3, 3, -2, 0] }
+          : { scale: [0.55, 1.06, 1], opacity: 1, y: 0 }}
+        transition={{ duration: shattering ? 0.7 : 0.38, ease: "easeOut" }}
+      />
+      {shattering && shards.map((sh, i) => (
+        <motion.img
+          key={i}
+          src="/sprites/ice-crystal.png"
+          alt=""
+          className="absolute bottom-[38%] h-14 object-contain"
+          initial={{ x: 0, y: 0, rotate: 0, opacity: 1, scale: 0.5 }}
+          animate={{ x: sh.x, y: [0, sh.y, sh.y + 90], rotate: sh.r, opacity: [1, 1, 0], scale: 0.32 }}
+          transition={{ duration: 0.68, delay: 0.16, ease: "easeOut" }}
+        />
+      ))}
+    </div>
   );
 }
 
@@ -1789,6 +1827,7 @@ function BattleScreen({
       const over = await endRound("me", playerHealth, "top");
       if (over) await matchOver(true);
     } else {
+      await fx.breakIce("top");
       round.setPhase("choose");
     }
   };
@@ -1851,7 +1890,7 @@ function BattleScreen({
       if (me <= 0) {
         const over = await endRound("npc", npc, "bottom");
         if (over) await matchOver(false);
-      } else round.setPhase("choose");
+      } else { await fx.breakIce("bottom"); round.setPhase("choose"); }
       return;
     }
     if (r.hit) {
@@ -1917,6 +1956,8 @@ function BattleScreen({
       const over = await endRound(won ? "me" : "npc", won ? me : npc, won ? "top" : "bottom");
       if (over) await matchOver(won);
     } else {
+      await fx.breakIce("top");
+      await fx.breakIce("bottom");
       round.setPhase("choose");
     }
   };
@@ -2301,6 +2342,7 @@ function TwoPlayerBattleScreen({
       if (over) await matchOver(winner);
     } else {
       setTurn(defender);
+      await fx.breakIce(sideOf(defender));
       round.setPhase("choose");
     }
   };
@@ -2415,6 +2457,7 @@ function TwoPlayerBattleScreen({
       if (over) await matchOver(winner2);
     } else {
       setTurn(defender);
+      await fx.breakIce(sideOf(defender));
       round.setPhase("choose");
     }
   };

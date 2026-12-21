@@ -339,3 +339,13 @@ describe("super block hang regression (Dec 21 2026)", () => {
     expect(src).toContain("ends.current[side] = null");
   });
 });
+
+describe("Yuki ice encasement (Dec 21 2026)", () => {
+  it("freeze persists as crystal and shatters before defender chooses", () => {
+    const src = readFileSync(join(__dirname, "../MathFightingDojo.tsx"), "utf8");
+    expect(src).toContain("/sprites/ice-crystal.png");
+    expect(src).toContain("frozenRef.current[defender] = true");
+    expect(src).toContain("await fx.breakIce(sideOf(defender))");
+    expect(src).not.toContain("FreezeMark");
+  });
+});
