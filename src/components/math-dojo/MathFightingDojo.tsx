@@ -8,6 +8,7 @@ import { Fighter, IdleSprite, SpriteStrip, DASH_MS, LUNGE_MS, preloadAllStrips, 
 import { CHARACTERS, MONSTER_BOOGER, type CharacterId } from "./spriteConfig";
 import { BOSSES, defeatBoss, loadUnlocked, type BossDef } from "./campaign";
 import { ARENAS, ArenaBackground, ArenaThumb, arenaForBoss, arenaName, type ArenaId } from "./arenas";
+import { ROUNDS_TO_WIN, ROUND_TIME_SEC, ROUND_PLAYER_HP, ROUND_NPC_HP, ROUND_TP_HP, clampMeter, meterFull, meterGainDealing, meterGainTaking, METER_CORRECT_BONUS, METER_BLOCK_BONUS, CHIP_LIGHT, CHIP_SUPER_BLOCKED, isRage, scaledDamage, timeOverWinner, isPerfect, roundLabel, WIN_QUOTES } from "./mechanics";
 
 type Screen =
   | "home"
@@ -47,7 +48,6 @@ const FAST_MULTIPLIER = 1.5;
 export const ULTIMATE_DAMAGE = 100;
 export const START_NPC_HEALTH = 600;
 const START_PLAYER_HEALTH = 500;
-const TP_START_HEALTH = 500;
 
 export type PunchKind = "light" | "medium" | "heavy";
 export const PUNCHES: Record<
@@ -588,7 +588,16 @@ function useFightFx() {
     await wait(700);
   };
 
-  return { stage, states, onEnd, popups, bursts, slimes, scratches, fires, monsters, steakFlights, clipperFlights, sleighFlights, hairStages, vsIntro, showVsIntro, ko, strike, dodge, knockOut, play, funnyBlock, clipperDeflect };
+  /** Between rounds (best-of-3): clear KO/poses back to idle. Hair
+   * stages persist for the whole match, like SF meter. */
+  const resetRound = () => {
+    setKo(null);
+    cur.current = { top: "idle", bottom: "idle" };
+    ends.current = { top: null, bottom: null };
+    setStates({ top: "idle", bottom: "idle" });
+  };
+
+  return { stage, states, onEnd, popups, bursts, slimes, scratches, fires, monsters, steakFlights, clipperFlights, sleighFlights, hairStages, vsIntro, showVsIntro, ko, strike, dodge, knockOut, play, funnyBlock, clipperDeflect, resetRound };
 }
 type FightFx = ReturnType<typeof useFightFx>;
 
@@ -1123,22 +1132,22 @@ function KOOverlay({ show }: { show: boolean }) {
 
 // ---------- Shared UI ----------
 
-function HealthBar({ value, max, color, label }: { value: number; max: number; color: string; label: string }) {
+function HealthBar({ value, max, color, label, rage }: { value: number; max: number; color: string; label: string; rage?: boolean }) {
   const pct = Math.max(0, Math.min(100, (value / max) * 100));
   return (
     <div className="w-full">
       <div className="heading-pop mb-1 flex justify-between text-base font-bold text-foreground">
-        <span>{label}</span>
+        <span>{label}{rage ? " 🔥 RAGE!" : ""}</span>
         <span>
           {Math.max(0, Math.round(value))}/{max}
         </span>
       </div>
       <div className="hp-frame h-6 w-full overflow-hidden rounded-full bg-black/40">
         <motion.div
-          className="hp-fill h-full rounded-full"
+          className={`hp-fill h-full rounded-full ${rage ? "animate-pulse shadow-[0_0_18px_rgba(255,60,0,0.95)]" : ""}`}
           animate={{ width: `${pct}%` }}
           transition={{ duration: 0.4, ease: "easeOut" }}
-          style={{ backgroundColor: color }}
+          style={{ backgroundColor: rage ? "#ff3d00" : color }}
         />
       </div>
     </div>
@@ -1172,20 +1181,60 @@ function BeltBadge({ wins }: { wins: number }) {
   );
 }
 
-function FastMeter({ streak }: { streak: number }) {
+/** SF-style SUPER meter: fills dealing AND taking damage, carries
+ * between rounds. Full meter = next correct answer is the SUPER.
+ * Streak pips + MK combo counter ride along. */
+function SuperMeter({ meter, streak, combo }: { meter: number; streak: number; combo: number }) {
+  const full = meterFull(meter);
   return (
-    <div className="flex items-center gap-2">
-      <span className="font-display text-sm text-foreground">SUPER</span>
-      {[0, 1, 2].map((i) => (
+    <div className="flex w-full max-w-sm items-center gap-2">
+      <span className={`font-display text-sm ${full ? "animate-pulse text-[var(--dojo-danger)]" : "text-foreground"}`}>
+        {full ? "SUPER READY!" : "SUPER"}
+      </span>
+      <div className="h-4 flex-1 overflow-hidden rounded-full border-2 border-black/40 bg-black/30">
         <motion.div
-          key={i}
-          animate={{ scale: i < streak ? 1.2 : 1 }}
-          className={`h-4 w-4 rounded-full border-2 border-foreground/40 ${
-            i < streak ? "bg-[var(--dojo-accent)]" : "bg-transparent"
-          }`}
+          className={`h-full ${full ? "animate-pulse bg-[var(--dojo-danger)]" : "bg-[var(--dojo-accent)]"}`}
+          animate={{ width: `${clampMeter(meter)}%` }}
+          transition={{ duration: 0.35, ease: "easeOut" }}
         />
+      </div>
+      {[0, 1, 2].map((i) => (
+        <div key={i} className={`h-3 w-3 rounded-full border-2 border-foreground/40 ${i < streak ? "bg-[var(--dojo-accent)]" : "bg-transparent"}`} />
+      ))}
+      {combo >= 2 && <span className="font-display animate-pulse text-lg text-[var(--dojo-danger)]">{combo} HIT COMBO!</span>}
+    </div>
+  );
+}
+
+function RoundPips({ wins, color }: { wins: number; color: string }) {
+  return (
+    <div className="flex gap-1">
+      {[0, 1].map((i) => (
+        <div key={i} className="h-4 w-4 rounded-full border-2 border-black/50" style={{ backgroundColor: i < wins ? color : "transparent" }} />
       ))}
     </div>
+  );
+}
+
+/** MK/SF announcer banner: ROUND 1 / FIGHT! / K.O.! / PERFECT! */
+function RoundBanner({ text }: { text: string | null }) {
+  return (
+    <AnimatePresence>
+      {text && (
+        <motion.div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+          <motion.div
+            key={text}
+            initial={{ scale: 0.2, rotate: -8 }}
+            animate={{ scale: 1, rotate: 0 }}
+            transition={{ type: "spring", stiffness: 240, damping: 11 }}
+            className="font-display text-center text-7xl text-[var(--dojo-danger)]"
+            style={{ textShadow: "0 4px 0 white, 0 -4px 0 white, 4px 0 0 white, -4px 0 0 white, 0 10px 28px rgba(0,0,0,0.35)" }}
+          >
+            {text}
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }
 
@@ -1334,7 +1383,7 @@ function QuestionCard({
 
 /** Shared round state: punch choice -> timed question -> resolve. */
 function useRound() {
-  const [phase, setPhase] = useState<"choose" | "question" | "resolving" | "ko">("choose");
+  const [phase, setPhase] = useState<"intro" | "choose" | "question" | "resolving" | "ko">("choose");
   const [punch, setPunch] = useState<PunchKind>("medium");
   const [question, setQuestion] = useState<Question>(() => generateQuestion(1));
   const [options, setOptions] = useState<number[]>([]);
@@ -1554,44 +1603,149 @@ function BattleScreen({
   onVictory: () => void;
   onDefeat: () => void;
   onHome: () => void;
-  /** Campaign boss. When set: questions/timer/HP come from the boss def. */
+  /** Campaign boss. When set: questions/timer/HP come from the boss def,
+   * and the fight is a single round (boss HP is the whole match). */
   boss?: BossDef;
 }) {
-  const [playerHealth, setPlayerHealth] = useState(START_PLAYER_HEALTH);
-  const [npcHealth, setNpcHealth] = useState(boss?.hp ?? START_NPC_HEALTH);
+  const maxPlayer = boss ? START_PLAYER_HEALTH : ROUND_PLAYER_HP;
+  const maxNpc = boss?.hp ?? ROUND_NPC_HP;
+  const [playerHealth, setPlayerHealth] = useState(maxPlayer);
+  const [npcHealth, setNpcHealth] = useState(maxNpc);
   const [streak, setStreak] = useState(0);
   const [flash, setFlash] = useState<string | null>(null);
-  /** Pending SUPER awaiting its block problem (funny blocks, Dec 15). */
   const [pendingSuper, setPendingSuper] = useState<{ q: Question; options: number[]; left: number } | null>(null);
+  // Classic fighting mechanics (SF/MK/Tekken, Dec 21 2026)
+  const [roundNum, setRoundNum] = useState(1);
+  const [roundWins, setRoundWins] = useState({ me: 0, npc: 0 });
+  const [meter, setMeter] = useState(0);
+  const [npcMeter, setNpcMeter] = useState(0);
+  const [combo, setCombo] = useState(0);
+  const [clock, setClock] = useState(ROUND_TIME_SEC);
+  const [banner, setBanner] = useState<string | null>(null);
+  const firstHitRef = useRef(false);
+  const lastPunchRef = useRef<{ punch: PunchKind | null; count: number }>({ punch: null, count: 0 });
   const round = useRound();
   const fx = useFightFx();
   const mounted = useMounted();
 
-  // Alan walks in once at battle start, then idle takes over (never loops).
-  // Wait for the intro strip to be decoded first: it fires right at mount,
-  // and playing it before the PNG arrives shows a blank fighter for its 1s.
   const introPlayed = useRef(false);
   useEffect(() => {
     if (introPlayed.current) return;
     introPlayed.current = true;
     let alive = true;
     void (async () => {
+      round.setPhase("intro");
       const src = CHARACTERS[character].intro?.src;
       if (src) await waitForImage(src);
-      if (alive) {
-        fx.showVsIntro();
-        void fx.play("bottom", "intro");
+      if (!alive) return;
+      fx.showVsIntro();
+      void fx.play("bottom", "intro");
+      setBanner(boss ? "FIGHT!" : "ROUND 1");
+      await wait(1100);
+      if (!alive) return;
+      if (!boss) {
+        setBanner("FIGHT!");
+        await wait(650);
+        if (!alive) return;
       }
+      setBanner(null);
+      round.setPhase("choose");
     })();
     return () => {
       alive = false;
     };
-    // fx.play only closes over refs + setState; the fx object itself is fresh each render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  /** Start the next round of a best-of-3: HP/combo/clock reset,
+   * SUPER meter carries over (SF), hair stages persist. */
+  const nextRound = async (newWins: { me: number; npc: number }, perfect: boolean, draw: boolean) => {
+    const nextNum = draw ? roundNum : roundNum + 1;
+    if (!draw) setRoundNum(nextNum);
+    setBanner(perfect ? "PERFECT!" : draw ? "DRAW!" : roundLabel(nextNum, newWins.me, newWins.npc));
+    round.setPhase("intro");
+    await wait(1300);
+    if (!mounted.current) return;
+    fx.resetRound();
+    setPlayerHealth(maxPlayer);
+    setNpcHealth(maxNpc);
+    setStreak(0);
+    setCombo(0);
+    setClock(ROUND_TIME_SEC);
+    firstHitRef.current = false;
+    lastPunchRef.current = { punch: null, count: 0 };
+    setBanner("FIGHT!");
+    await wait(650);
+    if (!mounted.current) return;
+    setBanner(null);
+    round.setPhase("choose");
+  };
+
+  /** A round ended. Returns true when the match is over. */
+  const endRound = async (winner: "me" | "npc" | "draw", winnerHp: number, koSide: Side | null): Promise<boolean> => {
+    if (koSide) {
+      round.setPhase("ko");
+      setBanner("K.O.!");
+      await fx.knockOut(koSide);
+      setBanner(null);
+    }
+    if (boss) return true;
+    const newWins = { ...roundWins };
+    if (winner === "me") newWins.me += 1;
+    if (winner === "npc") newWins.npc += 1;
+    setRoundWins(newWins);
+    const perfect = winner !== "draw" && isPerfect(winnerHp, winner === "me" ? maxPlayer : maxNpc);
+    if (newWins.me >= ROUNDS_TO_WIN || newWins.npc >= ROUNDS_TO_WIN) {
+      if (perfect) {
+        setBanner("PERFECT!");
+        await wait(1100);
+        setBanner(null);
+      }
+      return true;
+    }
+    if (winner === "me") void fx.play("bottom", "victory");
+    await nextRound(newWins, perfect, winner === "draw");
+    return false;
+  };
+
+  const matchOver = async (won: boolean) => {
+    if (won) sfx.victory();
+    else sfx.defeat();
+    if (won) void fx.play("bottom", "victory");
+    await wait(1300);
+    if (!mounted.current) return;
+    if (won) onVictory();
+    else onDefeat();
+  };
+
+  // 99s round clock (SF): runs while choosing/answering, pauses during
+  // animations and the super block problem. Time over = HP decision.
+  const timeOverRef = useRef<() => void>(() => {});
+  useEffect(() => {
+    if (boss || (round.phase !== "choose" && round.phase !== "question") || pendingSuper) return;
+    const id = setInterval(() => setClock((c) => Math.max(0, c - 0.1)), 100);
+    return () => clearInterval(id);
+  }, [boss, round.phase, pendingSuper]);
+  useEffect(() => {
+    if (!boss && clock <= 0 && (round.phase === "choose" || round.phase === "question")) timeOverRef.current();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [clock]);
+  timeOverRef.current = () => {
+    void (async () => {
+      round.setPhase("resolving");
+      setBanner("TIME UP!");
+      await wait(1100);
+      if (!mounted.current) return;
+      setBanner(null);
+      const w = timeOverWinner(playerHealth, maxPlayer, npcHealth, maxNpc);
+      const over = await endRound(w === "a" ? "me" : w === "b" ? "npc" : "draw", w === "a" ? playerHealth : npcHealth, null);
+      if (over) await matchOver(w === "a");
+    })();
+  };
+
   /** Resolve a pending SUPER after its block problem: correct answer
-   * lands the super, wrong/timeout = boss funny-blocks it. */
+   * lands the super, wrong/timeout = boss funny-blocks it (chip
+   * damage + meter refund, so Kai/Rex are never a total loss). */
   const resolveSuper = async (landed: boolean) => {
     if (!pendingSuper) return;
     setPendingSuper(null);
@@ -1603,23 +1757,23 @@ function BattleScreen({
       sfx.punch(true);
       npc -= ULTIMATE_DAMAGE;
       setNpcHealth(npc);
+      setNpcMeter((m) => clampMeter(m + meterGainTaking(ULTIMATE_DAMAGE)));
       await fx.strike("bottom", `-${ULTIMATE_DAMAGE}`, true, "super", "hit", effectFor(character));
       setFlash("⚡ ULTIMATE STRIKE! ⚡");
     } else if (block) {
       sfx.whoosh();
+      npc -= CHIP_SUPER_BLOCKED;
+      setNpcHealth(npc);
+      setMeter(30); // meter refund: blocked super is not a total loss
       await fx.funnyBlock("bottom", block.prop);
-      setFlash(block.label);
+      setFlash(`${block.label} Chip -${CHIP_SUPER_BLOCKED}!`);
     }
     await wait(800);
     if (!mounted.current) return;
     setFlash(null);
     if (npc <= 0) {
-      round.setPhase("ko");
-      await fx.knockOut("top");
-      sfx.victory();
-      void fx.play("bottom", "victory");
-      await wait(1300);
-      if (mounted.current) onVictory();
+      const over = await endRound("me", playerHealth, "top");
+      if (over) await matchOver(true);
     } else {
       round.setPhase("choose");
     }
@@ -1636,16 +1790,26 @@ function BattleScreen({
     return () => clearTimeout(id);
   }, [pendingSuper]);
 
-  const finish = async (correct: boolean) => {
+  const finish = async (correct: boolean, timedOut = false) => {
     if (round.phase !== "question") return;
     round.setPhase("resolving");
     const r = resolveRound(round.punch, correct, round.elapsed(), streak, "player1", character);
+    // Full SUPER meter: next correct answer unleashes the SUPER (SF),
+    // in addition to the 3-in-a-row streak trigger.
+    if (correct && !r.ultimate && meterFull(meter)) {
+      r.ultimate = true;
+      r.damage = ULTIMATE_DAMAGE;
+      r.newStreak = 0;
+      r.label = "⚡ SUPER METER FULL — ULTIMATE STRIKE! ⚡";
+    }
     // SUPER wind-up: freeze and pose the block problem first.
     if (r.hit && r.ultimate && superBlockFor(character) && wins >= SUPER_UNLOCK_WINS) {
       setStreak(r.newStreak);
+      setMeter(0);
+      setCombo((c) => c + 1);
       playUltimateAnimation();
       setFlash(character === "kai" ? "🐉 SUPER! Kai is breathing in… solve to land it!" : "🦖 SUPER! The T-rex is coming… solve to land it!");
-      void fx.play("bottom", "charge"); // frozen transformed wind-up while solving
+      void fx.play("bottom", "charge");
       await wait(1100);
       if (!mounted.current) return;
       setFlash(null);
@@ -1656,44 +1820,78 @@ function BattleScreen({
     setStreak(r.newStreak);
     let npc = npcHealth;
     let me = playerHealth;
-    if (r.hit && !r.ultimate && round.punch === "heavy" && character === "alan" && !boss && Math.random() < 0.4) {
+    if (r.hit && !r.ultimate && round.punch === "heavy" && character === "alan" && !boss && Math.random() < 0.25) {
       // Bayan NPC sometimes defends herself with the tennis racket.
+      // 25% (was 40%) and -15 (was -20): Alan's heavy must stay worth
+      // picking vs medium (balance audit Dec 21).
       sfx.whoosh();
-      me -= 20;
+      me -= 15;
       setPlayerHealth(me);
+      setCombo(0);
+      setMeter((m) => clampMeter(m + meterGainTaking(15)));
       await fx.clipperDeflect("bottom");
-      setFlash("🎾 Bayan smashes the clipper back into Alan's face!");
+      setFlash("🎾 Bayan smashes the clipper back into Alan's face! -15");
       await wait(650);
       if (!mounted.current) return;
       setFlash(null);
       if (me <= 0) {
-        round.setPhase("ko");
-        await fx.knockOut("bottom");
-        sfx.defeat();
-        await wait(1300);
-        if (mounted.current) onDefeat();
+        const over = await endRound("npc", npc, "bottom");
+        if (over) await matchOver(false);
       } else round.setPhase("choose");
       return;
     }
     if (r.hit) {
-      if (r.ultimate) playUltimateAnimation();
+      const newCombo = combo + 1;
+      setCombo(newCombo);
+      const same = lastPunchRef.current.punch === round.punch ? lastPunchRef.current.count + 1 : 1;
+      lastPunchRef.current = { punch: round.punch, count: same };
+      const firstHit = !firstHitRef.current;
+      firstHitRef.current = true;
+      const damage = r.ultimate
+        ? ULTIMATE_DAMAGE + (firstHit ? 10 : 0)
+        : scaledDamage(r.damage, { combo: newCombo, samePunchInRow: same, rage: isRage(me, maxPlayer), firstHit });
+      if (r.ultimate) {
+        playUltimateAnimation();
+        setMeter(0);
+      } else {
+        setMeter((m) => clampMeter(m + meterGainDealing(damage, round.punch) + METER_CORRECT_BONUS));
+      }
+      setNpcMeter((m) => clampMeter(m + meterGainTaking(damage)));
       playHitAnimation("npc");
       sfx.punch(r.ultimate || round.punch === "heavy");
-      npc -= r.damage;
+      npc -= damage;
       setNpcHealth(npc);
-      await fx.strike("bottom", `-${r.damage}`, r.ultimate || round.punch !== "light", r.ultimate ? ultimateMoveFor(character, wins) : round.punch === "heavy" ? "booger" : round.punch === "medium" ? "kick" : "jab", "hit", r.ultimate || round.punch === "heavy" || character === "kai" || character === "rex" || character === "zara" || character === "yuki" || character === "bolt" ? effectFor(character, round.punch) : "none");
-    } else if (r.counter > 0) {
+      r.label = `${firstHit ? "FIRST HIT! " : ""}${newCombo >= 2 ? `${newCombo} HIT COMBO! ` : ""}${r.label.replace(/-\d+$/, `-${damage}`)}`;
+      await fx.strike("bottom", `-${damage}`, r.ultimate || round.punch !== "light", r.ultimate ? ultimateMoveFor(character, wins) : round.punch === "heavy" ? "booger" : round.punch === "medium" ? "kick" : "jab", "hit", r.ultimate || round.punch === "heavy" || character === "kai" || character === "rex" || character === "zara" || character === "yuki" || character === "bolt" ? effectFor(character, round.punch) : "none");
+    } else if (r.counter > 0 || timedOut) {
+      // Wrong medium/heavy = counter. Timer expiry = NPC attacks even
+      // on light (no more free stalling), but forgiving: -5.
+      // Full NPC meter turns the counter into an NPC SUPER.
+      setCombo(0);
+      lastPunchRef.current = { punch: null, count: 0 };
+      const npcSuper = meterFull(npcMeter);
+      const counter = npcSuper ? 40 : r.counter > 0 ? r.counter : 5;
+      if (npcSuper) setNpcMeter(0);
       sfx.whoosh();
       await wait(120);
-      sfx.punch(round.punch === "heavy");
+      sfx.punch(round.punch === "heavy" || npcSuper);
       playHitAnimation("player");
-      me -= r.counter;
+      me -= counter;
       setPlayerHealth(me);
-      if (character === "alan" && !boss && round.punch === "heavy") await fx.clipperDeflect("bottom");
-      else await fx.strike("top", `-${r.counter}`, true, round.punch === "heavy" ? "booger" : "kick");
+      setMeter((m) => clampMeter(m + meterGainTaking(counter)));
+      r.label = npcSuper ? `👹 BOSS SUPER! -${counter}` : timedOut && r.counter === 0 ? `⏰ Too slow! Boss hits you -${counter}` : r.label;
+      if (character === "alan" && !boss && round.punch === "heavy" && !timedOut) await fx.clipperDeflect("bottom");
+      else await fx.strike("top", `-${counter}`, true, round.punch === "heavy" || npcSuper ? "booger" : "kick");
     } else {
+      // Blocked light: chip damage (SF) — light is safe, not free.
+      setCombo(0);
+      lastPunchRef.current = { punch: null, count: 0 };
+      npc -= CHIP_LIGHT;
+      setNpcHealth(npc);
+      setNpcMeter((m) => clampMeter(m + METER_BLOCK_BONUS));
       sfx.whoosh();
-      await fx.strike("bottom", "Blocked!", false, "jab", "block");
+      r.label = `Blocked! Chip -${CHIP_LIGHT}`;
+      await fx.strike("bottom", `Chip -${CHIP_LIGHT}`, false, "jab", "block");
     }
     if (!mounted.current) return;
     setFlash(r.label);
@@ -1701,38 +1899,45 @@ function BattleScreen({
     if (!mounted.current) return;
     setFlash(null);
     if (npc <= 0 || me <= 0) {
-      round.setPhase("ko");
       const won = npc <= 0;
-      await fx.knockOut(won ? "top" : "bottom");
-      if (won) sfx.victory();
-      else sfx.defeat();
-      // Winner celebrates: Alan (bottom) plays his victory strip while
-      // the result screen is about to appear. Fire and forget — the
-      // strip (1s) plays during the 1300ms wait below.
-      if (won) void fx.play("bottom", "victory");
-      await wait(1300);
-      if (!mounted.current) return;
-      if (won) onVictory();
-      else onDefeat();
+      const over = await endRound(won ? "me" : "npc", won ? me : npc, won ? "top" : "bottom");
+      if (over) await matchOver(won);
     } else {
       round.setPhase("choose");
     }
   };
-  round.timeoutRef.current = () => void finish(false);
+  round.timeoutRef.current = () => void finish(false, true);
 
   return (
     <motion.div animate={fx.stage} className="flex min-h-screen flex-col gap-2 screen-bg px-3 py-3">
-      <KOOverlay show={fx.ko !== null} />
-      <div className="flex justify-center">
+      <RoundBanner text={banner} />
+      <div className="flex items-center justify-between">
         <BeltBadge wins={wins} />
+        {!boss && (
+          <div className="flex items-center gap-2">
+            <RoundPips wins={roundWins.me} color="var(--dojo-primary)" />
+            <span className={`font-display text-3xl ${clock <= 10 ? "animate-pulse text-[var(--dojo-danger)]" : "text-foreground"}`}>{Math.ceil(clock)}</span>
+            <RoundPips wins={roundWins.npc} color="var(--dojo-danger)" />
+          </div>
+        )}
       </div>
-      <HealthBar value={npcHealth} max={boss?.hp ?? START_NPC_HEALTH} color="var(--dojo-danger)" label={boss ? `${boss.emoji} ${boss.name}` : "👹 Boss"} />
+      <HealthBar value={npcHealth} max={maxNpc} color="var(--dojo-danger)" label={boss ? `${boss.emoji} ${boss.name}` : "👹 Boss"} rage={isRage(npcHealth, maxNpc)} />
+      {(
+        <div className="flex items-center gap-2 text-xs font-bold text-foreground/60">
+          <span>BOSS SUPER</span>
+          <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-black/30">
+            <motion.div className={`h-full ${meterFull(npcMeter) ? "animate-pulse bg-[var(--dojo-danger)]" : "bg-orange-400"}`} animate={{ width: `${clampMeter(npcMeter)}%` }} />
+          </div>
+        </div>
+      )}
 
       <Arena fx={fx} arena={arena} leftColor="var(--dojo-primary)" rightColor="var(--dojo-danger)" bossEmoji={boss?.emoji} characters={{ bottom: character }} />
 
       <div className="flex flex-1 flex-col items-center justify-end gap-2">
-        <FastMeter streak={streak} />
-        {pendingSuper ? (
+        <SuperMeter meter={meter} streak={streak} combo={combo} />
+        {round.phase === "intro" || round.phase === "ko" ? (
+          <div className="font-display py-4 text-xl">{boss ? "Get ready…" : roundLabel(roundNum, roundWins.me, roundWins.npc)}</div>
+        ) : pendingSuper ? (
           <QuestionCard
             question={pendingSuper.q}
             options={pendingSuper.options}
@@ -1746,7 +1951,7 @@ function BattleScreen({
           />
         ) : round.phase === "choose" ? (
           <PunchPicker
-            title={boss ? `Choose your punch!` : `Choose your punch! (Level ${level})`}
+            title={boss ? `Choose your punch!` : `Round ${roundNum} — choose your punch! (Level ${level})`}
             light={lightFor(character)}
             heavy={heavyFor(character)}
             medium={mediumFor(character)}
@@ -1767,7 +1972,7 @@ function BattleScreen({
         )}
       </div>
 
-      <HealthBar value={playerHealth} max={START_PLAYER_HEALTH} color="var(--dojo-primary)" label="🧒 You" />
+      <HealthBar value={playerHealth} max={maxPlayer} color="var(--dojo-primary)" label="🧒 You" rage={isRage(playerHealth, maxPlayer)} />
       <button type="button" onClick={onHome} className="text-sm font-bold text-foreground/60 underline">
         Back to home
       </button>
@@ -1893,14 +2098,22 @@ function TwoPlayerBattleScreen({
 }: {
   level: number;
   arena?: ArenaId;
-  onFinish: (winner: PlayerId) => void;
+  onFinish: (winner: PlayerId, winnerChar: CharacterId) => void;
   onHome: () => void;
 }) {
   const [setup, setSetup] = useState(true);
   const [levels, setLevels] = useState<Record<PlayerId, number>>({ player1: level, player2: level });
   /** Two-player fighter picks (Mateo added Nov 20 2026). Defaults keep the classic Alan vs Bayan. */
   const [chars, setChars] = useState<Record<PlayerId, CharacterId>>({ player1: "alan", player2: "bayan" });
-  const [health, setHealth] = useState<Record<PlayerId, number>>({ player1: TP_START_HEALTH, player2: TP_START_HEALTH });
+  const [health, setHealth] = useState<Record<PlayerId, number>>({ player1: ROUND_TP_HP, player2: ROUND_TP_HP });
+  const [roundNum, setRoundNum] = useState(1);
+  const [roundWins, setRoundWins] = useState<Record<PlayerId, number>>({ player1: 0, player2: 0 });
+  const [meters, setMeters] = useState<Record<PlayerId, number>>({ player1: 0, player2: 0 });
+  const [combos, setCombos] = useState<Record<PlayerId, number>>({ player1: 0, player2: 0 });
+  const [clock, setClock] = useState(ROUND_TIME_SEC);
+  const [banner, setBanner] = useState<string | null>(null);
+  const firstHitRef = useRef(false);
+  const lastPunchRef = useRef<Record<PlayerId, { punch: PunchKind | null; count: number }>>({ player1: { punch: null, count: 0 }, player2: { punch: null, count: 0 } });
   const [streaks, setStreaks] = useState<Record<PlayerId, number>>({ player1: 0, player2: 0 });
   const [turn, setTurn] = useState<PlayerId>("player1");
   const [flash, setFlash] = useState<string | null>(null);
@@ -1927,6 +2140,15 @@ function TwoPlayerBattleScreen({
         fx.showVsIntro();
         void fx.play("bottom", "intro");
         void fx.play("top", "intro");
+        round.setPhase("intro");
+        setBanner("ROUND 1");
+        await wait(1100);
+        if (!alive) return;
+        setBanner("FIGHT!");
+        await wait(650);
+        if (!alive) return;
+        setBanner(null);
+        round.setPhase("choose");
       }
     })();
     return () => {
@@ -1937,6 +2159,81 @@ function TwoPlayerBattleScreen({
   }, [setup]);
 
   const sideOf = (p: PlayerId): Side => (p === "player1" ? "bottom" : "top");
+
+  const nextRound = async (newWins: Record<PlayerId, number>, perfect: boolean, draw: boolean, starter: PlayerId) => {
+    const nextNum = draw ? roundNum : roundNum + 1;
+    if (!draw) setRoundNum(nextNum);
+    setBanner(perfect ? "PERFECT!" : draw ? "DRAW!" : roundLabel(nextNum, newWins.player1, newWins.player2));
+    round.setPhase("intro");
+    await wait(1300);
+    if (!mounted.current) return;
+    fx.resetRound();
+    setHealth({ player1: ROUND_TP_HP, player2: ROUND_TP_HP });
+    setStreaks({ player1: 0, player2: 0 });
+    setCombos({ player1: 0, player2: 0 });
+    setClock(ROUND_TIME_SEC);
+    firstHitRef.current = false;
+    lastPunchRef.current = { player1: { punch: null, count: 0 }, player2: { punch: null, count: 0 } };
+    setTurn(starter);
+    setBanner("FIGHT!");
+    await wait(650);
+    if (!mounted.current) return;
+    setBanner(null);
+    round.setPhase("choose");
+  };
+
+  /** Round ended; true = match over (caller finishes). Meter carries. */
+  const endRound = async (winner: PlayerId | "draw", winnerHp: number, koLoser: PlayerId | null): Promise<boolean> => {
+    if (koLoser) {
+      round.setPhase("ko");
+      setBanner("K.O.!");
+      await fx.knockOut(sideOf(koLoser));
+      setBanner(null);
+    }
+    const newWins = { ...roundWins };
+    if (winner !== "draw") newWins[winner] += 1;
+    setRoundWins(newWins);
+    const perfect = winner !== "draw" && isPerfect(winnerHp, ROUND_TP_HP);
+    if (newWins.player1 >= ROUNDS_TO_WIN || newWins.player2 >= ROUNDS_TO_WIN) {
+      if (perfect) { setBanner("PERFECT!"); await wait(1100); setBanner(null); }
+      return true;
+    }
+    if (winner !== "draw") void fx.play(sideOf(winner), "victory");
+    const starter: PlayerId = winner === "player1" ? "player2" : "player1"; // loser starts next round
+    await nextRound(newWins, perfect, winner === "draw", starter);
+    return false;
+  };
+
+  const matchOver = async (winner: PlayerId) => {
+    sfx.victory();
+    void fx.play(sideOf(winner), "victory");
+    await wait(1300);
+    if (mounted.current) onFinish(winner, chars[winner]);
+  };
+
+  const timeOverRef = useRef<() => void>(() => {});
+  useEffect(() => {
+    if (setup || (round.phase !== "choose" && round.phase !== "question") || pendingSuper) return;
+    const id = setInterval(() => setClock((c) => Math.max(0, c - 0.1)), 100);
+    return () => clearInterval(id);
+  }, [setup, round.phase, pendingSuper]);
+  useEffect(() => {
+    if (!setup && clock <= 0 && (round.phase === "choose" || round.phase === "question")) timeOverRef.current();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [clock]);
+  timeOverRef.current = () => {
+    void (async () => {
+      round.setPhase("resolving");
+      setBanner("TIME UP!");
+      await wait(1100);
+      if (!mounted.current) return;
+      setBanner(null);
+      const w = timeOverWinner(health.player1, ROUND_TP_HP, health.player2, ROUND_TP_HP);
+      const winner: PlayerId | "draw" = w === "a" ? "player1" : w === "b" ? "player2" : "draw";
+      const over = await endRound(winner, winner === "draw" ? 0 : health[winner], null);
+      if (over && winner !== "draw") await matchOver(winner);
+    })();
+  };
 
   /** Resolve a pending SUPER: defender solved the block problem =
    * comedy block, no damage; wrong/timeout = super lands. */
@@ -1964,8 +2261,11 @@ function TwoPlayerBattleScreen({
       }
     } else if (blocked && block) {
       sfx.whoosh();
+      next[defender] -= CHIP_SUPER_BLOCKED;
+      setHealth(next);
+      setMeters((m) => ({ ...m, [attacker]: 30 })); // meter refund
       await fx.funnyBlock(sideOf(attacker), block.prop);
-      setFlash(block.label);
+      setFlash(`${block.label} Chip -${CHIP_SUPER_BLOCKED}!`);
     } else {
       playUltimateAnimation();
       sfx.punch(true);
@@ -1979,13 +2279,9 @@ function TwoPlayerBattleScreen({
     setFlash(null);
     const loser = next.player1 <= 0 ? "player1" : next.player2 <= 0 ? "player2" : null;
     if (loser) {
-      round.setPhase("ko");
-      await fx.knockOut(sideOf(loser));
-      sfx.victory();
       const winner = loser === "player1" ? "player2" : "player1";
-      void fx.play(sideOf(winner), "victory");
-      await wait(1300);
-      if (mounted.current) onFinish(winner);
+      const over = await endRound(winner, next[winner], loser);
+      if (over) await matchOver(winner);
     } else {
       setTurn(defender);
       round.setPhase("choose");
@@ -2003,15 +2299,23 @@ function TwoPlayerBattleScreen({
     return () => clearTimeout(id);
   }, [pendingSuper]);
 
-  const finish = async (correct: boolean) => {
+  const finish = async (correct: boolean, timedOut = false) => {
     if (round.phase !== "question") return;
     round.setPhase("resolving");
     const attacker = turn;
     const defender: PlayerId = attacker === "player1" ? "player2" : "player1";
     const r = resolveRound(round.punch, correct, round.elapsed(), streaks[attacker], attacker, chars[attacker]);
+    if (correct && !r.ultimate && meterFull(meters[attacker])) {
+      r.ultimate = true;
+      r.damage = ULTIMATE_DAMAGE;
+      r.newStreak = 0;
+      r.label = "⚡ SUPER METER FULL — ULTIMATE STRIKE! ⚡";
+    }
     // SUPER wind-up: attacker freezes, defender gets the block problem.
     if (r.hit && r.ultimate && superBlockFor(chars[attacker]) && loadWins() >= SUPER_UNLOCK_WINS) {
       setStreaks((s) => ({ ...s, [attacker]: r.newStreak }));
+      setMeters((m) => ({ ...m, [attacker]: 0 }));
+      setCombos((c) => ({ ...c, [attacker]: c[attacker] + 1 }));
       playUltimateAnimation();
       setFlash(chars[attacker] === "kai" ? "🐉 SUPER! Kai is breathing in… defender, solve to block!" : "🦖 SUPER! The T-rex is coming… defender, solve to block!");
       void fx.play(sideOf(attacker), "charge"); // frozen transformed wind-up while solving
@@ -2042,22 +2346,45 @@ function TwoPlayerBattleScreen({
     const atkEffect = effectFor(chars[attacker], round.punch);
     const defEffect = effectFor(chars[defender]);
     if (r.hit) {
-      if (r.ultimate) playUltimateAnimation();
+      const newCombo = combos[attacker] + 1;
+      setCombos((c) => ({ ...c, [attacker]: newCombo }));
+      const same = lastPunchRef.current[attacker].punch === round.punch ? lastPunchRef.current[attacker].count + 1 : 1;
+      lastPunchRef.current[attacker] = { punch: round.punch, count: same };
+      const firstHit = !firstHitRef.current;
+      firstHitRef.current = true;
+      const damage = r.ultimate ? ULTIMATE_DAMAGE + (firstHit ? 10 : 0) : scaledDamage(r.damage, { combo: newCombo, samePunchInRow: same, rage: isRage(health[attacker], ROUND_TP_HP), firstHit });
+      r.damage = damage;
+      r.label = `${firstHit ? "FIRST HIT! " : ""}${newCombo >= 2 ? `${newCombo} HIT COMBO! ` : ""}${r.label.replace(/-\d+$/, `-${damage}`)}`;
+      if (r.ultimate) { playUltimateAnimation(); setMeters((m) => ({ ...m, [attacker]: 0 })); }
+      else setMeters((m) => ({ ...m, [attacker]: clampMeter(m[attacker] + meterGainDealing(damage, round.punch) + METER_CORRECT_BONUS) }));
+      setMeters((m) => ({ ...m, [defender]: clampMeter(m[defender] + meterGainTaking(damage)) }));
       sfx.punch(r.ultimate || round.punch === "heavy");
-      next[defender] -= r.damage;
+      next[defender] -= damage;
       setHealth(next);
       await fx.strike(sideOf(attacker), `-${r.damage}`, r.ultimate || round.punch !== "light", r.ultimate ? ultimateMoveFor(chars[attacker], loadWins()) : round.punch === "heavy" ? "booger" : round.punch === "medium" ? "kick" : "jab", "hit", r.ultimate || round.punch === "heavy" || chars[attacker] === "kai" || chars[attacker] === "rex" || chars[attacker] === "zara" || chars[attacker] === "yuki" || chars[attacker] === "bolt" ? atkEffect : "none");
-    } else if (r.counter > 0) {
+    } else if (r.counter > 0 || timedOut) {
+      setCombos((c) => ({ ...c, [attacker]: 0 }));
+      lastPunchRef.current[attacker] = { punch: null, count: 0 };
+      const counter = r.counter > 0 ? r.counter : 5; // timeout: defender hits back, forgiving
+      r.counter = counter;
+      if (timedOut && counter === 5) r.label = "⏰ Too slow! -5";
       sfx.whoosh();
       await wait(120);
       sfx.punch(round.punch === "heavy");
-      next[attacker] -= r.counter;
+      next[attacker] -= counter;
       setHealth(next);
+      setMeters((m) => ({ ...m, [attacker]: clampMeter(m[attacker] + meterGainTaking(counter)) }));
       if (chars[attacker] === "alan" && chars[defender] === "bayan" && round.punch === "heavy") await fx.clipperDeflect(sideOf(attacker));
       else await fx.strike(sideOf(defender), `-${r.counter}`, true, round.punch === "heavy" ? "booger" : "kick", "hit", round.punch === "heavy" ? defEffect : "none");
     } else {
+      setCombos((c) => ({ ...c, [attacker]: 0 }));
+      lastPunchRef.current[attacker] = { punch: null, count: 0 };
+      next[defender] -= CHIP_LIGHT; // chip damage on block (SF)
+      setHealth(next);
+      setMeters((m) => ({ ...m, [defender]: clampMeter(m[defender] + METER_BLOCK_BONUS) }));
+      r.label = `Blocked! Chip -${CHIP_LIGHT}`;
       sfx.whoosh();
-      await fx.strike(sideOf(attacker), "Blocked!", false, "jab", "block");
+      await fx.strike(sideOf(attacker), `Chip -${CHIP_LIGHT}`, false, "jab", "block");
     }
     if (!mounted.current) return;
     setFlash(r.label);
@@ -2066,29 +2393,22 @@ function TwoPlayerBattleScreen({
     setFlash(null);
     const loser = next.player1 <= 0 ? "player1" : next.player2 <= 0 ? "player2" : null;
     if (loser) {
-      round.setPhase("ko");
-      await fx.knockOut(sideOf(loser));
-      sfx.victory();
-      // Winner celebrates (if they have a victory strip — only Alan does
-      // so far; others just stay in idle). Fire and forget — the strip
-      // (1s) plays during the 1300ms wait below.
-      const winner = loser === "player1" ? "player2" : "player1";
-      void fx.play(sideOf(winner), "victory");
-      await wait(1300);
-      if (mounted.current) onFinish(winner);
+      const winner2 = loser === "player1" ? "player2" : "player1";
+      const over = await endRound(winner2, next[winner2], loser);
+      if (over) await matchOver(winner2);
     } else {
       setTurn(defender);
       round.setPhase("choose");
     }
   };
-  round.timeoutRef.current = () => void finish(false);
+  round.timeoutRef.current = () => void finish(false, true);
 
   if (setup) {
     return (
       <div className="flex min-h-screen flex-col items-center gap-4 screen-bg px-6 py-8">
         <h2 className="font-display title-pop text-5xl">Two Players</h2>
         <p className="text-center text-sm text-foreground/70">
-          Each player picks their fighter and their own level. Damage is the same for everyone — level only changes how hard the math is!
+          Each player picks their fighter and their own level. Best of 3 rounds, 99 seconds each! Fill your SUPER meter, build combos, rage under 25% HP!
         </p>
         <CharacterPicker label={`${CHARACTER_THEME[chars.player2].emoji} Player 2 — fighter`} value={chars.player2} accent={CHARACTER_THEME[chars.player2].color} onChange={(c) => setChars((x) => ({ ...x, player2: c }))} />
         <LevelSlider label={`${CHARACTER_THEME[chars.player2].emoji} Player 2`} value={levels.player2} accent={CHARACTER_THEME[chars.player2].color} onChange={(n) => setLevels((l) => ({ ...l, player2: n }))} />
@@ -2126,8 +2446,10 @@ function TwoPlayerBattleScreen({
         animate={{ opacity: 1, height: "auto" }}
         className={`flex flex-col items-center gap-2 rounded-3xl border-4 p-2 ${tint}`}
       >
-        <FastMeter streak={streaks[p]} />
-        {pendingSuper ? (
+        <SuperMeter meter={meters[p]} streak={streaks[p]} combo={combos[p]} />
+        {round.phase === "intro" || round.phase === "ko" ? (
+          <div className="font-display py-4 text-xl">{roundLabel(roundNum, roundWins.player1, roundWins.player2)}</div>
+        ) : pendingSuper ? (
           <QuestionCard
             question={pendingSuper.q}
             options={pendingSuper.options}
@@ -2141,7 +2463,7 @@ function TwoPlayerBattleScreen({
             flash={flash}
           />
         ) : round.phase === "choose" ? (
-          <PunchPicker title={`${label}: choose your punch!`} heavy={heavyFor(chars[p])} light={lightFor(chars[p])} medium={mediumFor(chars[p])} onPick={(k) => round.begin(k, levels[p])} />
+          <PunchPicker title={`Round ${roundNum} — ${label}: choose your punch!`} heavy={heavyFor(chars[p])} light={lightFor(chars[p])} medium={mediumFor(chars[p])} onPick={(k) => round.begin(k, levels[p])} />
         ) : (
           <QuestionCard
             question={round.question}
@@ -2162,8 +2484,13 @@ function TwoPlayerBattleScreen({
 
   return (
     <motion.div animate={fx.stage} className="flex min-h-screen flex-col gap-2 screen-bg px-3 py-3">
-      <KOOverlay show={fx.ko !== null} />
-      <HealthBar value={health.player2} max={TP_START_HEALTH} color={CHARACTER_THEME[chars.player2].color} label={`${CHARACTER_THEME[chars.player2].emoji} Player 2 • ${CHARACTER_NAMES[chars.player2]} • Lv ${levels.player2}`} />
+      <RoundBanner text={banner} />
+      <div className="flex items-center justify-center gap-3">
+        <RoundPips wins={roundWins.player1} color={CHARACTER_THEME[chars.player1].color} />
+        <span className={`font-display text-3xl ${clock <= 10 ? "animate-pulse text-[var(--dojo-danger)]" : "text-foreground"}`}>{Math.ceil(clock)}</span>
+        <RoundPips wins={roundWins.player2} color={CHARACTER_THEME[chars.player2].color} />
+      </div>
+      <HealthBar value={health.player2} max={ROUND_TP_HP} rage={isRage(health.player2, ROUND_TP_HP)} color={CHARACTER_THEME[chars.player2].color} label={`${CHARACTER_THEME[chars.player2].emoji} Player 2 • ${CHARACTER_NAMES[chars.player2]} • Lv ${levels.player2}`} />
       {zone("player2")}
 
       <div className="flex flex-1 flex-col justify-center">
@@ -2182,7 +2509,7 @@ function TwoPlayerBattleScreen({
       </div>
 
       {zone("player1")}
-      <HealthBar value={health.player1} max={TP_START_HEALTH} color={CHARACTER_THEME[chars.player1].color} label={`${CHARACTER_THEME[chars.player1].emoji} Player 1 • ${CHARACTER_NAMES[chars.player1]} • Lv ${levels.player1}`} />
+      <HealthBar value={health.player1} max={ROUND_TP_HP} rage={isRage(health.player1, ROUND_TP_HP)} color={CHARACTER_THEME[chars.player1].color} label={`${CHARACTER_THEME[chars.player1].emoji} Player 1 • ${CHARACTER_NAMES[chars.player1]} • Lv ${levels.player1}`} />
       <button type="button" onClick={onHome} className="text-sm font-bold text-foreground/60 underline">
         Back to home
       </button>
@@ -2195,11 +2522,13 @@ function TwoPlayerBattleScreen({
 function ResultScreen({
   kind,
   wins,
+  character = "alan",
   onRetry,
   onHome,
 }: {
   kind: "victory" | "defeat";
   wins: number;
+  character?: CharacterId;
   onRetry: () => void;
   onHome: () => void;
 }) {
@@ -2220,6 +2549,7 @@ function ResultScreen({
       <p className="text-center text-base text-foreground/70">
         {isWin ? "You crushed the boss with math power!" : "You're getting stronger. One more try!"}
       </p>
+      {isWin && <p className="font-display text-center text-xl text-[var(--dojo-primary)]">“{WIN_QUOTES[character]}”</p>}
       {newBelt && (
         <motion.div
           initial={{ scale: 0 }}
@@ -2243,7 +2573,7 @@ function ResultScreen({
   );
 }
 
-function TwoPlayerResultScreen({ winner, onRetry, onHome }: { winner: PlayerId; onRetry: () => void; onHome: () => void }) {
+function TwoPlayerResultScreen({ winner, winnerChar = "alan", onRetry, onHome }: { winner: PlayerId; winnerChar?: CharacterId; onRetry: () => void; onHome: () => void }) {
   const isP1 = winner === "player1";
   return (
     <div className={`flex min-h-screen flex-col items-center justify-center gap-6 px-6 py-10 ${isP1 ? "bg-sky-100" : "bg-pink-100"}`}>
@@ -2258,6 +2588,7 @@ function TwoPlayerResultScreen({ winner, onRetry, onHome }: { winner: PlayerId; 
       <h2 className={`font-display title-pop text-center text-6xl ${isP1 ? "text-sky-600" : "text-pink-600"}`}>
         {isP1 ? "Player 1 Wins!" : "Player 2 Wins!"}
       </h2>
+      <p className="font-display text-center text-xl text-foreground/80">“{WIN_QUOTES[winnerChar]}”</p>
       <div className="flex w-full max-w-sm flex-col gap-3">
         <BigButton variant={isP1 ? "p1" : "p2"} onClick={onRetry}>
           Play again
@@ -2327,6 +2658,7 @@ export function MathFightingDojo() {
   }, []);
   const [battleKey, setBattleKey] = useState(0);
   const [tpWinner, setTpWinner] = useState<PlayerId>("player1");
+  const [tpWinnerChar, setTpWinnerChar] = useState<CharacterId>("alan");
   const [wins, setWins] = useState(0);
   const [character, setCharacter] = useState<CharacterId>("alan");
   const [campaignBoss, setCampaignBoss] = useState(0);
@@ -2407,8 +2739,9 @@ export function MathFightingDojo() {
             <TwoPlayerBattleScreen
               level={currentLevel}
               arena={arena}
-              onFinish={(w) => {
+              onFinish={(w, c) => {
                 setTpWinner(w);
+                setTpWinnerChar(c);
                 setScreen("two-player-result");
               }}
               onHome={home}
@@ -2442,9 +2775,9 @@ export function MathFightingDojo() {
             />
           )}
           {screen === "settings" && <SettingsScreen level={currentLevel} setLevel={setCurrentLevel} onHome={home} />}
-          {screen === "victory" && <ResultScreen kind="victory" wins={wins} onRetry={startBattle} onHome={home} />}
-          {screen === "defeat" && <ResultScreen kind="defeat" wins={wins} onRetry={startBattle} onHome={home} />}
-          {screen === "two-player-result" && <TwoPlayerResultScreen winner={tpWinner} onRetry={startTwoPlayer} onHome={home} />}
+          {screen === "victory" && <ResultScreen kind="victory" wins={wins} character={character} onRetry={startBattle} onHome={home} />}
+          {screen === "defeat" && <ResultScreen kind="defeat" wins={wins} character={character} onRetry={startBattle} onHome={home} />}
+          {screen === "two-player-result" && <TwoPlayerResultScreen winner={tpWinner} winnerChar={tpWinnerChar} onRetry={startTwoPlayer} onHome={home} />}
         </ScreenFade>
       </AnimatePresence>
     </div>

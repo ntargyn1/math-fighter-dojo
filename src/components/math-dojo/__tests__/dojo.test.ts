@@ -279,3 +279,53 @@ describe("audit regressions", () => {
     expect(arenaForBoss(99)).toBe("volcano");
   });
 });
+
+// ---------- classic fighting mechanics (SF/MK/Tekken, Dec 21 2026) ----------
+import { ROUNDS_TO_WIN, ROUND_TIME_SEC, ROUND_PLAYER_HP, ROUND_NPC_HP, clampMeter, meterFull, meterGainDealing, meterGainTaking, CHIP_LIGHT, CHIP_SUPER_BLOCKED, comboMultiplier, repeatMultiplier, isRage, scaledDamage, timeOverWinner, isPerfect, roundLabel, WIN_QUOTES } from "../mechanics";
+
+describe("fighting mechanics", () => {
+  it("best of 3, 99s round timer, scaled round HP", () => {
+    expect(ROUNDS_TO_WIN).toBe(2);
+    expect(ROUND_TIME_SEC).toBe(99);
+    expect(ROUND_PLAYER_HP).toBeLessThan(500);
+    expect(ROUND_NPC_HP).toBeLessThan(START_NPC_HEALTH);
+  });
+  it("meter fills dealing and taking, heavy fastest, clamps at 100", () => {
+    expect(meterGainDealing(50, "heavy")).toBeGreaterThan(meterGainDealing(15, "light"));
+    expect(meterGainTaking(50)).toBeGreaterThan(0);
+    expect(clampMeter(150)).toBe(100);
+    expect(meterFull(100)).toBe(true);
+    expect(meterFull(99)).toBe(false);
+  });
+  it("chip damage: blocked light scratches, blocked super chips more", () => {
+    expect(CHIP_LIGHT).toBeGreaterThan(0);
+    expect(CHIP_SUPER_BLOCKED).toBeGreaterThan(CHIP_LIGHT);
+  });
+  it("combo scaling slight and capped; repeat punch scaled down", () => {
+    expect(comboMultiplier(1)).toBe(1);
+    expect(comboMultiplier(3)).toBeCloseTo(1.1);
+    expect(comboMultiplier(20)).toBe(1.25);
+    expect(repeatMultiplier(2)).toBe(1);
+    expect(repeatMultiplier(3)).toBe(0.7);
+  });
+  it("rage under 25% HP boosts damage; first hit bonus", () => {
+    expect(isRage(80, 320)).toBe(true);
+    expect(isRage(81, 320)).toBe(false);
+    expect(isRage(0, 320)).toBe(false);
+    expect(scaledDamage(50, { rage: true })).toBe(60);
+    expect(scaledDamage(15, { firstHit: true })).toBe(25);
+    expect(scaledDamage(30, { combo: 3 })).toBe(33);
+  });
+  it("time-over decision by HP fraction, perfect, final round label", () => {
+    expect(timeOverWinner(200, 320, 100, 380)).toBe("a");
+    expect(timeOverWinner(100, 320, 200, 380)).toBe("b");
+    expect(timeOverWinner(160, 320, 190, 380)).toBe("draw");
+    expect(isPerfect(320, 320)).toBe(true);
+    expect(isPerfect(319, 320)).toBe(false);
+    expect(roundLabel(3, 1, 1)).toBe("FINAL ROUND");
+    expect(roundLabel(2, 1, 0)).toBe("ROUND 2");
+  });
+  it("every fighter has a win quote", () => {
+    for (const c of Object.keys(CHARACTERS)) expect(WIN_QUOTES[c as keyof typeof WIN_QUOTES].length).toBeGreaterThan(5);
+  });
+});
