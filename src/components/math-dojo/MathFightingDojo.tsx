@@ -485,7 +485,7 @@ function useFightFx() {
     if (move === "booger" && effect === "slime") {
       setTimeout(() => addMonster(attacker), 700);
     }
-    if (move === "booger" && (effect === "sleigh" || effect === "drone")) {
+    if (move === "booger" && (effect === "sleigh" || effect === "drone" || effect === "scratch")) {
       setTimeout(() => {
         const id = ++idRef.current;
         setSleighFlights((f) => [...f, { id, side: attacker, text: effect }]);
@@ -1014,6 +1014,24 @@ function DroneFlight({ from }: { from: Side }) {
   );
 }
 
+/** Bayan's cat flying across the arena (heavy, Dec 20 2026 fix):
+ * real cat sprite cut from her cat strip; she releases it and it
+ * leaps onto the defender. */
+function CatFlight({ from }: { from: Side }) {
+  const dir = from === "bottom" ? 1 : -1;
+  return (
+    <motion.img
+      src="/sprites/cat-sprite.png"
+      alt=""
+      className="pointer-events-none absolute bottom-[42%] z-20 w-20"
+      style={{ left: from === "bottom" ? "16%" : "72%", scaleX: dir }}
+      initial={{ x: 0, y: 0, opacity: 0 }}
+      animate={{ x: dir * 230, y: [0, -46, 4], opacity: [0, 1, 1, 0] }}
+      transition={{ duration: 0.8, times: [0, 0.15, 0.85, 1], ease: "easeIn" }}
+    />
+  );
+}
+
 function Arena({
   fx,
   leftColor,
@@ -1046,7 +1064,7 @@ function Arena({
         <ClipperFlight key={m.id} from={m.side} />
       ))}
       {fx.sleighFlights.map((m) =>
-        m.text === "drone" ? <DroneFlight key={m.id} from={m.side} /> : <SleighFlight key={m.id} from={m.side} />,
+        m.text === "drone" ? <DroneFlight key={m.id} from={m.side} /> : m.text === "scratch" ? <CatFlight key={m.id} from={m.side} /> : <SleighFlight key={m.id} from={m.side} />,
       )}
       <AnimatePresence>
         {fx.vsIntro && (

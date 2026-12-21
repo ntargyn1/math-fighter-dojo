@@ -74,30 +74,33 @@ export interface CharacterSprites {
 
 export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
   alan: {
-    // Dec 20 2026: Alan regenerated in Kazakhstan-flag shirt (blue tee,
-    // gold sun-and-eagle emblem, variant A chosen by Nurlan) — all 12
-    // strips via Krea (Kling strikes, Seedance states), height ~255px.
-    idle: strip("/sprites/alan-idle-v8.png", 12, true, 12),
-    intro: strip("/sprites/alan-intro-v3.png", 10, false, 12),
-    // Jab is the SHARK BITE: shark teeth, transform into a shark in the
-    // same blue tee, lunge bite, transform back. 21f @ 10fps.
-    jab: strip("/sprites/alan-shark-v2.png", 10, false, 21),
-    kick: strip("/sprites/alan-kick-v3.png", 16, false, 14),
-    booger: strip("/sprites/alan-clipper-v2.png", 12, false, 23), // Barber Clipper: cowboy lasso by the cord, throws it
-    block: strip("/sprites/alan-block-v5.png", 12, true, 12),
-    hit: strip("/sprites/alan-hit-v2.png", 16, false, 12),
-    ko: strip("/sprites/alan-ko-v2.png", 12, false, 12),
-    victory: strip("/sprites/alan-victory-v2.png", 12, false, 12),
-    extinguisher: strip("/sprites/alan-extinguisher-v2.png", 16, false, 14),
-    steak: strip("/sprites/alan-steak-v2.png", 16, false, 13),
-    clipperFace: strip("/sprites/alan-clipperface-v2.png", 12, false, 15),
+    idle: strip("/sprites/alan-idle-v6.png", 12, true, 12),
+    intro: strip("/sprites/alan-intro-v2.png", 10, false, 10),
+    // Nov 21 2026: Alan's jab is the SHARK BITE (his own hand-drawn sprite
+    // sheet) — gnash, show teeth, pull a tooth, transform into a shark,
+    // lunge with a giant bite, jaws snap shut (video close frames).
+    // 28f @ 12fps. The Booger Attack stays his heavy.
+    jab: strip("/sprites/alan-shark-v1.png", 12, false, 28),
+    kick: strip("/sprites/alan-kick-v2.png", 16, false, 14),
+    booger: strip("/sprites/alan-clipper-v1.png", 12, false, 20), // Barber Clipper (Dec 15): cowboy lasso by the cord, throws it
+    block: strip("/sprites/alan-block-v4.png", 20, true, 12),
+    // Nov 21 2026 (FlexFox hero-animator prompts): real hit + KO strips.
+    // Hit: guard -> recoil (eyes shut, pained grimace, fists up) -> guard.
+    // KO: stagger, knees buckle, falls to a sitting position, holds.
+    hit: strip("/sprites/alan-hit-v1.png", 28, false, 12),
+    ko: strip("/sprites/alan-ko-v1.png", 12, false, 28),
+    // Nov 21 2026: victory celebration — big smile, arms raised, small hop.
+    victory: strip("/sprites/alan-victory-v1.png", 12, false, 12),
+    extinguisher: strip("/sprites/alan-extinguisher-v1.png", 24, false, 21),
+    steak: strip("/sprites/alan-steak-v1.png", 24, false, 23),
+    clipperFace: strip("/sprites/alan-clipperface-v1.png", 12, false, 19),
   },
   bayan: {
     idle: strip("/sprites/bayan-idle-v7.png", 12, true, 12),
     intro: strip("/sprites/bayan-intro-v1.png", 10, false, 14),
     jab: strip("/sprites/bayan-jab-v6.png", 28, false, 12),
-    kick: strip("/sprites/bayan-jumpkick-v1.png", 24, false, 23),
-    booger: strip("/sprites/bayan-cat-v2.png", 12, false, 28),
+    kick: strip("/sprites/bayan-jumpkick-v1.png", 16, false, 14),
+    booger: strip("/sprites/bayan-cat-v2.png", 12, false, 18),
     block: strip("/sprites/bayan-block-v2.png", 20, true, 12),
     // Nov 21 2026 (FlexFox prompts): real hit + KO strips.
     // Hit: guard -> flinch -> recoil (eyes shut, pained) -> guard.
@@ -112,13 +115,13 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
     hairIdle: [1, 2, 3, 4].map((n) => strip(`/sprites/bayan-hairidle${n}-v3.png`, 12, true, 12)),
     racket: strip("/sprites/bayan-racket-v2.png", 12, false, 17),
     baldJab: strip("/sprites/bayan-baldjab-v1.png", 12, false, 12),
-    baldKick: strip("/sprites/bayan-baldkick-v3.png", 12, false, 11),
-    baldHeavy: strip("/sprites/bayan-baldcat-v3.png", 12, false, 12),
+    baldKick: strip("/sprites/bayan-baldkick-v3.png", 12, false, 12),
+    baldHeavy: strip("/sprites/bayan-baldcat-v3.png", 12, false, 9),
     baldBlock: strip("/sprites/bayan-baldblock-v1.png", 12, true, 12),
     baldHit: strip("/sprites/bayan-baldhit-v1.png", 12, false, 12),
     s1Jab: strip("/sprites/bayan-s1jab-v1.png", 12, false, 12),
     s1Kick: strip("/sprites/bayan-s1kick-v1.png", 12, false, 12),
-    s1Heavy: strip("/sprites/bayan-s1cat-v2.png", 12, false, 11),
+    s1Heavy: strip("/sprites/bayan-s1cat-v2.png", 12, false, 8),
     s1Block: strip("/sprites/bayan-s1block-v1.png", 12, true, 12),
     s1Hit: strip("/sprites/bayan-s1hit-v1.png", 12, false, 12),
     s1Racket: strip("/sprites/bayan-s1racket-v2.png", 12, false, 12),
@@ -312,18 +315,18 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
    * (drone flies across arena as overlay sprite), super Tank Mode.
    * Magnet funny block vs his super not built yet. */
   bolt: {
-    idle: strip("/sprites/bolt-idle-v2.png", 12, true, 12),
-    jab: strip("/sprites/bolt-jab-v2.png", 14, false, 9),
-    kick: strip("/sprites/bolt-kick-v2.png", 14, false, 10),
-    booger: strip("/sprites/bolt-heavy-v2.png", 12, false, 11),
-    block: strip("/sprites/bolt-block-v2.png", 12, true, 9),
+    idle: strip("/sprites/bolt-idle-v1.png", 12, true, 12),
+    jab: strip("/sprites/bolt-jab-v1.png", 14, false, 9),
+    kick: strip("/sprites/bolt-kick-v1.png", 14, false, 10),
+    booger: strip("/sprites/bolt-heavy-v1.png", 12, false, 11),
+    block: strip("/sprites/bolt-block-v1.png", 12, true, 9),
     hit: strip("/sprites/bolt-hit-v1.png", 12, false, 8),
     ko: strip("/sprites/bolt-ko-v1.png", 12, false, 9),
     victory: strip("/sprites/bolt-victory-v1.png", 14, false, 10),
-    super: strip("/sprites/bolt-super-v2.png", 14, false, 12),
-    extinguisher: strip("/sprites/bolt-extinguisher-v2.png", 14, false, 9),
-    steak: strip("/sprites/bolt-steak-v2.png", 14, false, 9),
-    angry: strip("/sprites/bolt-angry-v2.png", 14, false, 9),
+    super: strip("/sprites/bolt-super-v1.png", 14, false, 12),
+    extinguisher: strip("/sprites/bolt-extinguisher-v1.png", 14, false, 9),
+    steak: strip("/sprites/bolt-steak-v1.png", 14, false, 9),
+    angry: strip("/sprites/bolt-angry-v1.png", 14, false, 9),
   },
 };
 
