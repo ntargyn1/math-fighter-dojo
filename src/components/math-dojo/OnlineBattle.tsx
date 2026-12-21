@@ -154,6 +154,7 @@ export function OnlineBattle() {
   const [now, setNow] = useState(Date.now());
   const [localLockUntil, setLocalLockUntil] = useState(0);
   const [wrongPick, setWrongPick] = useState<number | null>(null);
+  const [guestJoined, setGuestJoined] = useState(false);
 
   const peerRef = useRef<unknown>(null);
   const mqttRef = useRef<{ publish: (topic: string, msg: string, opts?: object) => void; end: () => void } | null>(null);
@@ -167,6 +168,8 @@ export function OnlineBattle() {
   snapRef.current = snap;
 
   const me = role === "guest" ? 1 : 0;
+
+  useEffect(() => { setWrongPick(null); }, [snap?.round]);
 
   // ticking clock for timers/locks
   useEffect(() => {
@@ -332,6 +335,7 @@ export function OnlineBattle() {
     const g = gameRef.current;
     if (!g) return;
     if (d.t === "hello") {
+      setGuestJoined(true);
       g.players[1].name = d.name || "Alan";
       if (d.character) g.players[1].character = d.character;
       broadcast();
@@ -384,6 +388,7 @@ export function OnlineBattle() {
           else setStatus("Could not create the battle. Check internet and try again.");
         });
         peer.on("connection", (conn) => {
+          setGuestJoined(true);
           connRef.current = conn as never;
           conn.on("data", (data: unknown) => onGuestMessage(data as never));
           conn.on("close", () => setStatus("Opponent disconnected 😢"));
@@ -597,9 +602,9 @@ export function OnlineBattle() {
             <p className="my-1 text-6xl font-black tracking-[0.2em] text-amber-400">{code}</p>
             <button onClick={shareLink} className={`${btn} mb-3 bg-emerald-400 px-5 py-3 text-lg text-stone-900`}>📲 Send link to Inzhu</button>
             <p className="text-sm text-white/70">
-              {snap.players[1].name === "Alan" && !connRef.current ? "Waiting for Alan to join…" : `${snap.players[1].name} is in! Press start 👇`}
+              {!guestJoined ? "Waiting for Alan to join…" : `${snap.players[1].name} is in! Press start 👇`}
             </p>
-            <button onClick={beginMatch} disabled={!connRef.current}
+            <button onClick={beginMatch} disabled={!guestJoined}
               className={`${btn} mt-3 w-full bg-amber-400 px-4 py-4 text-2xl text-stone-900 disabled:opacity-40`}>▶ Start fight</button>
           </section>
         )}

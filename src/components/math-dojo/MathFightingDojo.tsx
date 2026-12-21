@@ -1666,8 +1666,13 @@ function BattleScreen({
       await wait(650);
       if (!mounted.current) return;
       setFlash(null);
-      if (me <= 0) { round.setPhase("ko"); await fx.knockOut("bottom"); }
-      else round.setPhase("choose");
+      if (me <= 0) {
+        round.setPhase("ko");
+        await fx.knockOut("bottom");
+        sfx.defeat();
+        await wait(1300);
+        if (mounted.current) onDefeat();
+      } else round.setPhase("choose");
       return;
     }
     if (r.hit) {
@@ -1900,7 +1905,7 @@ function TwoPlayerBattleScreen({
   const [turn, setTurn] = useState<PlayerId>("player1");
   const [flash, setFlash] = useState<string | null>(null);
   /** Pending SUPER awaiting the defender's block problem (Dec 15). */
-  const [pendingSuper, setPendingSuper] = useState<{ q: Question; options: number[]; left: number; attacker: PlayerId; clipper?: boolean } | null>(null);
+  const [pendingSuper, setPendingSuper] = useState<{ q: Question; options: number[]; left: number; attacker: PlayerId; clipper?: boolean; damage?: number } | null>(null);
   const round = useRound();
   const fx = useFightFx();
   const mounted = useMounted();
@@ -1951,9 +1956,10 @@ function TwoPlayerBattleScreen({
         setFlash("🎾 BLOCKED! Bayan smashes the clipper back into Alan's face!");
       } else {
         sfx.punch(true);
-        next[defender] -= 35;
+        const clipperDmg = pendingSuper.damage ?? PUNCHES.heavy.damage;
+        next[defender] -= clipperDmg;
         setHealth(next);
-        await fx.strike(sideOf(attacker), "-35", true, "booger", "hit", "clipper");
+        await fx.strike(sideOf(attacker), `-${clipperDmg}`, true, "booger", "hit", "clipper");
         setFlash("💈 Barber Clipper! Another piece shaved!");
       }
     } else if (blocked && block) {
@@ -2026,7 +2032,7 @@ function TwoPlayerBattleScreen({
       if (!mounted.current) return;
       setFlash(null);
       const q = generateQuestion(levels[defender]);
-      setPendingSuper({ q, options: generateOptions(q.correctAnswer, q), left: SUPER_BLOCK_SECONDS, attacker, clipper: true });
+      setPendingSuper({ q, options: generateOptions(q.correctAnswer, q), left: SUPER_BLOCK_SECONDS, attacker, clipper: true, damage: r.damage });
       return;
     }
     setStreaks((s) => ({ ...s, [attacker]: r.newStreak }));
@@ -2131,7 +2137,7 @@ function TwoPlayerBattleScreen({
             onAnswer={(v) => void resolveSuper(v === pendingSuper.q.correctAnswer)}
             disabled={false}
             answerVariant={p === "player1" ? "p1" : "p2"}
-            headerText={chars[pendingSuper.attacker] === "kai" ? "🧯 Block the SUPER! Solve fast!" : "🥩 Block the SUPER! Solve fast!"}
+            headerText={pendingSuper.clipper ? "🎾 Block the clipper! Solve to smash it back!" : chars[pendingSuper.attacker] === "kai" ? "🧯 Block the SUPER! Solve fast!" : "🥩 Block the SUPER! Solve fast!"}
             flash={flash}
           />
         ) : round.phase === "choose" ? (
@@ -2278,7 +2284,7 @@ function SettingsScreen({ level, setLevel, onHome }: { level: number; setLevel: 
         <input type="range" min={1} max={40} value={level} onChange={(e) => setLevel(Number(e.target.value))} className="mt-4 w-full" />
         <div className="mt-2 flex justify-between text-xs font-bold text-foreground/60">
           <span>1</span>
-          <span>20</span>
+          <span>40</span>
         </div>
         <div className="mt-4 text-center text-sm text-foreground/70">
           {levelDescription(level)}
@@ -2390,7 +2396,7 @@ export function MathFightingDojo() {
                 const w = wins + 1;
                 setWins(w);
                 saveWins(w);
-                setCurrentLevel((l) => Math.min(20, l + 1));
+                setCurrentLevel((l) => Math.min(40, l + 1));
                 setScreen("victory");
               }}
               onDefeat={() => setScreen("defeat")}

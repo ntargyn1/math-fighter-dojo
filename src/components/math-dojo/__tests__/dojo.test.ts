@@ -18,6 +18,8 @@ import { BELTS, getBelt, loadWins } from "../belts";
 import { BOSSES, getBoss, loadUnlocked } from "../campaign";
 import { CHARACTERS, MONSTER_BOOGER, type StripConfig } from "../spriteConfig";
 import { makeQuestion } from "../OnlineBattle";
+import { GENERATORS } from "../SchoolTest";
+import { arenaForBoss } from "../arenas";
 
 // ---------- balance (audit numbers, approved Dec 20 2026) ----------
 
@@ -251,5 +253,29 @@ describe("sprites", () => {
     };
     walk(srcDir);
     expect(missing).toEqual([]);
+  });
+});
+
+// ---------- Dec 21 2026 game-logic audit regressions ----------
+
+describe("audit regressions", () => {
+  it("school test has 21 generators; explain options never duplicate (a=2b bug)", () => {
+    expect(GENERATORS).toHaveLength(21);
+    let seen = 0;
+    for (const gen of GENERATORS) {
+      for (let i = 0; i < 300; i++) {
+        const p = gen();
+        if (p.kind === "explain") {
+          seen++;
+          expect(new Set(p.options).size).toBe(4);
+        }
+      }
+    }
+    expect(seen).toBeGreaterThan(0);
+  });
+  it("arenaForBoss clamps out-of-range boss index", () => {
+    expect(arenaForBoss(-1)).toBe("bamboo");
+    expect(arenaForBoss(4)).toBe("volcano");
+    expect(arenaForBoss(99)).toBe("volcano");
   });
 });

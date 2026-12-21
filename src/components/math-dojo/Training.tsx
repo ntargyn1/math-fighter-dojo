@@ -26,7 +26,7 @@ function tipFor(q: Question): string {
 }
 
 function similar(q: Question): Question {
-  const d = Math.random() < 0.5 ? -1 : 1;
+  const d = q.a === 0 ? 1 : Math.random() < 0.5 ? -1 : 1;
   const { operator: op, level } = q;
   if (op === "+") { const a = Math.max(0, q.a + d); return { a, b: q.b, operator: op, correctAnswer: a + q.b, level }; }
   if (op === "-") { const a = Math.max(q.b, q.a + d); return { a, b: q.b, operator: op, correctAnswer: a - q.b, level }; }

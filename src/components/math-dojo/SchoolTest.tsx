@@ -474,7 +474,7 @@ function genExplain(): SchoolProblem {
     const a = ri(31, 95);
     const b = ri(11, 29);
     const answer = a - b;
-    if (answer < 10 || answer > 90) continue;
+    if (answer < 10 || answer > 90 || answer === b) continue; // answer===b duplicates the "added a + b" trap
     if (!(ones(a) < ones(b) || Math.random() < 0.25)) continue;
     const solver = pick(["Ramin", "Tyler", "Mia", "Leo", "Emma", "Noah"] as const);
     const options = shuffle([
@@ -605,7 +605,7 @@ function genCoinValue(): SchoolProblem {
  * generators are shuffled and the first fourteen are used, so the kinds
  * and their order change every test and Alan can't memorize the sequence.
  * Fourteen problems, like the school test. */
-const GENERATORS: (() => SchoolProblem)[] = [
+export const GENERATORS: (() => SchoolProblem)[] = [
   // Lesson 9 (two-digit word problems).
   genMissing,
   genYesNo,
@@ -2358,7 +2358,13 @@ export function SchoolTestScreen({ onHome }: { onHome: () => void }) {
 
   const problem = problems[idx];
   const answer = answers[idx] ?? defaultAnswer(problem);
-  const setAnswer = (a: AnswerState) => setAnswers((m) => ({ ...m, [idx]: a }));
+  const setAnswer = (a: AnswerState) => {
+    setAnswers((m) => ({ ...m, [idx]: a }));
+    if (checked[idx]) {
+      setChecked((m) => { const next = { ...m }; delete next[idx]; return next; });
+      setResults((m) => { const next = { ...m }; delete next[idx]; return next; });
+    }
+  };
 
   const check = () => {
     const g = grade(problem, answer);

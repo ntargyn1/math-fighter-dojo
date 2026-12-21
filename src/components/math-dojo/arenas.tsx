@@ -19,7 +19,7 @@ export const arenaName = (id: ArenaId) => ARENAS.find((a) => a.id === id)?.name 
 
 /** Boss campaign rotates arenas per boss; final boss gets the volcano. */
 export const arenaForBoss = (index: number): ArenaId =>
-  (["bamboo", "beach", "snow", "sunset", "volcano"] as ArenaId[])[Math.min(index, 4)];
+  (["bamboo", "beach", "snow", "sunset", "volcano"] as ArenaId[])[Math.max(0, Math.min(index, 4))];
 
 function DojoScene() {
   return (
