@@ -2420,9 +2420,9 @@ export function SchoolTestScreen({ onHome }: { onHome: () => void }) {
 
   if (done) {
     return (
-      <div className="flex min-h-screen flex-col items-center gap-4 bg-[var(--dojo-bg)] px-4 py-8">
+      <div className="flex min-h-screen flex-col items-center gap-4 screen-bg px-4 py-8">
         <div className="text-5xl">📝</div>
-        <h2 className="text-center text-3xl font-black text-[var(--dojo-primary)]">
+        <h2 className="font-display title-pop text-center text-4xl">
           You got {score} out of {problems.length}!
         </h2>
         <p className="text-center text-base text-foreground/70">
@@ -2460,7 +2460,7 @@ export function SchoolTestScreen({ onHome }: { onHome: () => void }) {
     <>
       {/* Empty side margins are a drawing canvas too (wide screens only). */}
       <MarginCanvas resetKey={idx} />
-      <div className="relative z-10 mx-auto flex min-h-screen w-full flex-col gap-3 bg-[var(--dojo-bg)] px-3 py-4 md:max-w-3xl lg:max-w-4xl">
+      <div className="relative z-10 mx-auto flex min-h-screen w-full flex-col gap-3 screen-bg px-3 py-4 md:max-w-3xl lg:max-w-4xl">
       <div className="flex items-center justify-between px-1">
         <div>
           <h2 className="text-2xl font-black text-[var(--dojo-primary)]">Unit 2 Practice Test</h2>

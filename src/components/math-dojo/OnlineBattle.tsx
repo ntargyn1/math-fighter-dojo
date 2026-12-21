@@ -541,7 +541,7 @@ export function OnlineBattle() {
     return (
       <main className="min-h-dvh bg-gradient-to-b from-indigo-950 via-purple-950 to-stone-950 px-4 py-6 text-white">
         <div className="mx-auto flex max-w-md flex-col items-center gap-5">
-          <h1 className="text-center text-3xl font-black">🥊 Math Fighting Dojo<br /><span className="text-amber-400">Online Battle</span></h1>
+          <h1 className="font-display title-pop text-center text-4xl">🥊 Math Fighting Dojo<br /><span className="text-amber-400">Online Battle</span></h1>
           <p className="text-center text-sm text-white/70">Same question race — first correct answer strikes! Dad gets harder math. 😎</p>
 
           <label className="w-full text-sm font-bold">Your name
@@ -638,7 +638,7 @@ export function OnlineBattle() {
             {snap.phase === "question" && myQ && (
               <section className="rounded-3xl bg-white/10 p-4">
                 <div className="mb-3 flex items-center justify-between">
-                  <p className="text-4xl font-black">{myQ.text} = ?</p>
+                  <p className="font-display text-5xl">{myQ.text} = ?</p>
                   <p className={`text-2xl font-black ${roundLeft != null && roundLeft <= 5 ? "text-red-400" : "text-white/70"}`}>⏱ {roundLeft}</p>
                 </div>
                 {hostLocked && <p className="mb-2 font-bold text-amber-300">Dad handicap: buttons unlock in a moment… 🐢</p>}

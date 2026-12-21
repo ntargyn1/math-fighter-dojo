@@ -214,7 +214,7 @@ export function TrainingScreen({ level, onHome }: { level: number; onHome: () =>
   const accuracy = asked ? Math.round((firstTry / asked) * 100) : 0;
 
   return (
-    <div className="flex min-h-screen flex-col items-center bg-[var(--dojo-bg)] px-5 py-5">
+    <div className="flex min-h-screen flex-col items-center screen-bg px-5 py-5">
       {phase === "done" && <Confetti />}
       <div className="flex w-full max-w-sm items-center justify-between">
         <button type="button" onClick={onHome} className="text-sm font-bold text-[var(--dojo-primary)]">← Home</button>
@@ -244,7 +244,7 @@ export function TrainingScreen({ level, onHome }: { level: number; onHome: () =>
         <motion.div className="mt-6 w-full max-w-sm rounded-3xl bg-white/80 p-6 text-center shadow-lg"
           initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring" }}>
           <div className="text-4xl">🏯🎉</div>
-          <div className="mt-2 text-3xl font-black text-[var(--dojo-primary)]">Dojo complete!</div>
+          <div className="mt-2 font-display title-pop text-4xl">Dojo complete!</div>
           <div className="mt-4 grid grid-cols-2 gap-3 text-lg font-bold">
             <div className="rounded-2xl bg-[var(--dojo-secondary)] p-3">🎯 {accuracy}%<div className="text-xs font-semibold opacity-70">first-try right</div></div>
             <div className="rounded-2xl bg-[var(--dojo-secondary)] p-3">🔥 {best}<div className="text-xs font-semibold opacity-70">best streak</div></div>
