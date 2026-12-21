@@ -77,7 +77,7 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
     // Dec 20 2026: Alan regenerated in Kazakhstan-flag shirt (blue tee,
     // gold sun-and-eagle emblem, variant A chosen by Nurlan) — all 12
     // strips via Krea (Kling strikes, Seedance states), height ~255px.
-    idle: strip("/sprites/alan-idle-v7.png", 12, true, 12),
+    idle: strip("/sprites/alan-idle-v8.png", 12, true, 12),
     intro: strip("/sprites/alan-intro-v3.png", 10, false, 12),
     // Jab is the SHARK BITE: shark teeth, transform into a shark in the
     // same blue tee, lunge bite, transform back. 21f @ 10fps.
