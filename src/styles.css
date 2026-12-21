@@ -1,3 +1,4 @@
+@import url("https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Luckiest+Guy&display=swap");
 @import "tailwindcss" source(none);
 @source "../src";
 @import "tw-animate-css";
@@ -158,4 +159,33 @@
 @keyframes dojo-sprite {
   from { transform: translateX(0); }
   to { transform: translateX(var(--sprite-end)); }
+}
+
+/* ---- Cartoon game typography + UI (Dec 20 2026 overnight redesign,
+   Nurlan: "сделай сразу текст дизайна тоже под игру") ---- */
+body { font-family: "Fredoka", system-ui, sans-serif; }
+.font-display { font-family: "Luckiest Guy", "Fredoka", system-ui, sans-serif; letter-spacing: 0.02em; }
+.title-pop {
+  color: #fff;
+  -webkit-text-stroke: 2px #7c2d12;
+  text-shadow: 0 3px 0 #c62828, 0 6px 0 rgba(124,45,18,.55), 0 10px 22px rgba(0,0,0,.35);
+}
+.heading-pop { text-shadow: 0 2px 0 rgba(255,255,255,.85), 0 4px 10px rgba(0,0,0,.18); }
+.btn-chunky {
+  border: 3px solid rgba(0,0,0,.28);
+  box-shadow: 0 6px 0 rgba(0,0,0,.35), inset 0 2px 0 rgba(255,255,255,.45);
+  text-shadow: 0 2px 0 rgba(0,0,0,.25);
+}
+.btn-chunky:active { box-shadow: 0 2px 0 rgba(0,0,0,.35), inset 0 2px 0 rgba(255,255,255,.45); transform: translateY(4px) scale(.98); }
+.card-pop {
+  background: linear-gradient(180deg, rgba(255,255,255,.96), rgba(255,248,230,.94));
+  border: 3px solid rgba(124,45,18,.35);
+  box-shadow: 0 8px 0 rgba(0,0,0,.18), 0 18px 34px rgba(0,0,0,.22);
+}
+.hp-frame { border: 3px solid rgba(0,0,0,.45); box-shadow: inset 0 2px 5px rgba(0,0,0,.35), 0 3px 0 rgba(0,0,0,.25); }
+.hp-fill { background-image: linear-gradient(180deg, rgba(255,255,255,.55), rgba(255,255,255,0) 45%, rgba(0,0,0,.18)); }
+.screen-bg {
+  background:
+    radial-gradient(120% 70% at 50% -10%, rgba(255,255,255,.75), rgba(255,255,255,0) 55%),
+    linear-gradient(180deg, #7dd3fc 0%, #bae6fd 42%, #fef3c7 100%);
 }

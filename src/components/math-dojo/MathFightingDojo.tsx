@@ -7,6 +7,7 @@ import { SchoolTestScreen } from "./SchoolTest";
 import { Fighter, IdleSprite, SpriteStrip, DASH_MS, LUNGE_MS, preloadAllStrips, type FighterState, type AttackMove } from "./Fighter";
 import { CHARACTERS, MONSTER_BOOGER, type CharacterId } from "./spriteConfig";
 import { BOSSES, defeatBoss, loadUnlocked, type BossDef } from "./campaign";
+import { ARENAS, ArenaBackground, ArenaThumb, arenaForBoss, arenaName, type ArenaId } from "./arenas";
 
 type Screen =
   | "home"
@@ -1039,18 +1040,23 @@ function Arena({
   banner,
   bossEmoji,
   characters,
+  arena = "dojo",
 }: {
   fx: FightFx;
   leftColor: string;
   rightColor: string;
   banner?: React.ReactNode;
   bossEmoji?: string;
+  arena?: ArenaId;
   /** Two-player picks; when omitted the classic Alan (bottom) vs Bayan (top). */
   characters?: { bottom?: CharacterId; top?: CharacterId };
 }) {
   return (
-    <div className="relative flex aspect-[16/10] w-full items-end justify-between overflow-hidden rounded-3xl bg-white/50 px-3 pb-3 shadow-inner">
-      <div className="absolute inset-x-6 bottom-3 h-1 rounded-full bg-foreground/15" />
+    <div className="relative flex aspect-[16/10] w-full items-end justify-between overflow-hidden rounded-[2rem] border-4 border-black/30 px-3 pb-3 shadow-[0_10px_0_rgba(0,0,0,0.22),0_24px_40px_rgba(0,0,0,0.3)]">
+      <ArenaBackground arena={arena} />
+      <div className="pointer-events-none absolute left-3 top-2 z-10 rounded-full bg-black/35 px-3 py-0.5 text-[11px] font-bold uppercase tracking-wider text-white">
+        {arenaName(arena)}
+      </div>
       {banner && <div className="absolute inset-x-0 top-2 z-10 flex justify-center">{banner}</div>}
       <FighterSlot fx={fx} side="bottom" color={leftColor} character={characters?.bottom} />
       <FighterSlot fx={fx} side="top" color={rightColor} bossEmoji={bossEmoji} character={characters?.top} />
@@ -1078,7 +1084,7 @@ function Arena({
               initial={{ scale: 0, rotate: -15 }}
               animate={{ scale: [0, 1.4, 1, 1], opacity: [0, 1, 1, 0] }}
               transition={{ duration: 1.2, times: [0, 0.3, 0.7, 1], ease: "easeOut" }}
-              className="text-7xl font-black text-red-600"
+              className="font-display text-8xl text-red-600"
               style={{ textShadow: "0 4px 0 white, 0 -4px 0 white, 4px 0 0 white, -4px 0 0 white, 0 8px 24px rgba(0,0,0,0.25)" }}
             >
               VS
@@ -1104,7 +1110,7 @@ function KOOverlay({ show }: { show: boolean }) {
             initial={{ scale: 0, rotate: -20 }}
             animate={{ scale: 1, rotate: 0 }}
             transition={{ type: "spring", stiffness: 260, damping: 9, delay: 0.25 }}
-            className="text-8xl font-black text-[var(--dojo-danger)]"
+            className="font-display text-9xl text-[var(--dojo-danger)]"
             style={{ textShadow: "0 4px 0 white, 0 -4px 0 white, 4px 0 0 white, -4px 0 0 white" }}
           >
             K.O.!
@@ -1121,15 +1127,15 @@ function HealthBar({ value, max, color, label }: { value: number; max: number; c
   const pct = Math.max(0, Math.min(100, (value / max) * 100));
   return (
     <div className="w-full">
-      <div className="mb-1 flex justify-between text-sm font-bold text-foreground">
+      <div className="heading-pop mb-1 flex justify-between text-base font-bold text-foreground">
         <span>{label}</span>
         <span>
           {Math.max(0, Math.round(value))}/{max}
         </span>
       </div>
-      <div className="h-4 w-full overflow-hidden rounded-full border-2 border-foreground/20 bg-muted">
+      <div className="hp-frame h-6 w-full overflow-hidden rounded-full bg-black/40">
         <motion.div
-          className="h-full"
+          className="hp-fill h-full rounded-full"
           animate={{ width: `${pct}%` }}
           transition={{ duration: 0.4, ease: "easeOut" }}
           style={{ backgroundColor: color }}
@@ -1169,7 +1175,7 @@ function BeltBadge({ wins }: { wins: number }) {
 function FastMeter({ streak }: { streak: number }) {
   return (
     <div className="flex items-center gap-2">
-      <span className="text-xs font-bold text-foreground">FAST</span>
+      <span className="font-display text-sm text-foreground">SUPER</span>
       {[0, 1, 2].map((i) => (
         <motion.div
           key={i}
@@ -1196,7 +1202,7 @@ export function BigButton({
   disabled?: boolean;
   small?: boolean;
 }) {
-  const base = `w-full rounded-2xl ${small ? "px-4 py-3 text-lg" : "px-6 py-5 text-2xl"} font-black shadow-lg active:scale-95 transition-transform disabled:opacity-60 disabled:active:scale-100`;
+  const base = `btn-chunky font-display w-full rounded-3xl ${small ? "px-4 py-3 text-lg" : "px-6 py-4 text-[26px] leading-tight"} transition-transform disabled:opacity-60`;
   const styles: Record<string, string> = {
     primary: "bg-[var(--dojo-primary)] text-[var(--dojo-primary-foreground)]",
     secondary:
@@ -1222,8 +1228,8 @@ export function BigButton({
 
 function PunchPicker({ onPick, title, heavy, light, medium }: { onPick: (p: PunchKind) => void; title: string; heavy?: { label: string; emoji: string }; light?: { label: string; emoji: string }; medium?: { label: string; emoji: string } }) {
   return (
-    <div className="flex w-full flex-col gap-2 rounded-3xl bg-white/70 p-3 shadow-inner">
-      <div className="text-center text-base font-black text-[var(--dojo-primary)]">{title}</div>
+    <div className="card-pop flex w-full flex-col gap-2 rounded-[2rem] p-3">
+      <div className="font-display text-center text-xl text-[var(--dojo-primary)]">{title}</div>
       <div className="grid grid-cols-3 gap-2">
       {(Object.keys(PUNCHES) as PunchKind[]).map((k) => {
         const p = k === "heavy" && heavy ? { ...PUNCHES[k], ...heavy } : k === "light" && light ? { ...PUNCHES[k], ...light } : k === "medium" && medium ? { ...PUNCHES[k], ...medium } : PUNCHES[k];
@@ -1235,7 +1241,7 @@ function PunchPicker({ onPick, title, heavy, light, medium }: { onPick: (p: Punc
               sfx.click();
               onPick(k);
             }}
-            className={`flex min-w-0 flex-col items-center gap-1 rounded-2xl px-2 py-3 text-center shadow-lg active:scale-95 transition-transform ${
+            className={`btn-chunky flex min-w-0 flex-col items-center gap-1 rounded-3xl px-2 py-3 text-center transition-transform ${
               k === "light"
                 ? "bg-[var(--dojo-secondary)] text-[var(--dojo-secondary-foreground)]"
                 : k === "medium"
@@ -1244,7 +1250,7 @@ function PunchPicker({ onPick, title, heavy, light, medium }: { onPick: (p: Punc
             }`}
           >
             <span className="text-3xl leading-none">{p.emoji}</span>
-            <span className="text-sm font-black leading-tight">{p.label}</span>
+            <span className="font-display text-[15px] leading-tight">{p.label}</span>
             <span className="text-[11px] font-bold leading-tight">
               Hit -{p.damage}
               <br />
@@ -1285,14 +1291,14 @@ function QuestionCard({
   const isFastWindow =
     timerTotal == null ? timeRemaining <= FAST_ANSWER_THRESHOLD : timerTotal - timeRemaining <= FAST_ANSWER_THRESHOLD;
   return (
-    <div className="relative flex w-full flex-col items-center gap-2 rounded-3xl bg-white/70 p-3 shadow-inner">
+    <div className="card-pop relative flex w-full flex-col items-center gap-2 rounded-[2rem] p-3">
       <AnimatePresence>
         {flash && (
           <motion.div
             initial={{ opacity: 0, scale: 0.8 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0 }}
-            className="absolute inset-0 z-10 flex items-center justify-center rounded-3xl bg-[var(--dojo-accent)]/90 px-2 text-center text-2xl font-black text-[var(--dojo-accent-foreground)]"
+            className="font-display absolute inset-0 z-10 flex items-center justify-center rounded-[2rem] bg-[var(--dojo-accent)]/95 px-2 text-center text-3xl text-[var(--dojo-accent-foreground)]"
           >
             {flash}
           </motion.div>
@@ -1312,7 +1318,7 @@ function QuestionCard({
           {headerText ? ` • ${headerText}` : ""}
         </div>
       </div>
-      <div className="text-4xl font-black text-[var(--dojo-primary)]">
+      <div className="font-display heading-pop text-5xl text-[var(--dojo-primary)]">
         {question.prompt ?? `${question.a} ${question.operator} ${question.b} = ?`}
       </div>
       <div className="grid w-full grid-cols-3 gap-2">
@@ -1415,6 +1421,8 @@ function HomeScreen({
   wins,
   character,
   onCharacter,
+  arena,
+  onArena,
   onPlay,
   onTwoPlayer,
   onTrain,
@@ -1425,6 +1433,8 @@ function HomeScreen({
   wins: number;
   character: CharacterId;
   onCharacter: (c: CharacterId) => void;
+  arena: ArenaId;
+  onArena: (a: ArenaId) => void;
   onPlay: () => void;
   onTwoPlayer: () => void;
   onTrain: () => void;
@@ -1433,25 +1443,28 @@ function HomeScreen({
   onSettings: () => void;
 }) {
   return (
-    <div className="flex min-h-screen flex-col items-center justify-between bg-[var(--dojo-bg)] px-6 py-8">
-      <div className="flex flex-col items-center gap-2 pt-4">
-        <div className="text-5xl">🥋</div>
-        <h1 className="text-center text-4xl font-black leading-tight text-[var(--dojo-primary)]">
+    <div className="screen-bg flex min-h-screen flex-col items-center gap-4 px-4 py-6">
+      <div className="flex flex-col items-center gap-1 pt-2">
+        <h1 className="font-display title-pop text-center text-[52px] leading-[0.95]">
           Math Fighting
           <br />
           Dojo
         </h1>
         <BeltBadge wins={wins} />
-        <p className="mt-1 text-center text-base text-foreground/70">Pick a punch. Solve it. Strike!</p>
+        <p className="heading-pop mt-1 text-center text-lg font-semibold text-foreground/80">Pick a punch. Solve it. Strike!</p>
       </div>
 
-      <div className="flex w-full items-end justify-center gap-4 py-4">
-        <motion.div className="h-28 w-[105px]" animate={{ y: [0, -6, 0] }} transition={{ repeat: Infinity, duration: 1.2 }}>
+      {/* Hero face-off inside the chosen arena */}
+      <div className="relative flex aspect-[16/8] w-full max-w-sm items-end justify-center gap-6 overflow-hidden rounded-[2rem] border-4 border-black/30 pb-2 shadow-[0_10px_0_rgba(0,0,0,0.22),0_24px_40px_rgba(0,0,0,0.3)]">
+        <ArenaBackground arena={arena} />
+        <motion.div className="relative z-10 h-32 w-[120px]" animate={{ y: [0, -6, 0] }} transition={{ repeat: Infinity, duration: 1.2 }}>
           <HeroSprite character={character} />
         </motion.div>
-        <div className="self-center text-4xl">⚔️</div>
+        <div className="font-display relative z-10 self-center text-5xl text-red-600" style={{ textShadow: "0 3px 0 white, 0 6px 14px rgba(0,0,0,0.35)" }}>
+          VS
+        </div>
         <motion.div
-          className="h-28 w-[105px]"
+          className="relative z-10 h-32 w-[120px]"
           animate={{ y: [0, -6, 0] }}
           transition={{ repeat: Infinity, duration: 1.2, delay: 0.6 }}
         >
@@ -1459,45 +1472,64 @@ function HomeScreen({
         </motion.div>
       </div>
 
-      <div className="w-full max-w-sm">
-        <div className="text-center text-sm font-black text-foreground/70">Your fighter</div>
-        <div className="mt-1 flex justify-center gap-1">
+      <div className="card-pop w-full max-w-sm rounded-[2rem] p-3">
+        <div className="font-display text-center text-xl text-[var(--dojo-primary)]">Your fighter</div>
+        <div className="mt-2 grid grid-cols-5 gap-1.5">
           {(Object.keys(CHARACTER_NAMES) as CharacterId[]).map((c) => (
             <button
               key={c}
               type="button"
               onClick={() => onCharacter(c)}
-              className={`flex flex-col items-center rounded-2xl px-1 py-1 ${character === c ? "bg-white shadow" : "opacity-70"}`}
-              style={character === c ? { boxShadow: `0 0 0 4px ${CHARACTER_THEME[c].color}` } : undefined}
+              className={`flex flex-col items-center rounded-2xl px-0.5 py-1 transition-transform active:scale-95 ${character === c ? "bg-white" : "bg-white/40 opacity-75"}`}
+              style={character === c ? { boxShadow: `0 0 0 4px ${CHARACTER_THEME[c].color}, 0 5px 0 rgba(0,0,0,0.25)` } : undefined}
             >
               <div className="h-14 w-12">
                 <HeroSprite character={c} />
               </div>
-              <div className="text-xs font-black">{CHARACTER_NAMES[c]}</div>
+              <div className="text-xs font-bold">{CHARACTER_NAMES[c]}</div>
+            </button>
+          ))}
+        </div>
+        <div className="font-display mt-3 text-center text-xl text-[var(--dojo-primary)]">Arena</div>
+        <div className="mt-2 grid grid-cols-3 gap-1.5">
+          {ARENAS.map((a) => (
+            <button
+              key={a.id}
+              type="button"
+              onClick={() => onArena(a.id)}
+              className={`overflow-hidden rounded-2xl transition-transform active:scale-95 ${arena === a.id ? "" : "opacity-70"}`}
+              style={arena === a.id ? { boxShadow: "0 0 0 4px var(--dojo-accent), 0 5px 0 rgba(0,0,0,0.25)" } : undefined}
+            >
+              <div className="aspect-[16/9] w-full">
+                <ArenaThumb arena={a.id} />
+              </div>
+              <div className="bg-white/90 py-0.5 text-[11px] font-bold leading-tight">{a.name}</div>
             </button>
           ))}
         </div>
       </div>
 
-      <div className="flex w-full max-w-sm flex-col gap-3">
+      <div className="flex w-full max-w-sm flex-col gap-3 pb-2">
         <BigButton onClick={onPlay} variant="primary">
           ▶ Single Battle
         </BigButton>
         <BigButton onClick={onCampaign} variant="primary">
           🗺️ Boss Campaign
         </BigButton>
-        <BigButton onClick={onTwoPlayer} variant="p2">
-          👥 Two Players
-        </BigButton>
-        <BigButton onClick={onSchoolTest} variant="answer">
-          📝 School Test
-        </BigButton>
-        <BigButton onClick={onTrain} variant="secondary">
-          🧠 Training
-        </BigButton>
-        <BigButton onClick={onSettings} variant="secondary">
-          ⚙️ Settings
-        </BigButton>
+        <div className="grid grid-cols-2 gap-3">
+          <BigButton onClick={onTwoPlayer} variant="p2" small>
+            👥 Two Players
+          </BigButton>
+          <BigButton onClick={onSchoolTest} variant="answer" small>
+            📝 School Test
+          </BigButton>
+          <BigButton onClick={onTrain} variant="secondary" small>
+            🧠 Training
+          </BigButton>
+          <BigButton onClick={onSettings} variant="secondary" small>
+            ⚙️ Settings
+          </BigButton>
+        </div>
       </div>
     </div>
   );
@@ -1513,10 +1545,12 @@ function BattleScreen({
   onDefeat,
   onHome,
   boss,
+  arena = "dojo",
 }: {
   level: number;
   wins: number;
   character?: CharacterId;
+  arena?: ArenaId;
   onVictory: () => void;
   onDefeat: () => void;
   onHome: () => void;
@@ -1682,14 +1716,14 @@ function BattleScreen({
   round.timeoutRef.current = () => void finish(false);
 
   return (
-    <motion.div animate={fx.stage} className="flex min-h-screen flex-col gap-2 bg-[var(--dojo-bg)] px-3 py-3">
+    <motion.div animate={fx.stage} className="flex min-h-screen flex-col gap-2 screen-bg px-3 py-3">
       <KOOverlay show={fx.ko !== null} />
       <div className="flex justify-center">
         <BeltBadge wins={wins} />
       </div>
       <HealthBar value={npcHealth} max={boss?.hp ?? START_NPC_HEALTH} color="var(--dojo-danger)" label={boss ? `${boss.emoji} ${boss.name}` : "👹 Boss"} />
 
-      <Arena fx={fx} leftColor="var(--dojo-primary)" rightColor="var(--dojo-danger)" bossEmoji={boss?.emoji} characters={{ bottom: character }} />
+      <Arena fx={fx} arena={arena} leftColor="var(--dojo-primary)" rightColor="var(--dojo-danger)" bossEmoji={boss?.emoji} characters={{ bottom: character }} />
 
       <div className="flex flex-1 flex-col items-center justify-end gap-2">
         <FastMeter streak={streak} />
@@ -1741,10 +1775,10 @@ function BattleScreen({
 function CampaignScreen({ onBack, onSelect }: { onBack: () => void; onSelect: (index: number) => void }) {
   const [unlocked] = useState(loadUnlocked);
   return (
-    <div className="flex min-h-screen flex-col items-center gap-4 bg-[var(--dojo-bg)] px-6 py-8">
+    <div className="flex min-h-screen flex-col items-center gap-4 screen-bg px-6 py-8">
       <div className="flex flex-col items-center gap-1 pt-4">
         <div className="text-5xl">🗺️</div>
-        <h1 className="text-center text-3xl font-black text-[var(--dojo-primary)]">Boss Campaign</h1>
+        <h1 className="font-display title-pop text-center text-5xl">Boss Campaign</h1>
         <p className="text-center text-sm text-foreground/70">Defeat each boss to unlock the next!</p>
       </div>
       <div className="flex w-full max-w-sm flex-col gap-3">
@@ -1757,13 +1791,13 @@ function CampaignScreen({ onBack, onSelect }: { onBack: () => void; onSelect: (i
               type="button"
               disabled={locked}
               onClick={() => onSelect(i)}
-              className={`flex items-center gap-4 rounded-2xl p-4 text-left shadow-lg transition-transform ${
-                locked ? "bg-muted opacity-50" : "bg-white active:scale-95"
+              className={`flex items-center gap-4 rounded-[1.75rem] border-[3px] border-black/25 p-4 text-left shadow-[0_6px_0_rgba(0,0,0,0.25)] transition-transform ${
+                locked ? "bg-white/50 opacity-50" : "card-pop active:translate-y-1"
               }`}
             >
               <span className="text-5xl">{locked ? "🔒" : b.emoji}</span>
               <span>
-                <span className="block text-lg font-black text-foreground">
+                <span className="font-display block text-xl text-foreground">
                   {i + 1}. {b.name} {done ? "✅" : ""}
                 </span>
                 <span className="block text-sm text-foreground/70">{b.tagline}</span>
@@ -1786,7 +1820,7 @@ function CampaignScreen({ onBack, onSelect }: { onBack: () => void; onSelect: (i
 
 function LevelSlider({ label, value, onChange, accent }: { label: string; value: number; onChange: (n: number) => void; accent: string }) {
   return (
-    <div className="w-full rounded-3xl bg-white/70 p-4 shadow-inner">
+    <div className="card-pop w-full rounded-[2rem] p-4">
       <div className="flex justify-between text-lg font-black" style={{ color: accent }}>
         <span>{label}</span>
         <span className="text-right text-sm">{levelDescription(value)}</span>
@@ -1827,8 +1861,8 @@ const CHARACTER_THEME: Record<CharacterId, { color: string; emoji: string }> = {
 /** Two-player fighter pick: three buttons, the selected one highlighted. */
 function CharacterPicker({ label, value, onChange, accent }: { label: string; value: CharacterId; onChange: (c: CharacterId) => void; accent: string }) {
   return (
-    <div className="w-full rounded-3xl bg-white/70 p-4 shadow-inner">
-      <div className="text-lg font-black" style={{ color: accent }}>{label}</div>
+    <div className="card-pop w-full rounded-[2rem] p-4">
+      <div className="font-display text-xl" style={{ color: accent }}>{label}</div>
       <div className="mt-3 flex flex-wrap gap-2">
         {(Object.keys(CHARACTER_NAMES) as CharacterId[]).map((c) => (
           <button
@@ -1850,8 +1884,10 @@ function TwoPlayerBattleScreen({
   level,
   onFinish,
   onHome,
+  arena = "dojo",
 }: {
   level: number;
+  arena?: ArenaId;
   onFinish: (winner: PlayerId) => void;
   onHome: () => void;
 }) {
@@ -2043,8 +2079,8 @@ function TwoPlayerBattleScreen({
 
   if (setup) {
     return (
-      <div className="flex min-h-screen flex-col items-center gap-4 bg-[var(--dojo-bg)] px-6 py-8">
-        <h2 className="text-3xl font-black text-[var(--dojo-primary)]">Two Players</h2>
+      <div className="flex min-h-screen flex-col items-center gap-4 screen-bg px-6 py-8">
+        <h2 className="font-display title-pop text-5xl">Two Players</h2>
         <p className="text-center text-sm text-foreground/70">
           Each player picks their fighter and their own level. Damage is the same for everyone — level only changes how hard the math is!
         </p>
@@ -2119,7 +2155,7 @@ function TwoPlayerBattleScreen({
   };
 
   return (
-    <motion.div animate={fx.stage} className="flex min-h-screen flex-col gap-2 bg-[var(--dojo-bg)] px-3 py-3">
+    <motion.div animate={fx.stage} className="flex min-h-screen flex-col gap-2 screen-bg px-3 py-3">
       <KOOverlay show={fx.ko !== null} />
       <HealthBar value={health.player2} max={TP_START_HEALTH} color={CHARACTER_THEME[chars.player2].color} label={`${CHARACTER_THEME[chars.player2].emoji} Player 2 • ${CHARACTER_NAMES[chars.player2]} • Lv ${levels.player2}`} />
       {zone("player2")}
@@ -2127,6 +2163,7 @@ function TwoPlayerBattleScreen({
       <div className="flex flex-1 flex-col justify-center">
         <Arena
           fx={fx}
+          arena={arena}
           leftColor={CHARACTER_THEME[chars.player1].color}
           rightColor={CHARACTER_THEME[chars.player2].color}
           characters={{ bottom: chars.player1, top: chars.player2 }}
@@ -2164,7 +2201,7 @@ function ResultScreen({
   const belt = getBelt(wins);
   const newBelt = isWin && BELTS.some((b) => b.min === wins && wins > 0);
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center gap-5 bg-[var(--dojo-bg)] px-6 py-10">
+    <div className="flex min-h-screen flex-col items-center justify-center gap-5 screen-bg px-6 py-10">
       <motion.div
         initial={{ scale: 0, rotate: -30 }}
         animate={{ scale: 1, rotate: 0 }}
@@ -2173,7 +2210,7 @@ function ResultScreen({
       >
         {isWin ? "🏆" : "💪"}
       </motion.div>
-      <h2 className="text-center text-4xl font-black text-[var(--dojo-primary)]">{isWin ? "Victory!" : "Try Again!"}</h2>
+      <h2 className="font-display title-pop text-center text-6xl">{isWin ? "Victory!" : "Try Again!"}</h2>
       <p className="text-center text-base text-foreground/70">
         {isWin ? "You crushed the boss with math power!" : "You're getting stronger. One more try!"}
       </p>
@@ -2212,7 +2249,7 @@ function TwoPlayerResultScreen({ winner, onRetry, onHome }: { winner: PlayerId; 
       >
         🏆
       </motion.div>
-      <h2 className={`text-center text-4xl font-black ${isP1 ? "text-sky-600" : "text-pink-600"}`}>
+      <h2 className={`font-display title-pop text-center text-6xl ${isP1 ? "text-sky-600" : "text-pink-600"}`}>
         {isP1 ? "Player 1 Wins!" : "Player 2 Wins!"}
       </h2>
       <div className="flex w-full max-w-sm flex-col gap-3">
@@ -2233,11 +2270,11 @@ function SettingsScreen({ level, setLevel, onHome }: { level: number; setLevel: 
   const [mute, setMute] = useState(false);
   useEffect(() => setMute(isMuted()), []);
   return (
-    <div className="flex min-h-screen flex-col items-center bg-[var(--dojo-bg)] px-6 py-8">
-      <h2 className="text-3xl font-black text-[var(--dojo-primary)]">Settings</h2>
+    <div className="flex min-h-screen flex-col items-center screen-bg px-6 py-8">
+      <h2 className="font-display title-pop text-5xl">Settings</h2>
       <p className="mt-1 text-sm text-foreground/70">Pick a starting level.</p>
-      <div className="mt-6 w-full max-w-sm rounded-3xl bg-white/70 p-6 shadow-inner">
-        <div className="text-center text-2xl font-black text-[var(--dojo-primary)]">Level {level}</div>
+      <div className="card-pop mt-6 w-full max-w-sm rounded-[2rem] p-6">
+        <div className="font-display text-center text-3xl text-[var(--dojo-primary)]">Level {level}</div>
         <input type="range" min={1} max={40} value={level} onChange={(e) => setLevel(Number(e.target.value))} className="mt-4 w-full" />
         <div className="mt-2 flex justify-between text-xs font-bold text-foreground/60">
           <span>1</span>
@@ -2287,6 +2324,7 @@ export function MathFightingDojo() {
   const [wins, setWins] = useState(0);
   const [character, setCharacter] = useState<CharacterId>("alan");
   const [campaignBoss, setCampaignBoss] = useState(0);
+  const [arena, setArena] = useState<ArenaId>("dojo");
 
   useEffect(() => {
     setWins(loadWins());
@@ -2294,7 +2332,13 @@ export function MathFightingDojo() {
     if (savedLevel >= 1) setCurrentLevelState(clampLevel(savedLevel));
     const saved = window.localStorage.getItem("mfd-character");
     if (saved && saved in CHARACTER_NAMES) setCharacter(saved as CharacterId);
+    const savedArena = window.localStorage.getItem("mfd-arena");
+    if (savedArena && ARENAS.some((a) => a.id === savedArena)) setArena(savedArena as ArenaId);
   }, []);
+  const pickArena = (a: ArenaId) => {
+    setArena(a);
+    window.localStorage.setItem("mfd-arena", a);
+  };
   const pickCharacter = (c: CharacterId) => {
     setCharacter(c);
     window.localStorage.setItem("mfd-character", c);
@@ -2326,6 +2370,8 @@ export function MathFightingDojo() {
               wins={wins}
               character={character}
               onCharacter={pickCharacter}
+              arena={arena}
+              onArena={pickArena}
               onPlay={startBattle}
               onTwoPlayer={startTwoPlayer}
               onTrain={() => setScreen("training")}
@@ -2339,6 +2385,7 @@ export function MathFightingDojo() {
               level={currentLevel}
               wins={wins}
               character={character}
+              arena={arena}
               onVictory={() => {
                 const w = wins + 1;
                 setWins(w);
@@ -2353,6 +2400,7 @@ export function MathFightingDojo() {
           {screen === "two-player" && (
             <TwoPlayerBattleScreen
               level={currentLevel}
+              arena={arena}
               onFinish={(w) => {
                 setTpWinner(w);
                 setScreen("two-player-result");
@@ -2378,6 +2426,7 @@ export function MathFightingDojo() {
               wins={wins}
               character={character}
               boss={BOSSES[campaignBoss]}
+              arena={arenaForBoss(campaignBoss)}
               onVictory={() => {
                 defeatBoss(campaignBoss);
                 setScreen("campaign");
