@@ -217,7 +217,7 @@ export function TrainingScreen({ level, onHome }: { level: number; onHome: () =>
     <div className="flex min-h-screen flex-col items-center screen-bg px-5 py-5">
       {phase === "done" && <Confetti />}
       <div className="flex w-full max-w-sm items-center justify-between">
-        <button type="button" onClick={onHome} className="text-sm font-bold text-[var(--dojo-primary)]">← Home</button>
+        <button type="button" onClick={onHome} className="min-h-[44px] px-2 text-sm font-bold text-[var(--dojo-primary)]">← Home</button>
         <h2 className="text-2xl font-black text-[var(--dojo-primary)]">🏯 Build the Dojo</h2>
         <span className="text-sm font-bold text-foreground/70">🔥 {streak}</span>
       </div>

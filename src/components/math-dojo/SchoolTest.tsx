@@ -1677,7 +1677,7 @@ function ProblemView({
                       <button
                         type="button"
                         onClick={() => set(i, v)}
-                        className={`h-9 w-9 rounded-full border-2 text-base font-black transition-transform active:scale-95 ${
+                        className={`h-11 w-11 rounded-full border-2 text-base font-black transition-transform active:scale-95 ${
                           vals[i] === v ? "border-[var(--dojo-primary)] bg-[var(--dojo-primary)] text-white" : "border-foreground/40 bg-white text-foreground"
                         }`}
                       >
@@ -1968,7 +1968,7 @@ function ProblemView({
                       <button
                         type="button"
                         onClick={() => set(i, v)}
-                        className={`h-9 w-9 rounded-full border-2 text-base font-black transition-transform active:scale-95 ${
+                        className={`h-11 w-11 rounded-full border-2 text-base font-black transition-transform active:scale-95 ${
                           vals[i] === v ? "border-[var(--dojo-primary)] bg-[var(--dojo-primary)] text-white" : "border-foreground/40 bg-white text-foreground"
                         }`}
                       >
@@ -2054,7 +2054,7 @@ function ProblemView({
                       <button
                         type="button"
                         onClick={() => set(i, v)}
-                        className={`h-9 w-9 rounded-full border-2 text-base font-black transition-transform active:scale-95 ${
+                        className={`h-11 w-11 rounded-full border-2 text-base font-black transition-transform active:scale-95 ${
                           vals[i] === v ? "border-[var(--dojo-primary)] bg-[var(--dojo-primary)] text-white" : "border-foreground/40 bg-white text-foreground"
                         }`}
                       >
@@ -2461,7 +2461,7 @@ export function SchoolTestScreen({ onHome }: { onHome: () => void }) {
       {/* Empty side margins are a drawing canvas too (wide screens only). */}
       <MarginCanvas resetKey={idx} />
       <div className="relative z-10 mx-auto flex min-h-screen w-full flex-col gap-3 screen-bg px-3 py-4 md:max-w-3xl lg:max-w-4xl">
-      <div className="flex items-center justify-between px-1">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-1">
         <div>
           <h2 className="text-2xl font-black text-[var(--dojo-primary)]">Unit 2 Practice Test</h2>
           <p className="text-sm font-bold text-foreground/60">Solve the problems. • Form: Practice</p>
@@ -2471,7 +2471,7 @@ export function SchoolTestScreen({ onHome }: { onHome: () => void }) {
             type="button"
             onClick={() => setShowHistory(true)}
             aria-label="Past tests"
-            className="rounded-full bg-white px-3 py-1 text-sm font-black text-foreground shadow transition-transform active:scale-95"
+            className="min-h-[44px] rounded-full bg-white px-3 py-2 text-sm font-black text-foreground shadow transition-transform active:scale-95"
           >
             📅 History
           </button>
@@ -2489,7 +2489,7 @@ export function SchoolTestScreen({ onHome }: { onHome: () => void }) {
                 type="button"
                 onClick={() => setShowHistory(false)}
                 aria-label="Close history"
-                className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-foreground/30 text-base font-black text-foreground transition-transform active:scale-95"
+                className="flex h-11 w-11 items-center justify-center rounded-full border-2 border-foreground/30 text-base font-black text-foreground transition-transform active:scale-95"
               >
                 ✕
               </button>
@@ -2525,7 +2525,7 @@ export function SchoolTestScreen({ onHome }: { onHome: () => void }) {
               <button
                 type="button"
                 onClick={undoCheck}
-                className="mt-2 block rounded-full bg-white px-3 py-1 text-sm font-black text-amber-900 shadow transition-transform active:scale-95"
+                className="mt-2 block min-h-[44px] rounded-full bg-white px-3 py-2 text-sm font-black text-amber-900 shadow transition-transform active:scale-95"
               >
                 ↩️ Oops — accidental tap, let me fix it
               </button>
@@ -2563,7 +2563,7 @@ export function SchoolTestScreen({ onHome }: { onHome: () => void }) {
           </div>
         )}
       </div>
-      <button type="button" onClick={onHome} className="text-sm font-bold text-foreground/60 underline">
+      <button type="button" onClick={onHome} className="min-h-[44px] px-4 text-sm font-bold text-foreground/60 underline">
         Back to home
       </button>
       </div>

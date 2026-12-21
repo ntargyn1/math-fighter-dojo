@@ -142,7 +142,7 @@ export function WritingPad({ label, height = 360 }: { label?: string; height?: n
         <button
           type="button"
           onClick={() => setTool("pen")}
-          className={`rounded-full px-4 py-2 text-base font-black ${
+          className={`min-h-[44px] rounded-full px-4 py-2 text-base font-black ${
             tool === "pen" ? "bg-[var(--dojo-primary)] text-white" : "bg-white/70 text-foreground/70"
           }`}
         >
@@ -151,7 +151,7 @@ export function WritingPad({ label, height = 360 }: { label?: string; height?: n
         <button
           type="button"
           onClick={() => setTool("eraser")}
-          className={`rounded-full px-4 py-2 text-base font-black ${
+          className={`min-h-[44px] rounded-full px-4 py-2 text-base font-black ${
             tool === "eraser" ? "bg-[var(--dojo-primary)] text-white" : "bg-white/70 text-foreground/70"
           }`}
         >
@@ -160,14 +160,14 @@ export function WritingPad({ label, height = 360 }: { label?: string; height?: n
         <button
           type="button"
           onClick={clear}
-          className="rounded-full bg-white/70 px-4 py-2 text-base font-black text-foreground/70"
+          className="min-h-[44px] rounded-full bg-white/70 px-4 py-2 text-base font-black text-foreground/70"
         >
           🗑 Clear
         </button>
         <button
           type="button"
           onClick={() => setExpanded((v) => !v)}
-          className="ml-auto rounded-full bg-white/70 px-4 py-2 text-base font-black text-foreground/70"
+          className="ml-auto min-h-[44px] rounded-full bg-white/70 px-4 py-2 text-base font-black text-foreground/70"
         >
           {expanded ? "✕ Close" : "⛶ Full screen"}
         </button>
@@ -379,7 +379,7 @@ export function MarginCanvas({ resetKey }: { resetKey: number }) {
         <button
           type="button"
           onClick={() => setTool("pen")}
-          className={`rounded-full px-4 py-2 text-base font-black shadow ${
+          className={`min-h-[44px] rounded-full px-4 py-2 text-base font-black shadow ${
             tool === "pen" ? "bg-[var(--dojo-primary)] text-white" : "bg-white/70 text-foreground/70"
           }`}
         >
@@ -388,7 +388,7 @@ export function MarginCanvas({ resetKey }: { resetKey: number }) {
         <button
           type="button"
           onClick={() => setTool("eraser")}
-          className={`rounded-full px-4 py-2 text-base font-black shadow ${
+          className={`min-h-[44px] rounded-full px-4 py-2 text-base font-black shadow ${
             tool === "eraser" ? "bg-[var(--dojo-primary)] text-white" : "bg-white/70 text-foreground/70"
           }`}
         >
@@ -397,7 +397,7 @@ export function MarginCanvas({ resetKey }: { resetKey: number }) {
         <button
           type="button"
           onClick={clear}
-          className="rounded-full bg-white/70 px-4 py-2 text-base font-black text-foreground/70 shadow"
+          className="min-h-[44px] rounded-full bg-white/70 px-4 py-2 text-base font-black text-foreground/70 shadow"
         >
           🗑 Clear
         </button>

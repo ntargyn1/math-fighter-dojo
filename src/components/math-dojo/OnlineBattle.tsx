@@ -530,7 +530,7 @@ export function OnlineBattle() {
     <div className="flex flex-wrap justify-center gap-2">
       {CHARACTERS.map((c) => (
         <button key={c.id} onClick={() => setMyChar(c.id)}
-          className={`${btn} px-3 py-2 text-sm ${myChar === c.id ? "bg-amber-400 text-stone-900" : "bg-white/15 text-white"}`}>
+          className={`${btn} min-h-[44px] px-3 py-2 text-sm ${myChar === c.id ? "bg-amber-400 text-stone-900" : "bg-white/15 text-white"}`}>
           {c.label}
         </button>
       ))}
@@ -542,6 +542,7 @@ export function OnlineBattle() {
       <main className="min-h-dvh bg-gradient-to-b from-indigo-950 via-purple-950 to-stone-950 px-4 py-6 text-white">
         <div className="mx-auto flex max-w-md flex-col items-center gap-5">
           <h1 className="font-display title-pop text-center text-4xl">🥊 Math Fighting Dojo<br /><span className="text-amber-400">Online Battle</span></h1>
+          <a href="/" className="flex min-h-[44px] items-center px-4 text-sm font-bold text-white/70 underline">← Back to home</a>
           <p className="text-center text-sm text-white/70">Same question race — first correct answer strikes! Dad gets harder math. 😎</p>
 
           <label className="w-full text-sm font-bold">Your name
@@ -663,6 +664,7 @@ export function OnlineBattle() {
           </>
         )}
         {status && <p className="text-center font-bold text-amber-300">{status}</p>}
+        <a href="/" className="flex min-h-[44px] items-center justify-center px-4 text-sm font-bold text-white/70 underline">← Back to home</a>
       </div>
     </main>
   );
