@@ -353,6 +353,19 @@ describe("super block hang regression (Dec 21 2026)", () => {
   });
 });
 
+describe("attack buttons return after first hit (Dec 21 2026)", () => {
+  it("duplicate intro play is deduped in the fx queue", () => {
+    const src = readFileSync(join(__dirname, "../MathFightingDojo.tsx"), "utf8");
+    // StrictMode remount plays intro twice; queueing the second
+    // intro re-set state intro->intro in one batch, Fighter's
+    // effect never reran, and every later play() (hit) queued
+    // forever — phase stuck in resolving, no attack buttons,
+    // in boss campaign and single battle alike.
+    expect(src).toContain('s === "intro" && cur.current[side] === "intro" && ends.current[side]');
+    expect(src).toContain("return ends.current[side]!.p");
+  });
+});
+
 describe("Yuki ice encasement (Dec 21 2026)", () => {
   it("freeze persists as crystal and shatters before defender chooses", () => {
     const src = readFileSync(join(__dirname, "../MathFightingDojo.tsx"), "utf8");

@@ -393,6 +393,14 @@ function useFightFx() {
       ends.current[side]?.r();
       ends.current[side] = null;
     }
+    // StrictMode remount plays the battle intro twice: the second
+    // play("intro") queued behind the first, then re-set state
+    // intro -> intro in one React batch, so Fighter's effect never
+    // reran and its promise never resolved — every later play() on
+    // that side (hit after the first strike) queued forever and
+    // attack buttons never returned (Dec 21 2026, boss + single).
+    // Dedupe: same intro already playing = same promise.
+    if (s === "intro" && cur.current[side] === "intro" && ends.current[side]) return ends.current[side]!.p;
     if (s !== "ko") while (ends.current[side]) await ends.current[side]!.p;
     if (cur.current[side] === "ko") return;
     ends.current[side]?.r();
