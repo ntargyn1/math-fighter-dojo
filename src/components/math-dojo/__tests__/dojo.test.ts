@@ -290,7 +290,8 @@ describe("audit regressions", () => {
 });
 
 // ---------- classic fighting mechanics (SF/MK/Tekken, Dec 21 2026) ----------
-import { ROUNDS_TO_WIN, ROUND_TIME_SEC, ROUND_PLAYER_HP, ROUND_NPC_HP, clampMeter, meterFull, meterGainDealing, meterGainTaking, CHIP_LIGHT, CHIP_SUPER_BLOCKED, comboMultiplier, repeatMultiplier, isRage, scaledDamage, timeOverWinner, isPerfect, roundLabel, WIN_QUOTES, DIFFICULTIES, DEFAULT_DIFFICULTY, isDifficultyId, scaledCounter, scaledNpcMeterGain } from "../mechanics";
+import { ROUNDS_TO_WIN, ROUND_TIME_SEC, ROUND_PLAYER_HP, ROUND_NPC_HP, clampMeter, meterFull, meterGainDealing, meterGainTaking, CHIP_LIGHT, CHIP_SUPER_BLOCKED, comboMultiplier, repeatMultiplier, isRage, scaledDamage, timeOverWinner, isPerfect, roundLabel, WIN_QUOTES} from "../mechanics";
+import { GRADES, DEFAULT_GRADE, isGrade, gradeProfile, generateGradeQuestion, scaledCounter, scaledNpcMeterGain } from "../grades";
 
 describe("fighting mechanics", () => {
   it("best of 3, 99s round timer, scaled round HP", () => {
@@ -359,52 +360,56 @@ describe("Yuki ice encasement (Dec 21 2026)", () => {
   });
 });
 
-describe("single-battle difficulty (Dec 21 2026)", () => {
-  it("Fighter is Normal: shipped balance unchanged", () => {
-    const d = DIFFICULTIES.fighter;
-    expect(DEFAULT_DIFFICULTY).toBe("fighter");
-    expect(d.npcHp).toBe(ROUND_NPC_HP);
-    expect(scaledCounter(10, d)).toBe(10);
-    expect(scaledCounter(25, d)).toBe(25);
-    expect(d.timeoutCounter).toBe(5);
-    expect(d.npcSuperDamage).toBe(55);
-    expect(d.timerBonusSec).toBe(0);
-    expect(d.levelOffset).toBe(0);
-    expect(scaledNpcMeterGain(20, d)).toBe(20);
-    expect(d.racketChance).toBe(0.25);
-    expect(d.racketDamage).toBe(15);
+describe("grade 1-8 selector (Dec 21 2026)", () => {
+  it("default Grade 2 (Alan), validation 1-8 only", () => {
+    expect(DEFAULT_GRADE).toBe(2);
+    expect(GRADES).toEqual([1,2,3,4,5,6,7,8]);
+    expect(isGrade(5)).toBe(true);
+    expect(isGrade(0)).toBe(false);
+    expect(isGrade(9)).toBe(false);
+    expect(isGrade(2.5)).toBe(false);
   });
-  it("Rookie forgiving, Champion harder on every axis", () => {
-    const r = DIFFICULTIES.rookie, c = DIFFICULTIES.champion;
-    expect(r.npcHp).toBeLessThan(DIFFICULTIES.fighter.npcHp);
-    expect(c.npcHp).toBeGreaterThan(DIFFICULTIES.fighter.npcHp);
-    expect(scaledCounter(25, r)).toBe(13);
-    expect(scaledCounter(25, c)).toBe(38);
-    expect(r.timeoutCounter).toBe(0);
-    expect(c.timeoutCounter).toBeGreaterThan(5);
-    expect(r.timerBonusSec).toBeGreaterThan(0);
-    expect(c.timerBonusSec).toBeLessThan(0);
-    expect(r.levelOffset).toBeLessThan(0);
-    expect(c.levelOffset).toBeGreaterThan(0);
-    expect(scaledNpcMeterGain(20, r)).toBeLessThan(20);
-    expect(scaledNpcMeterGain(20, c)).toBeGreaterThan(20);
-    expect(r.racketChance).toBeLessThan(0.25);
-    expect(c.racketChance).toBeGreaterThan(0.25);
+  it("NPC strength and timer scale gently with grade; G5 = old Normal", () => {
+    const g1 = gradeProfile(1), g5 = gradeProfile(5), g8 = gradeProfile(8);
+    expect(g5.npcHp).toBe(ROUND_NPC_HP);
+    expect(scaledCounter(25, g5)).toBe(25);
+    expect(g1.npcHp).toBeLessThan(g5.npcHp);
+    expect(g8.npcHp).toBeGreaterThan(g5.npcHp);
+    expect(g1.questionSec).toBeGreaterThan(g5.questionSec);
+    expect(g8.questionSec).toBeLessThan(g5.questionSec);
+    expect(g1.timeoutCounter).toBe(0);
+    expect(scaledNpcMeterGain(20, g1)).toBeLessThan(20);
+    expect(scaledNpcMeterGain(20, g8)).toBeGreaterThan(20);
   });
-  it("persisted value validation", () => {
-    expect(isDifficultyId("rookie")).toBe(true);
-    expect(isDifficultyId("champion")).toBe(true);
-    expect(isDifficultyId("hard")).toBe(false);
-    expect(isDifficultyId(null)).toBe(false);
+  it("questions stay in grade curriculum, answers exact, options valid", () => {
+    for (const g of GRADES) {
+      for (let i = 0; i < 400; i++) {
+        const shift = [-1, 0, 1][i % 3];
+        const qq = generateGradeQuestion(g, shift);
+        expect(Number.isFinite(qq.correctAnswer)).toBe(true);
+        if (!qq.prompt) {
+          const expectAns = qq.operator === "+" ? qq.a + qq.b : qq.operator === "-" ? qq.a - qq.b : qq.operator === "×" ? qq.a * qq.b : qq.a / qq.b;
+          expect(qq.correctAnswer).toBe(expectAns);
+          if (g === 1) { expect(qq.a).toBeLessThanOrEqual(20); expect(qq.correctAnswer).toBeLessThanOrEqual(20); }
+          if (g === 2) { expect(qq.a).toBeLessThanOrEqual(100); expect(qq.correctAnswer).toBeLessThanOrEqual(100); expect(qq.correctAnswer).toBeGreaterThanOrEqual(0); }
+          if (g === 3) { expect(["×","÷"]).toContain(qq.operator); }
+        } else {
+          expect(qq.prompt.length).toBeGreaterThan(3);
+          if (g <= 3) throw new Error(`grade ${g} should not use prompt questions`);
+        }
+        const opts = generateOptions(qq.correctAnswer, qq as never);
+        expect(opts).toHaveLength(3);
+        expect(new Set(opts).size).toBe(3);
+        expect(opts).toContain(qq.correctAnswer);
+      }
+    }
   });
-  it("wired: home selector, localStorage, battle values", () => {
+  it("wired: home grade grid, localStorage, battle uses grade questions", () => {
     const src = readFileSync(join(__dirname, "../MathFightingDojo.tsx"), "utf8");
-    expect(src).toContain("mfd-difficulty");
-    expect(src).toContain("difficulty.npcHp");
-    expect(src).toContain("difficulty.racketChance");
-    expect(src).toContain("scaledCounter(r.counter, difficulty)");
-    expect(src).toContain("level + difficulty.levelOffset");
-    expect(src).toContain("difficulty.timerBonusSec");
-    expect(src).toContain("scaledNpcMeterGain");
+    expect(src).toContain("mfd-grade");
+    expect(src).toContain("generateGradeQuestion(grade");
+    expect(src).toContain("GRADE_TOPICS[grade]");
+    expect(src).not.toContain("mfd-difficulty");
+    expect(src).not.toContain("Rookie");
   });
 });

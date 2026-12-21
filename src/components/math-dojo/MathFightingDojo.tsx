@@ -8,7 +8,8 @@ import { Fighter, IdleSprite, SpriteStrip, DASH_MS, LUNGE_MS, preloadAllStrips, 
 import { CHARACTERS, MONSTER_BOOGER, type CharacterId } from "./spriteConfig";
 import { BOSSES, defeatBoss, loadUnlocked, pickBossAttack, type BossAttackKind, type BossDef } from "./campaign";
 import { ARENAS, ArenaBackground, ArenaThumb, arenaForBoss, arenaName, type ArenaId } from "./arenas";
-import { ROUNDS_TO_WIN, ROUND_TIME_SEC, ROUND_PLAYER_HP, ROUND_NPC_HP, ROUND_TP_HP, clampMeter, meterFull, meterGainDealing, meterGainTaking, METER_CORRECT_BONUS, METER_BLOCK_BONUS, CHIP_LIGHT, CHIP_SUPER_BLOCKED, isRage, scaledDamage, timeOverWinner, isPerfect, roundLabel, WIN_QUOTES, DIFFICULTIES, DEFAULT_DIFFICULTY, isDifficultyId, scaledCounter, scaledNpcMeterGain, type Difficulty, type DifficultyId } from "./mechanics";
+import { ROUNDS_TO_WIN, ROUND_TIME_SEC, ROUND_PLAYER_HP, ROUND_NPC_HP, ROUND_TP_HP, clampMeter, meterFull, meterGainDealing, meterGainTaking, METER_CORRECT_BONUS, METER_BLOCK_BONUS, CHIP_LIGHT, CHIP_SUPER_BLOCKED, isRage, scaledDamage, timeOverWinner, isPerfect, roundLabel, WIN_QUOTES} from "./mechanics";
+import { GRADES, GRADE_TOPICS, DEFAULT_GRADE, isGrade, gradeProfile, generateGradeQuestion, scaledCounter, scaledNpcMeterGain, type Grade, type GradeProfile } from "./grades";
 
 type Screen =
   | "home"
@@ -205,10 +206,15 @@ export function generateOptions(correct: number, q?: Question): number[] {
   if (q && q.operator === "×") {
     // neighbors in the times tables: (a±1)×b, a×(b±1)
     cands.push((q.a - 1) * q.b, (q.a + 1) * q.b, q.a * (q.b - 1), q.a * (q.b + 1), correct - 2, correct + 2);
+  } else if (!Number.isInteger(correct)) {
+    cands.push(correct - 0.1, correct + 0.1, correct - 1, correct + 1, correct - 0.01, correct + 0.01);
   } else {
     cands.push(correct - 1, correct + 1, correct - 2, correct + 2);
   }
-  const pool = cands.filter((c) => c >= 0 && c !== correct).sort(() => Math.random() - 0.5);
+  const pool = cands
+    .map((c) => Math.round(c * 100) / 100)
+    .filter((c) => (c >= 0 || correct < 0) && c !== correct)
+    .sort(() => Math.random() - 0.5);
   for (const c of pool) {
     if (set.size >= 3) break;
     set.add(c);
@@ -1650,8 +1656,8 @@ function HomeScreen({
   onCharacter,
   arena,
   onArena,
-  difficulty,
-  onDifficulty,
+  grade,
+  onGrade,
   onPlay,
   onTwoPlayer,
   onTrain,
@@ -1664,8 +1670,8 @@ function HomeScreen({
   onCharacter: (c: CharacterId) => void;
   arena: ArenaId;
   onArena: (a: ArenaId) => void;
-  difficulty: DifficultyId;
-  onDifficulty: (d: DifficultyId) => void;
+  grade: Grade;
+  onGrade: (g: Grade) => void;
   onPlay: () => void;
   onTwoPlayer: () => void;
   onTrain: () => void;
@@ -1741,20 +1747,19 @@ function HomeScreen({
       </div>
 
       <div className="card-pop w-full max-w-sm rounded-[2rem] p-3">
-        <div className="font-display text-center text-xl text-[var(--dojo-primary)]">Difficulty</div>
-        <div className="mt-2 grid grid-cols-3 gap-1.5">
-          {(Object.values(DIFFICULTIES)).map((d) => (
+        <div className="font-display text-center text-xl text-[var(--dojo-primary)]">Grade</div>
+        <div className="mt-2 grid grid-cols-4 gap-1.5">
+          {GRADES.map((g) => (
             <button
-              key={d.id}
+              key={g}
               type="button"
-              onClick={() => onDifficulty(d.id)}
-              aria-pressed={difficulty === d.id}
-              className={`flex flex-col items-center rounded-2xl px-1 py-2 transition-transform active:scale-95 ${difficulty === d.id ? "bg-white" : "bg-white/40 opacity-75"}`}
-              style={difficulty === d.id ? { boxShadow: "0 0 0 4px var(--dojo-accent), 0 5px 0 rgba(0,0,0,0.25)" } : undefined}
+              onClick={() => onGrade(g)}
+              aria-pressed={grade === g}
+              className={`flex flex-col items-center rounded-2xl px-1 py-2 transition-transform active:scale-95 ${grade === g ? "bg-white" : "bg-white/40 opacity-75"}`}
+              style={grade === g ? { boxShadow: "0 0 0 4px var(--dojo-accent), 0 5px 0 rgba(0,0,0,0.25)" } : undefined}
             >
-              <span className="text-2xl">{d.emoji}</span>
-              <span className="font-display text-base leading-tight">{d.name}</span>
-              <span className="text-[11px] font-bold text-foreground/60">{d.sub}</span>
+              <span className="font-display text-2xl leading-tight">{g}</span>
+              <span className="text-[10px] font-bold leading-tight text-foreground/60">{GRADE_TOPICS[g]}</span>
             </button>
           ))}
         </div>
@@ -1800,14 +1805,14 @@ function BattleScreen({
   onHome,
   boss,
   arena = "dojo",
-  difficulty = DIFFICULTIES[DEFAULT_DIFFICULTY],
+  grade = DEFAULT_GRADE,
 }: {
   level: number;
   wins: number;
   character?: CharacterId;
   arena?: ArenaId;
-  /** Single-battle difficulty; campaign bosses ignore it. */
-  difficulty?: Difficulty;
+  /** School grade 1-8: math + NPC strength. Campaign bosses ignore it. */
+  grade?: Grade;
   onVictory: () => void;
   onDefeat: () => void;
   onHome: () => void;
@@ -1815,6 +1820,7 @@ function BattleScreen({
    * and the fight is a single round (boss HP is the whole match). */
   boss?: BossDef;
 }) {
+  const difficulty: GradeProfile = gradeProfile(grade);
   const maxPlayer = boss ? START_PLAYER_HEALTH : ROUND_PLAYER_HP;
   const maxNpc = boss?.hp ?? difficulty.npcHp;
   const [playerHealth, setPlayerHealth] = useState(maxPlayer);
@@ -2026,8 +2032,8 @@ function BattleScreen({
       await wait(1100);
       if (!mounted.current) return;
       setFlash(null);
-      const q = boss ? boss.gen() : generateQuestion(level + difficulty.levelOffset);
-      setPendingSuper({ q, options: generateOptions(q.correctAnswer, q), left: boss ? SUPER_BLOCK_SECONDS : Math.max(6, SUPER_BLOCK_SECONDS + difficulty.timerBonusSec) });
+      const q = boss ? boss.gen() : generateGradeQuestion(grade, 1);
+      setPendingSuper({ q, options: generateOptions(q.correctAnswer, q), left: boss ? SUPER_BLOCK_SECONDS : Math.max(8, difficulty.questionSec) });
       return;
     }
     setStreak(r.newStreak);
@@ -2035,7 +2041,7 @@ function BattleScreen({
     let me = playerHealth;
     if (r.hit && !r.ultimate && round.punch === "heavy" && character === "alan" && !boss && Math.random() < difficulty.racketChance) {
       // Bayan NPC sometimes defends herself with the tennis racket.
-      // Fighter: 25% and -15 (balance audit Dec 21); difficulty scales both.
+      // Grade scales both (G5 = 25% / -16).
       sfx.whoosh();
       me -= difficulty.racketDamage;
       setPlayerHealth(me);
@@ -2098,7 +2104,7 @@ function BattleScreen({
       setPlayerHealth(me);
       setMeter((m) => clampMeter(m + meterGainTaking(counter)));
       r.label = bossAttack ? `${bossAttack.tier === "super" ? "SUPER! " : ""}${boss!.name}: ${bossAttack.name}! -${counter}` : npcSuper ? `👹 BOSS SUPER! -${counter}` : timedOut && r.counter === 0 ? (counter > 0 ? `⏰ Too slow! Boss hits you -${counter}` : "⏰ Too slow! No hit this time.") : r.label.replace(/-\d+$/, `-${counter}`);
-      if (counter <= 0) await wait(300); // Rookie timeout: no hit, just the label
+      if (counter <= 0) await wait(300); // Grade 1-2 timeout: no hit, just the label
       else if (character === "alan" && !boss && round.punch === "heavy" && !timedOut) await fx.clipperDeflect("bottom");
       else await fx.strike("top", `-${counter}`, true, round.punch === "heavy" || npcSuper ? "booger" : "kick", "hit", bossAttack ? bossAttack.kind : "none");
     } else {
@@ -2163,7 +2169,7 @@ function BattleScreen({
             question={pendingSuper.q}
             options={pendingSuper.options}
             timeRemaining={pendingSuper.left}
-            timerTotal={boss ? SUPER_BLOCK_SECONDS : Math.max(6, SUPER_BLOCK_SECONDS + difficulty.timerBonusSec)}
+            timerTotal={boss ? SUPER_BLOCK_SECONDS : Math.max(8, difficulty.questionSec)}
             timerColor="var(--dojo-danger)"
             onAnswer={(v) => void resolveSuper(v === pendingSuper.q.correctAnswer)}
             disabled={false}
@@ -2172,11 +2178,11 @@ function BattleScreen({
           />
         ) : round.phase === "choose" ? (
           <PunchPicker
-            title={boss ? `Choose your punch!` : `Round ${roundNum} — choose your punch! (${difficulty.emoji} ${difficulty.name} • Level ${clampLevel(level + difficulty.levelOffset)})`}
+            title={boss ? `Choose your punch!` : `Round ${roundNum} — choose your punch! (Grade ${grade} • ${GRADE_TOPICS[grade]})`}
             light={lightFor(character)}
             heavy={heavyFor(character)}
             medium={mediumFor(character)}
-            onPick={(p) => (boss ? round.begin(p, 0, { q: boss.gen(), timerSec: boss.timerSec }) : round.begin(p, level + difficulty.levelOffset, undefined, difficulty.timerBonusSec))}
+            onPick={(p) => (boss ? round.begin(p, 0, { q: boss.gen(), timerSec: boss.timerSec }) : round.begin(p, 0, { q: generateGradeQuestion(grade, p === "light" ? -1 : p === "heavy" ? 1 : 0), timerSec: Math.max(7, difficulty.questionSec + (p === "light" ? 3 : p === "heavy" ? -2 : 0)) }))}
           />
         ) : (
           <QuestionCard
@@ -2893,7 +2899,7 @@ export function MathFightingDojo() {
   const [character, setCharacter] = useState<CharacterId>("alan");
   const [campaignBoss, setCampaignBoss] = useState(0);
   const [arena, setArena] = useState<ArenaId>("dojo");
-  const [difficulty, setDifficulty] = useState<DifficultyId>(DEFAULT_DIFFICULTY);
+  const [grade, setGrade] = useState<Grade>(DEFAULT_GRADE);
 
   useEffect(() => {
     setWins(loadWins());
@@ -2904,17 +2910,17 @@ export function MathFightingDojo() {
       if (saved && saved in CHARACTER_NAMES) setCharacter(saved as CharacterId);
       const savedArena = window.localStorage.getItem("mfd-arena");
       if (savedArena && ARENAS.some((a) => a.id === savedArena)) setArena(savedArena as ArenaId);
-      const savedDifficulty = window.localStorage.getItem("mfd-difficulty");
-      if (isDifficultyId(savedDifficulty)) setDifficulty(savedDifficulty);
+      const savedGrade = Number(window.localStorage.getItem("mfd-grade"));
+      if (isGrade(savedGrade)) setGrade(savedGrade);
     } catch { /* private mode / WebView storage throws */ }
   }, []);
   const pickArena = (a: ArenaId) => {
     setArena(a);
     try { window.localStorage.setItem("mfd-arena", a); } catch { /* private mode */ }
   };
-  const pickDifficulty = (d: DifficultyId) => {
-    setDifficulty(d);
-    try { window.localStorage.setItem("mfd-difficulty", d); } catch { /* private mode */ }
+  const pickGrade = (g: Grade) => {
+    setGrade(g);
+    try { window.localStorage.setItem("mfd-grade", String(g)); } catch { /* private mode */ }
   };
   const pickCharacter = (c: CharacterId) => {
     setCharacter(c);
@@ -2949,8 +2955,8 @@ export function MathFightingDojo() {
               onCharacter={pickCharacter}
               arena={arena}
               onArena={pickArena}
-              difficulty={difficulty}
-              onDifficulty={pickDifficulty}
+              grade={grade}
+              onGrade={pickGrade}
               onPlay={startBattle}
               onTwoPlayer={startTwoPlayer}
               onTrain={() => setScreen("training")}
@@ -2965,7 +2971,7 @@ export function MathFightingDojo() {
               wins={wins}
               character={character}
               arena={arena}
-              difficulty={DIFFICULTIES[difficulty]}
+              grade={grade}
               onVictory={() => {
                 const w = wins + 1;
                 setWins(w);
