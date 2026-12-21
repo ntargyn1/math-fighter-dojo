@@ -155,6 +155,20 @@ function randInt(min: number, max: number) {
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const clampLevel = (l: number) => Math.max(1, Math.min(40, l));
 
+
+/** Single-battle opponent choice (Dec 21 2026, Nurlan: could pick own
+ * fighter but not the opponent). "random" resolves per battle to anyone
+ * except the player's own fighter. */
+export type OpponentChoice = CharacterId | "random";
+export const ALL_FIGHTERS: CharacterId[] = ["alan", "bayan", "mateo", "kash", "luca", "kai", "rex", "zara", "yuki", "bolt"];
+export function resolveOpponent(choice: OpponentChoice, player: CharacterId, rand: () => number = Math.random): CharacterId {
+  if (choice !== "random") return choice;
+  const pool = ALL_FIGHTERS.filter((c) => c !== player);
+  return pool[Math.min(pool.length - 1, Math.floor(rand() * pool.length))];
+}
+export const isOpponentChoice = (v: string | null): v is OpponentChoice =>
+  v === "random" || (v !== null && (ALL_FIGHTERS as string[]).includes(v));
+
 export function levelDescription(rawLevel: number): string {
   const l = clampLevel(rawLevel);
   if (l <= 3) return `Level ${l}: + and - 0–10`;
@@ -1654,6 +1668,8 @@ function HomeScreen({
   wins,
   character,
   onCharacter,
+  opponent,
+  onOpponent,
   arena,
   onArena,
   grade,
@@ -1668,6 +1684,8 @@ function HomeScreen({
   wins: number;
   character: CharacterId;
   onCharacter: (c: CharacterId) => void;
+  opponent: OpponentChoice;
+  onOpponent: (c: OpponentChoice) => void;
   arena: ArenaId;
   onArena: (a: ArenaId) => void;
   grade: Grade;
@@ -1679,6 +1697,7 @@ function HomeScreen({
   onSchoolTest: () => void;
   onSettings: () => void;
 }) {
+  const [pickTab, setPickTab] = useState<"you" | "opponent">("you");
   return (
     <div className="screen-bg flex min-h-screen flex-col items-center gap-4 px-4 py-6">
       <div className="flex flex-col items-center gap-1 pt-2">
@@ -1705,27 +1724,68 @@ function HomeScreen({
           animate={{ y: [0, -6, 0] }}
           transition={{ repeat: Infinity, duration: 1.2, delay: 0.6 }}
         >
-          <HeroSprite character={character === "bayan" ? "alan" : "bayan"} mirrored />
+          {opponent === "random" ? (
+            <div className="flex h-full items-center justify-center text-7xl font-black text-white drop-shadow-[0_4px_0_rgba(0,0,0,0.35)]">?</div>
+          ) : (
+            <HeroSprite character={opponent} mirrored />
+          )}
         </motion.div>
       </div>
 
       <div className="card-pop w-full max-w-sm rounded-[2rem] p-3">
-        <div className="font-display text-center text-xl text-[var(--dojo-primary)]">Your fighter</div>
+        <div className="grid grid-cols-2 gap-1.5" role="tablist" aria-label="Pick fighters">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={pickTab === "you"}
+            onClick={() => setPickTab("you")}
+            className={`font-display rounded-2xl px-2 py-2 text-base transition-transform active:scale-95 ${pickTab === "you" ? "bg-[var(--dojo-primary)] text-white" : "bg-white/50 text-foreground/60"}`}
+            style={pickTab === "you" ? { boxShadow: "0 5px 0 rgba(0,0,0,0.25)" } : undefined}
+          >
+            You: {CHARACTER_NAMES[character]}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={pickTab === "opponent"}
+            onClick={() => setPickTab("opponent")}
+            className={`font-display rounded-2xl px-2 py-2 text-base transition-transform active:scale-95 ${pickTab === "opponent" ? "bg-[var(--dojo-danger)] text-white" : "bg-white/50 text-foreground/60"}`}
+            style={pickTab === "opponent" ? { boxShadow: "0 5px 0 rgba(0,0,0,0.25)" } : undefined}
+          >
+            Opponent: {opponent === "random" ? "Random" : CHARACTER_NAMES[opponent]}
+          </button>
+        </div>
         <div className="mt-2 grid grid-cols-5 gap-1.5">
-          {(Object.keys(CHARACTER_NAMES) as CharacterId[]).map((c) => (
+          {pickTab === "opponent" && (
             <button
-              key={c}
               type="button"
-              onClick={() => onCharacter(c)}
-              className={`flex flex-col items-center rounded-2xl px-0.5 py-1 transition-transform active:scale-95 ${character === c ? "bg-white" : "bg-white/40 opacity-75"}`}
-              style={character === c ? { boxShadow: `0 0 0 4px ${CHARACTER_THEME[c].color}, 0 5px 0 rgba(0,0,0,0.25)` } : undefined}
+              onClick={() => onOpponent("random")}
+              aria-pressed={opponent === "random"}
+              className={`flex flex-col items-center justify-center rounded-2xl px-0.5 py-1 transition-transform active:scale-95 ${opponent === "random" ? "bg-white" : "bg-white/40 opacity-75"}`}
+              style={opponent === "random" ? { boxShadow: "0 0 0 4px var(--dojo-danger), 0 5px 0 rgba(0,0,0,0.25)" } : undefined}
             >
-              <div className="h-14 w-12">
-                <HeroSprite character={c} />
-              </div>
-              <div className="text-xs font-bold">{CHARACTER_NAMES[c]}</div>
+              <div className="flex h-14 w-12 items-center justify-center text-4xl">🎲</div>
+              <div className="text-xs font-bold">Random</div>
             </button>
-          ))}
+          )}
+          {ALL_FIGHTERS.map((c) => {
+            const selected = pickTab === "you" ? character === c : opponent === c;
+            return (
+              <button
+                key={c}
+                type="button"
+                aria-pressed={selected}
+                onClick={() => (pickTab === "you" ? onCharacter(c) : onOpponent(c))}
+                className={`flex flex-col items-center rounded-2xl px-0.5 py-1 transition-transform active:scale-95 ${selected ? "bg-white" : "bg-white/40 opacity-75"}`}
+                style={selected ? { boxShadow: `0 0 0 4px ${CHARACTER_THEME[c].color}, 0 5px 0 rgba(0,0,0,0.25)` } : undefined}
+              >
+                <div className="h-14 w-12">
+                  <HeroSprite character={c} mirrored={pickTab === "opponent"} />
+                </div>
+                <div className="text-xs font-bold">{CHARACTER_NAMES[c]}</div>
+              </button>
+            );
+          })}
         </div>
         <div className="font-display mt-3 text-center text-xl text-[var(--dojo-primary)]">Arena</div>
         <div className="mt-2 grid grid-cols-3 gap-1.5">
@@ -1800,6 +1860,7 @@ function BattleScreen({
   level,
   wins,
   character = "alan",
+  opponent = "bayan",
   onVictory,
   onDefeat,
   onHome,
@@ -1810,6 +1871,8 @@ function BattleScreen({
   level: number;
   wins: number;
   character?: CharacterId;
+  /** Single-battle NPC fighter chosen on home (campaign uses boss). */
+  opponent?: CharacterId;
   arena?: ArenaId;
   /** School grade 1-8: math + NPC strength. Campaign bosses ignore it. */
   grade?: Grade;
@@ -2039,7 +2102,7 @@ function BattleScreen({
     setStreak(r.newStreak);
     let npc = npcHealth;
     let me = playerHealth;
-    if (r.hit && !r.ultimate && round.punch === "heavy" && character === "alan" && !boss && Math.random() < difficulty.racketChance) {
+    if (r.hit && !r.ultimate && round.punch === "heavy" && character === "alan" && opponent === "bayan" && !boss && Math.random() < difficulty.racketChance) {
       // Bayan NPC sometimes defends herself with the tennis racket.
       // Grade scales both (G5 = 25% / -16).
       sfx.whoosh();
@@ -2103,10 +2166,10 @@ function BattleScreen({
       me -= counter;
       setPlayerHealth(me);
       setMeter((m) => clampMeter(m + meterGainTaking(counter)));
-      r.label = bossAttack ? `${bossAttack.tier === "super" ? "SUPER! " : ""}${boss!.name}: ${bossAttack.name}! -${counter}` : npcSuper ? `👹 BOSS SUPER! -${counter}` : timedOut && r.counter === 0 ? (counter > 0 ? `⏰ Too slow! Boss hits you -${counter}` : "⏰ Too slow! No hit this time.") : r.label.replace(/-\d+$/, `-${counter}`);
+      r.label = bossAttack ? `${bossAttack.tier === "super" ? "SUPER! " : ""}${boss!.name}: ${bossAttack.name}! -${counter}` : npcSuper ? `${CHARACTER_THEME[opponent].emoji} ${CHARACTER_NAMES[opponent]} SUPER! -${counter}` : timedOut && r.counter === 0 ? (counter > 0 ? `⏰ Too slow! Boss hits you -${counter}` : "⏰ Too slow! No hit this time.") : r.label.replace(/-\d+$/, `-${counter}`);
       if (counter <= 0) await wait(300); // Grade 1-2 timeout: no hit, just the label
-      else if (character === "alan" && !boss && round.punch === "heavy" && !timedOut) await fx.clipperDeflect("bottom");
-      else await fx.strike("top", `-${counter}`, true, round.punch === "heavy" || npcSuper ? "booger" : "kick", "hit", bossAttack ? bossAttack.kind : "none");
+      else if (character === "alan" && opponent === "bayan" && !boss && round.punch === "heavy" && !timedOut) await fx.clipperDeflect("bottom");
+      else await fx.strike("top", `-${counter}`, true, npcSuper && !boss ? ultimateMoveFor(opponent, SUPER_UNLOCK_WINS) : round.punch === "heavy" ? "booger" : round.punch === "medium" ? "kick" : "jab", "hit", bossAttack ? bossAttack.kind : effectFor(opponent, round.punch));
     } else {
       // Blocked light: chip damage (SF) — light is safe, not free.
       setCombo(0);
@@ -2148,17 +2211,17 @@ function BattleScreen({
           </div>
         )}
       </div>
-      <HealthBar value={npcHealth} max={maxNpc} color="var(--dojo-danger)" label={boss ? boss.name : "👹 Boss"} rage={isRage(npcHealth, maxNpc)} />
+      <HealthBar value={npcHealth} max={maxNpc} color="var(--dojo-danger)" label={boss ? boss.name : `${CHARACTER_THEME[opponent].emoji} ${CHARACTER_NAMES[opponent]}`} rage={isRage(npcHealth, maxNpc)} />
       {(
         <div className="flex items-center gap-2 text-xs font-bold text-foreground/60">
-          <span>BOSS SUPER</span>
+          <span>{boss ? "BOSS SUPER" : `${CHARACTER_NAMES[opponent].toUpperCase()} SUPER`}</span>
           <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-black/30">
             <motion.div className={`h-full ${meterFull(npcMeter) ? "animate-pulse bg-[var(--dojo-danger)]" : "bg-orange-400"}`} animate={{ width: `${clampMeter(npcMeter)}%` }} />
           </div>
         </div>
       )}
 
-      <Arena fx={fx} arena={arena} leftColor="var(--dojo-primary)" rightColor="var(--dojo-danger)" boss={boss} characters={{ bottom: character }} />
+      <Arena fx={fx} arena={arena} leftColor="var(--dojo-primary)" rightColor="var(--dojo-danger)" boss={boss} characters={{ bottom: character, top: opponent }} />
 
       <div className="flex flex-1 flex-col items-center justify-end gap-2">
         <SuperMeter meter={meter} streak={streak} combo={combo} />
@@ -2199,7 +2262,7 @@ function BattleScreen({
         )}
       </div>
 
-      <HealthBar value={playerHealth} max={maxPlayer} color="var(--dojo-primary)" label="🧒 You" rage={isRage(playerHealth, maxPlayer)} />
+      <HealthBar value={playerHealth} max={maxPlayer} color="var(--dojo-primary)" label={`${CHARACTER_THEME[character].emoji} You • ${CHARACTER_NAMES[character]}`} rage={isRage(playerHealth, maxPlayer)} />
       <button type="button" onClick={onHome} className="text-sm font-bold text-foreground/60 underline">
         Back to home
       </button>
@@ -2897,6 +2960,8 @@ export function MathFightingDojo() {
   const [tpWinnerChar, setTpWinnerChar] = useState<CharacterId>("alan");
   const [wins, setWins] = useState(0);
   const [character, setCharacter] = useState<CharacterId>("alan");
+  const [opponent, setOpponent] = useState<OpponentChoice>("bayan");
+  const [battleOpponent, setBattleOpponent] = useState<CharacterId>("bayan");
   const [campaignBoss, setCampaignBoss] = useState(0);
   const [arena, setArena] = useState<ArenaId>("dojo");
   const [grade, setGrade] = useState<Grade>(DEFAULT_GRADE);
@@ -2908,6 +2973,8 @@ export function MathFightingDojo() {
       if (savedLevel >= 1) setCurrentLevelState(clampLevel(savedLevel));
       const saved = window.localStorage.getItem("mfd-character");
       if (saved && saved in CHARACTER_NAMES) setCharacter(saved as CharacterId);
+      const savedOpponent = window.localStorage.getItem("mfd-opponent");
+      if (isOpponentChoice(savedOpponent)) setOpponent(savedOpponent);
       const savedArena = window.localStorage.getItem("mfd-arena");
       if (savedArena && ARENAS.some((a) => a.id === savedArena)) setArena(savedArena as ArenaId);
       const savedGrade = Number(window.localStorage.getItem("mfd-grade"));
@@ -2922,6 +2989,10 @@ export function MathFightingDojo() {
     setGrade(g);
     try { window.localStorage.setItem("mfd-grade", String(g)); } catch { /* private mode */ }
   };
+  const pickOpponent = (c: OpponentChoice) => {
+    setOpponent(c);
+    try { window.localStorage.setItem("mfd-opponent", c); } catch { /* private mode */ }
+  };
   const pickCharacter = (c: CharacterId) => {
     setCharacter(c);
     try { window.localStorage.setItem("mfd-character", c); } catch { /* private mode */ }
@@ -2935,6 +3006,7 @@ export function MathFightingDojo() {
   }, []);
 
   const startBattle = () => {
+    setBattleOpponent(resolveOpponent(opponent, character));
     setBattleKey((k) => k + 1);
     setScreen("battle");
   };
@@ -2953,6 +3025,8 @@ export function MathFightingDojo() {
               wins={wins}
               character={character}
               onCharacter={pickCharacter}
+              opponent={opponent}
+              onOpponent={pickOpponent}
               arena={arena}
               onArena={pickArena}
               grade={grade}
@@ -2970,6 +3044,7 @@ export function MathFightingDojo() {
               level={currentLevel}
               wins={wins}
               character={character}
+              opponent={battleOpponent}
               arena={arena}
               grade={grade}
               onVictory={() => {

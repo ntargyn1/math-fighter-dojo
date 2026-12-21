@@ -12,6 +12,9 @@ import {
   generateQuestion,
   generateOptions,
   resolveRound,
+  resolveOpponent,
+  isOpponentChoice,
+  ALL_FIGHTERS,
   levelDescription,
 } from "../MathFightingDojo";
 import { BELTS, getBelt, loadWins } from "../belts";
@@ -411,5 +414,25 @@ describe("grade 1-8 selector (Dec 21 2026)", () => {
     expect(src).toContain("GRADE_TOPICS[grade]");
     expect(src).not.toContain("mfd-difficulty");
     expect(src).not.toContain("Rookie");
+  });
+});
+
+describe("opponent choice", () => {
+  it("explicit opponent is used as-is, mirror allowed if chosen", () => {
+    expect(resolveOpponent("alan", "bayan")).toBe("alan");
+    expect(resolveOpponent("bayan", "bayan")).toBe("bayan");
+  });
+  it("random never picks the player's own fighter", () => {
+    for (const player of ALL_FIGHTERS) {
+      for (let i = 0; i < 50; i++) {
+        expect(resolveOpponent("random", player, () => i / 50)).not.toBe(player);
+      }
+    }
+  });
+  it("persisted choice validation", () => {
+    expect(isOpponentChoice("random")).toBe(true);
+    expect(isOpponentChoice("bolt")).toBe(true);
+    expect(isOpponentChoice("nope")).toBe(false);
+    expect(isOpponentChoice(null)).toBe(false);
   });
 });
