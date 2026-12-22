@@ -7,7 +7,7 @@ import { CHARACTERS, MONSTER_BOOGER, type CharacterId, type StripConfig } from "
  * Procedural motion (lunge, hitstop, knockback, KO fall) runs on the container;
  * the sprite strip inside plays frames with CSS steps(). Only the sprite element is mirrored.
  */
-export type FighterState = "idle" | "intro" | "jab" | "kick" | "booger" | "block" | "hit" | "ko" | "victory" | "super" | "charge" | "extinguisher" | "steak" | "angry" | "chase" | "haircut" | "racket" | "clipperface";
+export type FighterState = "idle" | "intro" | "jab" | "kick" | "booger" | "block" | "hit" | "ko" | "victory" | "super" | "charge" | "extinguisher" | "steak" | "boots" | "dryer" | "magnet" | "angry" | "chase" | "haircut" | "racket" | "clipperface";
 export type AttackMove = "jab" | "kick" | "booger" | "super";
 export type Facing = "left" | "right";
 
@@ -342,6 +342,9 @@ export function Fighter({
         }
         case "extinguisher":
         case "steak":
+        case "boots":
+        case "dryer":
+        case "magnet":
         case "angry":
         case "chase": {
           // Funny super-block strips (Dec 15 2026): real cartoon

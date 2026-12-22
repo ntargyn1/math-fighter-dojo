@@ -137,7 +137,13 @@ const superBlockFor = (c: CharacterId) =>
     ? { prop: "extinguisher", emoji: "🧯", label: "🧯 BLOCKED! The fire is out! Kai is furious! 😡" }
     : c === "rex"
       ? { prop: "steak", emoji: "🥩", label: "🥩 BLOCKED! The T-rex eats the steak instead! 😋" }
-      : null;
+      : c === "zara"
+        ? { prop: "boots", emoji: "🥾", label: "🥾 BLOCKED! Rubber boots! The lightning bounces off! 😂" }
+        : c === "yuki"
+          ? { prop: "dryer", emoji: "💨", label: "💨 BLOCKED! Hair dryer melts the snow! 😂" }
+          : c === "bolt"
+            ? { prop: "magnet", emoji: "🧲", label: "🧲 BLOCKED! The magnet steals the tank shell! 😂" }
+            : null;
 const SUPER_BLOCK_SECONDS = 12;
 
 const ultimateMoveFor = (c: CharacterId, wins: number): AttackMove =>
@@ -617,7 +623,7 @@ function useFightFx() {
     // Real cartoon strips (Dec 15 2026, Nurlan: no emoji props, no
     // wooden animation): defender sprays the extinguisher / throws
     // the steak laughing, attacker rages with steam from the ears.
-    const def = play(defender, prop === "steak" ? "steak" : "extinguisher");
+    const def = play(defender, prop as FighterState);
     // Sequence the gag (Dec 15 2026 frame check): starting both strips
     // together read backwards — Rex was already chewing the steak
     // (chase frame 2, ~170ms) while Kai still held it (steak leaves
@@ -2098,7 +2104,7 @@ function BattleScreen({
       setMeter(0);
       setCombo((c) => c + 1);
       playUltimateAnimation();
-      setFlash(character === "kai" ? "🐉 SUPER! Kai is breathing in… solve to land it!" : "🦖 SUPER! The T-rex is coming… solve to land it!");
+      setFlash("⚡ SUPER! Solve to land it before the funny block!");
       void fx.play("bottom", "charge");
       await wait(1100);
       if (!mounted.current) return;
@@ -2244,7 +2250,7 @@ function BattleScreen({
             timerColor="var(--dojo-danger)"
             onAnswer={(v) => void resolveSuper(v === pendingSuper.q.correctAnswer)}
             disabled={false}
-            headerText={character === "kai" ? "🐉 Land your SUPER before the extinguisher!" : "🦖 Land your SUPER before the steak!"}
+            headerText="⚡ Land your SUPER before the funny block!"
             flash={flash}
           />
         ) : round.phase === "choose" ? (
@@ -2623,7 +2629,7 @@ function TwoPlayerBattleScreen({
       setMeters((m) => ({ ...m, [attacker]: 0 }));
       setCombos((c) => ({ ...c, [attacker]: c[attacker] + 1 }));
       playUltimateAnimation();
-      setFlash(chars[attacker] === "kai" ? "🐉 SUPER! Kai is breathing in… defender, solve to block!" : "🦖 SUPER! The T-rex is coming… defender, solve to block!");
+      setFlash("⚡ SUPER! Defender, solve to funny-block it!");
       void fx.play(sideOf(attacker), "charge"); // frozen transformed wind-up while solving
       await wait(1100);
       if (!mounted.current) return;

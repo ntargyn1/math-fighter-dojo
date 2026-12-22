@@ -40,6 +40,9 @@ export interface CharacterSprites {
    * cartoon strips in the same style — no emoji props. */
   extinguisher?: StripConfig;
   steak?: StripConfig;
+  boots?: StripConfig;
+  dryer?: StripConfig;
+  magnet?: StripConfig;
   angry?: StripConfig;
   /** T-rex chases the thrown steak (funny block vs Rex super). */
   chase?: StripConfig;
@@ -90,6 +93,9 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
     victory: strip("/sprites/alan-victory-v2.png", 12, false, 12),
     extinguisher: strip("/sprites/alan-extinguisher-v2.png", 16, false, 14),
     steak: strip("/sprites/alan-steak-v2.png", 16, false, 13),
+    boots: strip("/sprites/alan-boots-v1.png", 10, false, 14),
+    dryer: strip("/sprites/alan-dryer-v1.png", 8, false, 12),
+    magnet: strip("/sprites/alan-magnet-v1.png", 10, false, 13),
     clipperFace: strip("/sprites/alan-clipperface-v2.png", 12, false, 15),
   },
   bayan: {
@@ -108,7 +114,10 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
     victory: strip("/sprites/bayan-victory-v1.png", 12, false, 12),
     extinguisher: strip("/sprites/bayan-extinguisher-v1.png", 24, false, 21),
     steak: strip("/sprites/bayan-steak-v1.png", 24, false, 23),
-    haircut: [1, 2, 3].map((n) => strip(`/sprites/bayan-haircut${n}-v2.png`, 12, false, 19)).concat(strip("/sprites/bayan-haircut4-v3.png", 12, false, 18)),
+    boots: strip("/sprites/bayan-boots-v1.png", 10, false, 14),
+    dryer: strip("/sprites/bayan-dryer-v1.png", 8, false, 12),
+    magnet: strip("/sprites/bayan-magnet-v1.png", 10, false, 13),
+    haircut: [strip("/sprites/bayan-haircut1-v2.png", 12, false, 19), strip("/sprites/bayan-haircut2-v3.png", 10, false, 13), strip("/sprites/bayan-haircut3-v2.png", 12, false, 19), strip("/sprites/bayan-haircut4-v3.png", 12, false, 18)],
     hairIdle: [1, 2, 3, 4].map((n) => strip(`/sprites/bayan-hairidle${n}-v4.png`, 12, true, 12)),
     racket: strip("/sprites/bayan-racket-v2.png", 12, false, 17),
     baldJab: strip("/sprites/bayan-baldjab-v1.png", 24, false, 12),
@@ -141,8 +150,8 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
   mateo: {
     idle: strip("/sprites/mateo-idle-v12.png", 12, true, 12),
     jab: strip("/sprites/mateo-jab-v9.png", 28, false, 12),
-    kick: strip("/sprites/mateo-kick-v9.png", 20, false, 11),
-    booger: strip("/sprites/mateo-booger-v9.png", 12, false, 28),
+    kick: strip("/sprites/mateo-kick-v10.png", 12, false, 11),
+    booger: strip("/sprites/mateo-booger-v10.png", 10, false, 14),
     block: strip("/sprites/mateo-block-v9.png", 20, true, 12),
     extinguisher: strip("/sprites/mateo-extinguisher-v1.png", 24, false, 21),
     steak: strip("/sprites/mateo-steak-v1.png", 24, false, 23),
@@ -244,6 +253,9 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
     victory: strip("/sprites/kai-victory-v1.png", 12, false, 14),
     super: strip("/sprites/kai-super-v1.png", 18, false, 22),
     steak: strip("/sprites/kai-steak-v1.png", 24, false, 23),
+    boots: strip("/sprites/kai-boots-v1.png", 10, false, 10),
+    dryer: strip("/sprites/kai-dryer-v1.png", 8, false, 10),
+    magnet: strip("/sprites/kai-magnet-v1.png", 10, false, 10),
     angry: strip("/sprites/kai-angry-v1.png", 24, false, 21),
   },
   /** Rex, the dinosaur boy (Dec 15 2026) — second transforming-kid
@@ -280,7 +292,7 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
     booger: strip("/sprites/zara-heavy-v2.png", 12, false, 10), // Thunder Bolt, Kling 4.5 solid bolt
     block: strip("/sprites/zara-block-v1.png", 12, true, 7),
     hit: strip("/sprites/zara-hit-v1.png", 12, false, 8),
-    ko: strip("/sprites/zara-ko-v1.png", 12, false, 11),
+    ko: strip("/sprites/zara-ko-v2.png", 8, false, 9),
     victory: strip("/sprites/zara-victory-v1.png", 14, false, 14),
     super: strip("/sprites/zara-super-v1.png", 16, false, 15),
     extinguisher: strip("/sprites/zara-extinguisher-v1.png", 14, false, 9),
@@ -304,7 +316,7 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
     victory: strip("/sprites/yuki-victory-v1.png", 14, false, 10),
     super: strip("/sprites/yuki-super-v1.png", 14, false, 12),
     extinguisher: strip("/sprites/yuki-extinguisher-v1.png", 14, false, 9),
-    steak: strip("/sprites/yuki-steak-v1.png", 14, false, 8),
+    steak: strip("/sprites/yuki-steak-v2.png", 10, false, 12),
     angry: strip("/sprites/yuki-angry-v1.png", 14, false, 9),
   },
   /** Bolt, the cyborg boy (Dec 20 2026, Nurlan's picks): light
@@ -313,7 +325,7 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
    * Magnet funny block vs his super not built yet. */
   bolt: {
     idle: strip("/sprites/bolt-idle-v2.png", 12, true, 12),
-    jab: strip("/sprites/bolt-jab-v2.png", 14, false, 9),
+    jab: strip("/sprites/bolt-jab-v3.png", 12, false, 9),
     kick: strip("/sprites/bolt-kick-v2.png", 14, false, 10),
     booger: strip("/sprites/bolt-heavy-v2.png", 12, false, 11),
     block: strip("/sprites/bolt-block-v2.png", 15, true, 9),
@@ -322,7 +334,7 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
     victory: strip("/sprites/bolt-victory-v1.png", 14, false, 10),
     super: strip("/sprites/bolt-super-v2.png", 14, false, 12),
     extinguisher: strip("/sprites/bolt-extinguisher-v2.png", 14, false, 9),
-    steak: strip("/sprites/bolt-steak-v2.png", 14, false, 9),
+    steak: strip("/sprites/bolt-steak-v3.png", 10, false, 11),
     angry: strip("/sprites/bolt-angry-v2.png", 14, false, 9),
   },
 };
