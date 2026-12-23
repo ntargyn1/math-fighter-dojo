@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useAnimationControls } from "framer-motion";
 import { sfx, isMuted, setMuted } from "./sound";
+import { ParticleBurst, DustPuff, GroundShadow, buzz, type ParticleKind } from "./juice";
 import { getBelt, loadWins, saveWins, BELTS } from "./belts";
 import { TrainingScreen } from "./Training";
 import { SchoolTestScreen } from "./SchoolTest";
@@ -372,6 +373,20 @@ function useFightFx() {
   const [clipperFlights, setClipperFlights] = useState<Popup[]>([]);
   const [sleighFlights, setSleighFlights] = useState<Popup[]>([]);
   const [bossAttackKind, setBossAttackKind] = useState<BossAttackKind | null>(null);
+  // Juice (Dec 22 2026): themed particles + dust + impact power per side.
+  const [particles, setParticles] = useState<{ id: number; side: Side; kind: ParticleKind; power: number }[]>([]);
+  const [dusts, setDusts] = useState<{ id: number; side: Side }[]>([]);
+  const [impactPower, setImpactPower] = useState<Record<Side, number>>({ top: 1, bottom: 1 });
+  const addParticles = (side: Side, kind: ParticleKind, power: number) => {
+    const id = Date.now() + Math.random();
+    setParticles((x) => [...x, { id, side, kind, power }]);
+    setTimeout(() => setParticles((x) => x.filter((y) => y.id !== id)), 900);
+  };
+  const addDust = (side: Side) => {
+    const id = Date.now() + Math.random();
+    setDusts((x) => [...x, { id, side }]);
+    setTimeout(() => setDusts((x) => x.filter((y) => y.id !== id)), 700);
+  };
   const [frogSide, setFrogSide] = useState<Side | null>(null);
   // Shaved pieces per side (Alan's Barber Clipper, Dec 15 2026): the
   // defender's hairstyle advances one stage per clipper hit and stays
@@ -414,6 +429,7 @@ function useFightFx() {
     const p = new Promise<void>((res) => (r = res));
     ends.current[side] = { p, r };
     cur.current[side] = s;
+    if (s === "charge") sfx.charge();
     setStates((st) => ({ ...st, [side]: s }));
     return p;
   };
@@ -532,6 +548,8 @@ function useFightFx() {
                         ? 680 // Thunder Bolt strikes (dash-in) ~frame 8 of 12f@12
                         : LUNGE_MS
           : 500; // melee strike frames land ~500ms (dash + strip wind-up), not at lunge start
+    const power = move === "super" ? 3 : move === "booger" || move === "kick" ? 2 : 1;
+    if (move === "jab" || move === "kick") { addDust(attacker); sfx.dash(); }
     const atk = play(attacker, move);
     if (bossKind) {
       // Boss counter: projectile/wave/horde travels boss -> player and
@@ -563,6 +581,19 @@ function useFightFx() {
       }, 1150); // throw frame f14@12fps
     }
     await wait(impactMs); // impact frame
+    // Juice at the contact frame: power-scaled hit-stop (via Fighter),
+    // themed particles, dust, impact sound, haptics, trauma shake.
+    setImpactPower((p) => ({ ...p, [defender]: power, [attacker]: power }));
+    const kind: ParticleKind =
+      effect === "fire" || bossKind === "inferno-breath" ? "fire"
+      : effect === "zap" || bossKind === "magic-zap" ? "zap"
+      : effect === "freeze" || effect === "sleigh" ? "snow"
+      : effect === "slime" || bossKind?.startsWith("slime") ? "slime"
+      : effect === "clipper" ? "hair"
+      : effect === "spikes" || effect === "hammer" || bossKind === "rock-throw" || bossKind === "earthquake" || bossKind === "ground-slam" ? "rock"
+      : "stars";
+    if (reaction === "hit") { addParticles(defender, kind, power); addDust(defender); sfx.impact(power, kind); buzz(power); }
+    else sfx.block();
     addFx(defender, text, reaction === "hit");
     if (reaction === "hit" && (move === "booger" || move === "super" || effect === "fire" || effect === "tail" || effect === "spikes" || effect === "zap" || effect === "freeze" || effect === "sleigh" || effect === "drone")) {
       if (effect === "slime") addSlime(defender);
@@ -585,7 +616,10 @@ function useFightFx() {
       setTimeout(() => setFrogSide(null), 2200);
     }
     const def = play(defender, defReaction);
-    if (shake && reaction === "hit") void stage.start({ x: [0, 4, -4, 4, -4, 0], transition: { duration: 0.2 } });
+    if (shake && reaction === "hit") {
+      const a = power >= 3 ? 11 : power === 2 ? 7 : 4; // trauma amplitude, decays
+      void stage.start({ x: [0, a, -a * 0.8, a * 0.55, -a * 0.35, a * 0.18, 0], y: [0, a * 0.4, -a * 0.3, a * 0.2, 0, 0, 0], rotate: [0, a * 0.14, -a * 0.11, a * 0.07, 0, 0, 0], transition: { duration: 0.34 + power * 0.05, ease: "easeOut" } });
+    }
     await Promise.all([atk, def]);
     if (bossKind) setBossAttackKind(null);
   };
@@ -620,6 +654,8 @@ function useFightFx() {
   const funnyBlock = async (attacker: Side, prop: string) => {
     const defender: Side = attacker === "top" ? "bottom" : "top";
     addFx(defender, "BLOCKED!", false);
+    sfx.block();
+    addParticles(defender, prop === "dryer" ? "snow" : prop === "magnet" ? "zap" : prop === "boots" ? "zap" : "stars", 2);
     // Real cartoon strips (Dec 15 2026, Nurlan: no emoji props, no
     // wooden animation): defender sprays the extinguisher / throws
     // the steak laughing, attacker rages with steam from the ears.
@@ -650,6 +686,13 @@ function useFightFx() {
   };
 
   const knockOut = async (side: Side) => {
+    setImpactPower((p) => ({ ...p, [side]: 3 }));
+    addParticles(side, "stars", 3);
+    addDust(side);
+    sfx.ko();
+    buzz(3);
+    const a = 13;
+    void stage.start({ x: [0, a, -a * 0.8, a * 0.5, -a * 0.3, 0], rotate: [0, 1.6, -1.2, 0.7, 0, 0], transition: { duration: 0.5, ease: "easeOut" } });
     setKo(side);
     await play(side, "ko");
     await wait(700);
@@ -678,7 +721,7 @@ function useFightFx() {
     setShattering({ top: false, bottom: false });
   };
 
-  return { stage, states, onEnd, popups, bursts, slimes, scratches, fires, monsters, steakFlights, clipperFlights, sleighFlights, bossAttackKind, frogSide, hairStages, frozenSides, shattering, breakIce, vsIntro, showVsIntro, ko, strike, dodge, knockOut, play, funnyBlock, clipperDeflect, resetRound };
+  return { stage, states, onEnd, popups, bursts, particles, dusts, impactPower, slimes, scratches, fires, monsters, steakFlights, clipperFlights, sleighFlights, bossAttackKind, frogSide, hairStages, frozenSides, shattering, breakIce, vsIntro, showVsIntro, ko, strike, dodge, knockOut, play, funnyBlock, clipperDeflect, resetRound };
 }
 type FightFx = ReturnType<typeof useFightFx>;
 
@@ -1076,13 +1119,20 @@ function FighterSlot({ fx, side, color, boss, character }: { fx: FightFx; side: 
   const fighter = character ?? (flipped ? "bayan" : "alan");
   return (
     <div className="relative flex h-full w-[32%] items-end justify-center">
-      <div className="h-[85%] w-full" style={fx.frozenSides[side] ? { filter: "saturate(0.55) hue-rotate(18deg) brightness(1.12)" } : undefined}>
+      <GroundShadow airborne={fx.states[side] === "kick" || fx.states[side] === "super"} />
+      <div className="relative z-[1] h-[85%] w-full" style={fx.frozenSides[side] ? { filter: "saturate(0.55) hue-rotate(18deg) brightness(1.12)" } : undefined}>
         {boss && flipped ? (
           <BossFighter boss={boss} state={fx.states[side]} attackKind={fx.bossAttackKind} onAnimationEnd={(s) => fx.onEnd(side, s)} />
         ) : (
-          <Fighter state={fx.states[side]} facing={flipped ? "left" : "right"} character={fighter} color={color} hairStage={fx.hairStages[side]} onAnimationEnd={(s) => fx.onEnd(side, s)} />
+          <Fighter state={fx.states[side]} facing={flipped ? "left" : "right"} character={fighter} color={color} hairStage={fx.hairStages[side]} impactPower={fx.impactPower[side]} onAnimationEnd={(s) => fx.onEnd(side, s)} />
         )}
       </div>
+      {fx.particles.filter((b) => b.side === side).map((b) => (
+        <ParticleBurst key={b.id} kind={b.kind} power={b.power} dir={flipped ? -1 : 1} />
+      ))}
+      {fx.dusts.filter((b) => b.side === side).map((b) => (
+        <DustPuff key={b.id} dir={flipped ? -1 : 1} />
+      ))}
       {fx.bursts
         .filter((b) => b.side === side)
         .map((b) => (
@@ -1115,10 +1165,10 @@ function FighterSlot({ fx, side, color, boss, character }: { fx: FightFx; side: 
           .map((p) => (
             <motion.div
               key={p.id}
-              initial={{ y: 10, opacity: 1, scale: 0.6 }}
-              animate={{ y: -60, opacity: 0, scale: 1.3 }}
+              initial={{ y: 14, opacity: 1, scale: 0.35, rotate: -7 }}
+              animate={{ y: [14, -16, -64], opacity: [1, 1, 0], scale: [0.35, 1.55, 1.18], rotate: [-7, 3, 0] }}
               exit={{ opacity: 0 }}
-              transition={{ duration: 0.9, delay: 0.1 }}
+              transition={{ duration: 0.95, times: [0, 0.28, 1], ease: "easeOut" }}
               className="pointer-events-none absolute top-2 whitespace-nowrap text-3xl font-black text-[var(--dojo-danger)]"
               style={{ textShadow: "0 2px 0 white, 0 -2px 0 white, 2px 0 0 white, -2px 0 0 white" }}
             >
@@ -1354,9 +1404,12 @@ function HealthBar({ value, max, color, label, rage }: { value: number; max: num
           {Math.max(0, Math.round(value))}/{max}
         </span>
       </div>
-      <div className="hp-frame h-6 w-full overflow-hidden rounded-full bg-black/40">
+      <div className="hp-frame relative h-6 w-full overflow-hidden rounded-full bg-black/40">
+        {/* ghost drain: white bar chases the real HP after a hit */}
+        <motion.div className="absolute inset-y-0 left-0 rounded-full bg-white/85"
+          animate={{ width: `${pct}%` }} transition={{ duration: 0.85, delay: 0.38, ease: "easeOut" }} />
         <motion.div
-          className={`hp-fill h-full rounded-full ${rage ? "animate-pulse shadow-[0_0_18px_rgba(255,60,0,0.95)]" : ""}`}
+          className={`hp-fill relative h-full rounded-full ${rage ? "animate-pulse shadow-[0_0_18px_rgba(255,60,0,0.95)]" : ""}`}
           animate={{ width: `${pct}%` }}
           transition={{ duration: 0.4, ease: "easeOut" }}
           style={{ backgroundColor: rage ? "#ff3d00" : color }}

@@ -81,6 +81,7 @@ export function Fighter({
   onAnimationEnd,
   character = "alan",
   hairStage = 0,
+  impactPower = 1,
 }: {
   state: FighterState;
   facing: Facing;
@@ -88,6 +89,8 @@ export function Fighter({
   character?: CharacterId;
   /** Shaved pieces so far (Alan's clipper): idle keeps the hairstyle. */
   hairStage?: number;
+  /** Juice: 1 light / 2 heavy / 3 super-KO — scales hit-stop + squash. */
+  impactPower?: number;
   color?: string;
   flash?: string;
 }) {
@@ -123,9 +126,10 @@ export function Fighter({
   useEffect(() => {
     let alive = true;
     const done = () => alive && endRef.current?.(state);
+    // Hit-stop scaled by power: light 55ms, heavy 95ms, super/KO 150ms.
     const freeze = async () => {
       setFrozen(true);
-      await wait(HITSTOP_MS);
+      await wait(impactPower >= 3 ? 150 : impactPower === 2 ? 95 : 55);
       if (alive) setFrozen(false);
     };
     const show = (s: StripConfig) => {
@@ -139,7 +143,7 @@ export function Fighter({
           setFlash("none");
           setHoldFrame(null);
           show(idleStrip);
-          controls.set({ x: 0, y: 0, rotate: 0, scaleY: 1, opacity: 1 });
+          controls.set({ x: 0, y: 0, rotate: 0, scaleY: 1, scaleX: 1, opacity: 1 });
           return done();
         case "intro": {
           // Walk-in: plays exactly once, then idle takes over (never loops).
@@ -163,7 +167,10 @@ export function Fighter({
           // reaction to that (see strike()).
           const dashDist = dashDistFor(character, state);
           show(idleStrip);
-          await controls.start({ x: dashDist * d, rotate: 4 * d, scaleY: 0.96, transition: { duration: DASH_MS / 1000, ease: "easeIn" } });
+          // Anticipation: quick crouch (uneven timing) then stretch-dash.
+          if (dashDist > 0) await controls.start({ scaleY: 0.9, scaleX: 1.07, y: 3, transition: { duration: 0.07, ease: "easeOut" } });
+          if (!alive) return;
+          await controls.start({ x: dashDist * d, rotate: 4 * d, scaleY: 0.96, scaleX: 1.05, y: 0, transition: { duration: DASH_MS / 1000, ease: "easeIn" } });
           if (!alive) return;
           const finished = new Promise<void>((r) => (stripDone.current = r));
           show(state === "jab" ? jabStrip : kickStrip);
@@ -171,7 +178,7 @@ export function Fighter({
           // 32px, Bayan jump kick 40px), with a small y-bob.
           const dist = state === "kick" ? (character === "bayan" ? 40 : 32) : 52;
           const lungeMs = state === "kick" && character === "bayan" ? 450 : LUNGE_MS;
-          await controls.start({ x: (dashDist + dist) * d, y: [0, -5, 0], rotate: 0, scaleY: 1, transition: { duration: lungeMs / 1000, ease: "easeIn" } });
+          await controls.start({ x: (dashDist + dist) * d, y: [0, -5, 0], rotate: 0, scaleY: 1, scaleX: 1, transition: { duration: lungeMs / 1000, ease: "easeIn" } });
           if (!alive) return;
           await freeze();
           if (!alive) return;
@@ -181,6 +188,9 @@ export function Fighter({
           if (!alive) return;
           show(idleStrip);
           await controls.start({ x: 0, y: 0, rotate: 0, scaleY: 1, transition: { duration: DASH_MS / 1000, ease: "easeOut" } });
+          if (!alive) return;
+          // Landing squash-and-settle.
+          await controls.start({ scaleY: [0.9, 1.04, 1], scaleX: [1.08, 0.97, 1], transition: { duration: 0.22, ease: "easeOut" } });
           if (!alive) return;
           show(idleStrip);
           return done();
@@ -234,7 +244,11 @@ export function Fighter({
             const finished = new Promise<void>((r) => (stripDone.current = r));
             show(hitStrip);
             setFlash("white");
-            await freeze(); // hitstop: strip pauses 100ms on the impact
+            // Juice: body squashes along the blow during hit-stop, then
+            // knockback flies out fast and stops dead (easeOut), springs back.
+            const kb = impactPower >= 3 ? 44 : impactPower === 2 ? 30 : 18;
+            void controls.start({ x: [0, -kb * d, -kb * 0.55 * d, 0], scaleY: [0.86, 1.05, 1], scaleX: [1.14, 0.96, 1], rotate: [0, -5 * d, 0], transition: { duration: 0.42, times: [0, 0.32, 0.7, 1], ease: "easeOut" } });
+            await freeze(); // hit-stop scaled by power
             if (!alive) return;
             setFlash("red");
             await finished; // strip plays once
@@ -321,11 +335,16 @@ export function Fighter({
             const finished = new Promise<void>((r) => (stripDone.current = r));
             show(koStrip);
             setFrozen(false); // let the strip play (not frozen)
+            setFlash("white");
+            await wait(90);
+            if (!alive) return;
             setFlash("red");
             await wait(150);
             if (!alive) return;
             setFlash("none");
             await finished; // strip plays once, holds last frame
+            // Landing thud bounce (body settles, stars moment).
+            await controls.start({ y: [0, -7, 0, -3, 0], scaleY: [0.94, 1.02, 1, 1, 1], transition: { duration: 0.4, ease: "easeOut" } });
             return done(); // stays down until state returns to idle
           }
           // No real strip: procedural fall (freeze on current frame,

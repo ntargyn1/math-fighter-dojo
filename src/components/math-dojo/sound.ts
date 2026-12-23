@@ -83,13 +83,59 @@ function noise(c: AudioContext, start: number, dur: number, f0: number, f1: numb
   src.stop(start + dur);
 }
 
+const jitter = () => 0.9 + Math.random() * 0.22; // pitch never repeats exactly
+
 export const sfx = {
   punch(heavy = false) {
     const c = ac();
     if (!c) return;
     const t = c.currentTime;
-    tone(c, heavy ? 110 : 180, heavy ? 30 : 50, t, heavy ? 0.35 : 0.18, "sine", heavy ? 0.9 : 0.6);
-    noise(c, t, 0.08, 1500, 300, heavy ? 0.5 : 0.3);
+    const j = jitter();
+    tone(c, (heavy ? 110 : 180) * j, heavy ? 30 : 50, t, heavy ? 0.35 : 0.18, "sine", heavy ? 0.9 : 0.6);
+    noise(c, t, 0.08, 1500 * j, 300, heavy ? 0.5 : 0.3);
+  },
+  /** Impact thump at the contact frame, scaled by power 1/2/3 and
+   * flavoured by element (zap crackle, freeze glass, fire whoomph). */
+  impact(power = 1, kind = "stars") {
+    const c = ac();
+    if (!c) return;
+    const t = c.currentTime;
+    const j = jitter();
+    tone(c, (power >= 3 ? 90 : power === 2 ? 125 : 175) * j, 28, t, 0.16 + power * 0.1, "sine", 0.55 + power * 0.16);
+    noise(c, t, 0.07 + power * 0.03, 1900 * j, 260, 0.32 + power * 0.12);
+    if (kind === "zap") { tone(c, 2400 * j, 500, t, 0.14, "sawtooth", 0.12); noise(c, t + 0.03, 0.12, 5200, 1400, 0.16); }
+    else if (kind === "snow") { [2100, 2900, 3600].forEach((f, i) => tone(c, f * j, f * 0.8, t + i * 0.045, 0.16, "triangle", 0.12)); }
+    else if (kind === "fire") noise(c, t, 0.34, 500, 2400, 0.3);
+    else if (kind === "slime") tone(c, 320 * j, 70, t, 0.22, "sine", 0.4);
+    else if (kind === "rock") noise(c, t, 0.2, 800, 140, 0.42);
+  },
+  block() {
+    const c = ac();
+    if (!c) return;
+    const t = c.currentTime;
+    tone(c, 520 * jitter(), 300, t, 0.1, "square", 0.14);
+    noise(c, t, 0.06, 2600, 900, 0.14);
+  },
+  charge() {
+    const c = ac();
+    if (!c) return;
+    const t = c.currentTime;
+    tone(c, 180, 880, t, 0.85, "sawtooth", 0.1);
+    tone(c, 360, 1760, t + 0.12, 0.73, "triangle", 0.08);
+  },
+  ko() {
+    const c = ac();
+    if (!c) return;
+    const t = c.currentTime;
+    tone(c, 140, 26, t, 0.7, "sine", 1);
+    noise(c, t, 0.4, 1200, 120, 0.5);
+    // half-second of near-silence, then the sting lands
+    [392, 523, 659].forEach((f, i) => tone(c, f, f, t + 0.55 + i * 0.12, 0.3, "triangle", 0.26));
+  },
+  dash() {
+    const c = ac();
+    if (!c) return;
+    noise(c, c.currentTime, 0.16, 500 * jitter(), 1800, 0.13);
   },
   whoosh() {
     const c = ac();
