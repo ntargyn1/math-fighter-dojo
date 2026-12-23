@@ -118,7 +118,10 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
     dryer: strip("/sprites/bayan-dryer-v1.png", 8, false, 12),
     magnet: strip("/sprites/bayan-magnet-v1.png", 10, false, 13),
     haircut: [strip("/sprites/bayan-haircut1-v2.png", 12, false, 19), strip("/sprites/bayan-haircut2-v3.png", 10, false, 13), strip("/sprites/bayan-haircut3-v2.png", 12, false, 19), strip("/sprites/bayan-haircut4-v3.png", 12, false, 18)],
-    hairIdle: [1, 2, 3, 4].map((n) => strip(`/sprites/bayan-hairidle${n}-v4.png`, 12, true, 12)),
+    // Dec 22 P2: hairidle3b/2b are STAGE-1 hair (bald top + long side/back
+    // hair), matching s1 actions — 3b wired as stage 1 (v5); stages 2/3
+    // keep v4 bald+ponytail (wiring 2b/3b there would restore hair).
+    hairIdle: [strip("/sprites/bayan-hairidle1-v5.png", 12, true, 12), strip("/sprites/bayan-hairidle2-v4.png", 12, true, 12), strip("/sprites/bayan-hairidle3-v4.png", 12, true, 12), strip("/sprites/bayan-hairidle4-v4.png", 12, true, 12)],
     racket: strip("/sprites/bayan-racket-v2.png", 12, false, 17),
     baldJab: strip("/sprites/bayan-baldjab-v1.png", 24, false, 12),
     baldKick: strip("/sprites/bayan-baldkick-v3.png", 24, false, 12),
@@ -161,7 +164,7 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
     // the stronger "topples over backwards and lands flat" wording falls
     // flat on his back and lies still. Note: his KO guard is ~195px (the
     // video drew him small and the lying body is wide), vs 255px idle.
-    hit: strip("/sprites/mateo-hit-v1.png", 28, false, 12),
+    hit: strip("/sprites/mateo-hit-v2.png", 16, false, 12), // Dec 22 P2 recoil-left; intruding-arm frames excluded
     ko: strip("/sprites/mateo-ko-v2.png", 12, false, 28),
     // Nov 21 2026: victory — jump with arms raised, big smile, land.
     victory: strip("/sprites/mateo-victory-v1.png", 12, false, 12),
@@ -184,7 +187,7 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
    * video generated of the hammer actually slamming down with a
    * dust impact; impact ~1.9s. */
   kash: {
-    idle: strip("/sprites/kash-idle-v5.png", 12, true, 12),
+    idle: strip("/sprites/kash-idle-v6.png", 12, true, 12), // Dec 22 P2 gaze-right
     jab: strip("/sprites/kash-jab-v1.png", 28, false, 12),
     kick: strip("/sprites/kash-kick-v1.png", 16, false, 14),
     booger: strip("/sprites/kash-roblox-v4.png", 12, false, 28),
@@ -194,7 +197,7 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
     // Nov 21 2026 (FlexFox prompts): real hit + KO strips.
     // Hit: guard -> flinch -> recoil (eyes shut, pained) -> guard.
     // KO: stagger, lean back, falls FLAT on his back, lies still.
-    hit: strip("/sprites/kash-hit-v1.png", 28, false, 12),
+    hit: strip("/sprites/kash-hit-v2.png", 16, false, 12), // Dec 22 P2 recoil-left
     ko: strip("/sprites/kash-ko-v1.png", 12, false, 28),
     // Nov 21 2026: victory — arms raised, big smile. (The video opens
     // with a punch — frames f5/f8 are NOT in the strip.)
@@ -243,13 +246,13 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
    * kai-guard-v1.png; jab/kick extracted denser (15f/19f @ 24fps) for
    * smoother motion. Boy scale: 255px tall like Alan. No intro strip. */
   kai: {
-    idle: strip("/sprites/kai-idle-v2.png", 12, true, 12),
+    idle: strip("/sprites/kai-idle-v3.png", 12, true, 12), // Dec 22 P2 gaze-right, ping-pong loop
     jab: strip("/sprites/kai-light-v1.png", 30, false, 19), // Dragon Breath (themed light, Dec 15)
     kick: strip("/sprites/kai-medium-v3.png", 24, false, 22), // Dragon Cyclone: fire wings+tail, flies high, spins in a fire tornado flip kick (airborne height preserved)
     booger: strip("/sprites/kai-heavy2-v1.png", 20, false, 19), // Dragon Claws X-slash
     block: strip("/sprites/kai-block-v1.png", 20, true, 10),
-    hit: strip("/sprites/kai-hit-v1.png", 28, false, 10),
-    ko: strip("/sprites/kai-ko-v1.png", 16, false, 16),
+    hit: strip("/sprites/kai-hit-v2.png", 16, false, 12), // Dec 22 P2 recoil-left; intruding red fist erased/excluded
+    ko: strip("/sprites/kai-ko-v2.png", 12, false, 12), // Dec 22 P2 flat KO, full size
     victory: strip("/sprites/kai-victory-v1.png", 12, false, 14),
     super: strip("/sprites/kai-super-v1.png", 18, false, 22),
     steak: strip("/sprites/kai-steak-v1.png", 24, false, 23),
@@ -272,7 +275,7 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
     booger: strip("/sprites/rex-heavy-v2.png", 20, false, 19),
     block: strip("/sprites/rex-block-v1.png", 20, true, 9),
     hit: strip("/sprites/rex-hit-v1.png", 28, false, 10),
-    ko: strip("/sprites/rex-ko-v1.png", 18, false, 16),
+    ko: strip("/sprites/rex-ko-v2.png", 12, false, 12), // Dec 22 P2 flat KO (hair tip clipped in source)
     victory: strip("/sprites/rex-victory-v2.png", 8, false, 5),
     super: strip("/sprites/rex-super-v2.png", 20, false, 18),
     extinguisher: strip("/sprites/rex-extinguisher-v1.png", 24, false, 21),
@@ -288,7 +291,7 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
   zara: {
     idle: strip("/sprites/zara-idle-v1.png", 12, true, 12),
     jab: strip("/sprites/zara-jab-v1.png", 16, false, 7),
-    kick: strip("/sprites/zara-kick-v1.png", 14, false, 9),
+    kick: strip("/sprites/zara-kick-v2.png", 14, false, 12), // Dec 22 P2 forward kick full size, foot to x313
     booger: strip("/sprites/zara-heavy-v2.png", 12, false, 10), // Thunder Bolt, Kling 4.5 solid bolt
     block: strip("/sprites/zara-block-v1.png", 12, true, 7),
     hit: strip("/sprites/zara-hit-v1.png", 12, false, 8),
