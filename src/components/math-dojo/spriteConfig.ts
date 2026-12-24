@@ -220,7 +220,7 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
     idle: strip("/sprites/luca-idle-v5.png", 12, true, 12),
     jab: strip("/sprites/luca-jab-v3.png", 28, false, 12),
     kick: strip("/sprites/luca-kick-v3.png", 20, false, 15),
-    booger: strip("/sprites/luca-reaper-v5.png", 12, false, 28),
+    booger: strip("/sprites/luca-reaper-v6.png", 12, false, 28), // Dec 24: frame 23 broken hold (blade missing) -> impact pose, frame 25 shoes sliced -> idle guard
     block: strip("/sprites/luca-block-v3.png", 20, true, 12),
     extinguisher: strip("/sprites/luca-extinguisher-v1.png", 24, false, 21),
     steak: strip("/sprites/luca-steak-v1.png", 24, false, 23),
