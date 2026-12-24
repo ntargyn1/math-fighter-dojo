@@ -26,11 +26,10 @@ export const DASH_MS = 180; // dash-in duration (also the dash-back)
 const dashDistFor = (character: CharacterId, state: "jab" | "kick") =>
   character === "alan" && state === "jab"
     ? 112
-    : // Ranged lights do NOT dash (Dec 21 2026, Nurlan): Bolt's fist
-      // flies on its cable, Yuki's ice-kiss heart travels — the
-      // effect reaches the opponent, the fighter stays home.
+    : // Bolt/Yuki jab: short dash (Dec 24 audit) — with wider spacing
+      // the fist/heart alone fell ~100px short of the defender.
       state === "jab" && (character === "bolt" || character === "yuki")
-      ? 0
+      ? 112
       : DASH_DIST;
 const BLOCK_HOLD_MS = 600;
 

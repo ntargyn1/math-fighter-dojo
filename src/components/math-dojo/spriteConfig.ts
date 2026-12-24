@@ -81,7 +81,7 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
     // gold sun-and-eagle emblem, variant A chosen by Nurlan) — all 12
     // strips via Krea (Kling strikes, Seedance states), height ~255px.
     idle: strip("/sprites/alan-idle-v8.png", 12, true, 12),
-    intro: strip("/sprites/alan-intro-v3.png", 10, false, 12),
+    intro: strip("/sprites/alan-intro-v4.png", 10, false, 12),
     // Jab is the SHARK BITE: shark teeth, transform into a shark in the
     // same blue tee, lunge bite, transform back. 21f @ 10fps.
     jab: strip("/sprites/alan-shark-v2.png", 14, false, 12),
@@ -121,7 +121,7 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
     // Dec 22 P2: hairidle3b/2b are STAGE-1 hair (bald top + long side/back
     // hair), matching s1 actions — 3b wired as stage 1 (v5); stages 2/3
     // keep v4 bald+ponytail (wiring 2b/3b there would restore hair).
-    hairIdle: [strip("/sprites/bayan-hairidle1-v5.png", 12, true, 12), strip("/sprites/bayan-hairidle2-v4.png", 12, true, 12), strip("/sprites/bayan-hairidle3-v4.png", 12, true, 12), strip("/sprites/bayan-hairidle4-v4.png", 12, true, 12)],
+    hairIdle: [strip("/sprites/bayan-hairidle1-v4.png", 12, true, 12), strip("/sprites/bayan-hairidle2-v4.png", 12, true, 12), strip("/sprites/bayan-hairidle3-v4.png", 12, true, 12), strip("/sprites/bayan-hairidle4-v4.png", 12, true, 12)],
     racket: strip("/sprites/bayan-racket-v2.png", 12, false, 17),
     baldJab: strip("/sprites/bayan-baldjab-v1.png", 24, false, 12),
     baldKick: strip("/sprites/bayan-baldkick-v3.png", 24, false, 12),
@@ -187,7 +187,7 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
    * video generated of the hammer actually slamming down with a
    * dust impact; impact ~1.9s. */
   kash: {
-    idle: strip("/sprites/kash-idle-v6.png", 12, true, 12), // Dec 22 P2 gaze-right
+    idle: strip("/sprites/kash-idle-v5.png", 12, true, 12), // Dec 22 P2 gaze-right
     jab: strip("/sprites/kash-jab-v1.png", 28, false, 12),
     kick: strip("/sprites/kash-kick-v1.png", 16, false, 14),
     booger: strip("/sprites/kash-roblox-v4.png", 12, false, 28),
@@ -220,7 +220,7 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
     idle: strip("/sprites/luca-idle-v5.png", 12, true, 12),
     jab: strip("/sprites/luca-jab-v3.png", 28, false, 12),
     kick: strip("/sprites/luca-kick-v3.png", 20, false, 15),
-    booger: strip("/sprites/luca-reaper-v3.png", 12, false, 28),
+    booger: strip("/sprites/luca-reaper-v4.png", 12, false, 28),
     block: strip("/sprites/luca-block-v3.png", 20, true, 12),
     extinguisher: strip("/sprites/luca-extinguisher-v1.png", 24, false, 21),
     steak: strip("/sprites/luca-steak-v1.png", 24, false, 23),
