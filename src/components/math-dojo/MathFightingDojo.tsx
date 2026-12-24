@@ -1855,6 +1855,139 @@ function ModeCarousel({
   );
 }
 
+/** Subject switch scene (Dec 23 2026): smooth 60fps framer-motion
+ * transforms only — idle sprites are never redrawn, projectiles /
+ * sparks / labels move on bezier easing like the Tombstone Lottie.
+ * MATH: Alan throws × shurikens, Bayan blocks with her racket,
+ * 2×3=6 assembles at her feet. FLAGS: Bayan throws Kazakhstan
+ * flags (exact flag-icons asset), Alan shield-blocks, one large
+ * whole flag waves above him. No clipper, no torn flag. */
+function SubjectScene({ subject }: { subject: Subject }) {
+  const math = subject === "math";
+  return (
+    <div className="relative mt-8 h-[212px] w-full max-w-sm overflow-hidden rounded-[2rem] border-4 border-black/25 shadow-[0_10px_0_rgba(0,0,0,.2),0_24px_40px_rgba(0,0,0,.28)]" aria-label={math ? "Math mode" : "Flags mode"}>
+      {/* Diagonal hero: blue sunburst vs orange sunburst */}
+      <div aria-hidden className="absolute inset-0" style={{ background: "linear-gradient(115deg,#0ea5e9 0 49%,#f97316 51% 100%)" }} />
+      <div aria-hidden className="absolute inset-0 opacity-25" style={{ background: "repeating-conic-gradient(from -20deg at 18% 45%, #fff 0 7deg, transparent 7deg 16deg)" }} />
+      <div aria-hidden className="absolute inset-0 opacity-25" style={{ background: "repeating-conic-gradient(from 160deg at 84% 45%, #fff 0 7deg, transparent 7deg 16deg)" }} />
+      <div aria-hidden className="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-black/25 to-transparent" />
+
+      <AnimatePresence mode="wait">
+        <motion.div key={subject} className="absolute inset-0"
+          initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.12 } }}>
+          {/* Label pop */}
+          <motion.div className="font-display absolute left-1/2 top-2 z-30 -translate-x-1/2 rounded-2xl border-[3px] border-black/70 bg-white px-4 py-0.5 text-[26px] tracking-wide shadow-[0_4px_0_rgba(0,0,0,.35)]"
+            style={{ color: math ? "#dc2626" : "#0284c7" }}
+            initial={{ scale: 0, rotate: -10, y: -14 }} animate={{ scale: [0, 1.25, 1], rotate: [-10, 3, -2], y: 0 }}
+            transition={{ delay: 0.55, duration: 0.55, ease: [0.22, 1.4, 0.36, 1] }}>
+            {math ? "MATH!" : "FLAGS!"}
+          </motion.div>
+
+          {/* Alan left */}
+          <motion.div className="absolute bottom-0 left-0 z-10 h-[150px] w-[118px]"
+            animate={math
+              ? { x: [0, -8, 14, 0], rotate: [0, -4, 5, 0], y: [0, 2, -4, 0] }
+              : { x: [0, -10, -4, 0], scaleX: [1, 0.94, 1.02, 1], y: [0, 3, 0, 0] }}
+            transition={{ duration: 1.15, times: [0, 0.3, 0.55, 1], ease: "easeInOut" }}>
+            <motion.div className="h-full w-full" style={{ scale: 1.5, transformOrigin: "50% 100%" }} animate={{ y: [0, -5, 0] }} transition={{ repeat: Infinity, duration: 1.25, delay: 1.2, ease: "easeInOut" }}>
+              <HeroSprite character="alan" />
+            </motion.div>
+          </motion.div>
+
+          {/* Bayan right, mirrored */}
+          <motion.div className="absolute bottom-0 right-0 z-10 h-[150px] w-[118px]"
+            animate={math
+              ? { x: [0, 10, 4, 0], scaleX: [1, 0.94, 1.02, 1], y: [0, 3, 0, 0] }
+              : { x: [0, 8, -14, 0], rotate: [0, 4, -5, 0], y: [0, 2, -4, 0] }}
+            transition={{ duration: 1.15, times: [0, 0.3, 0.55, 1], ease: "easeInOut" }}>
+            <motion.div className="h-full w-full" style={{ scale: 1.5, transformOrigin: "50% 100%" }} animate={{ y: [0, -5, 0] }} transition={{ repeat: Infinity, duration: 1.25, delay: 1.8, ease: "easeInOut" }}>
+              <HeroSprite character="bayan" mirrored />
+            </motion.div>
+          </motion.div>
+
+          {math ? (
+            <>
+              {/* Tennis racket block */}
+              <motion.svg aria-hidden viewBox="0 0 60 90" className="absolute bottom-14 right-[86px] z-20 h-[76px] w-[50px] drop-shadow-[0_4px_6px_rgba(0,0,0,.35)]"
+                initial={{ opacity: 0, rotate: 38, x: 18 }} animate={{ opacity: 1, rotate: [38, -14, 4, -6], x: 0 }}
+                transition={{ delay: 0.28, duration: 0.8, ease: [0.22, 1.2, 0.36, 1] }}>
+                <ellipse cx="30" cy="30" rx="24" ry="29" fill="rgba(163,230,53,.35)" stroke="#14532d" strokeWidth="5" />
+                <path d="M14 12v36M30 3v54M46 12v36M8 22h44M8 38h44" stroke="#ecfccb" strokeWidth="2" />
+                <path d="M30 58 L30 86" stroke="#78350f" strokeWidth="8" strokeLinecap="round" />
+              </motion.svg>
+              {/* × shurikens on arcs */}
+              {[0, 1, 2].map((i) => (
+                <motion.span key={i} aria-hidden className="font-display absolute left-[86px] top-[74px] z-20 text-[34px] leading-none text-amber-300"
+                  style={{ textShadow: "0 2px 0 #92400e, 0 0 14px rgba(251,191,36,.9)" }}
+                  initial={{ x: 0, y: 0, rotate: 0, opacity: 0, scale: 0.5 }}
+                  animate={{ x: [0, 74, 148], y: [0, -34 - i * 8, -6 + i * 12], rotate: 720, opacity: [0, 1, 1, 0], scale: [0.5, 1.15, 1] }}
+                  transition={{ delay: 0.3 + i * 0.16, duration: 0.62, ease: [0.3, 0.7, 0.4, 1] }}>×</motion.span>
+              ))}
+              {/* Sparks on racket */}
+              {[0, 1, 2].map((i) => (
+                <motion.span key={`s${i}`} aria-hidden className="absolute right-[104px] top-[62px] z-20 h-2 w-2 rounded-full bg-yellow-200 shadow-[0_0_10px_4px_rgba(253,224,71,.85)]"
+                  initial={{ opacity: 0, x: 0, y: 0, scale: 0.4 }}
+                  animate={{ opacity: [0, 1, 0], x: [-8, -34 + i * 22], y: [0, -26 + i * 18], scale: [0.4, 1.3, 0.2] }}
+                  transition={{ delay: 0.86 + i * 0.16, duration: 0.45, ease: "easeOut" }} />
+              ))}
+              {/* 2×3=6 assembles at Bayan's feet */}
+              <div className="font-display absolute bottom-10 right-[16px] z-30 flex items-end gap-0.5 text-[30px] leading-none">
+                {["2", "×", "3", "=", "6"].map((c, i) => (
+                  <motion.span key={i}
+                    style={{ color: ["#2563eb", "#f59e0b", "#e11d48", "#059669", "#facc15"][i], textShadow: "0 2px 0 rgba(0,0,0,.45), 0 0 12px rgba(255,255,255,.35)" }}
+                    initial={{ y: -46, opacity: 0, rotate: -24, scale: 0.4 }}
+                    animate={{ y: [ -46, 0, -7, 0 ], opacity: 1, rotate: 0, scale: i === 4 ? [0.4, 1.45, 1.15] : [0.4, 1.2, 1] }}
+                    transition={{ delay: 0.95 + i * 0.13, duration: 0.55, ease: [0.22, 1.4, 0.36, 1] }}>{c}</motion.span>
+                ))}
+              </div>
+            </>
+          ) : (
+            <>
+              {/* Shield block */}
+              <motion.svg aria-hidden viewBox="0 0 80 96" className="absolute bottom-12 left-[84px] z-20 h-[84px] w-[70px] drop-shadow-[0_0_16px_rgba(56,189,248,.8)]"
+                initial={{ opacity: 0, scale: 0.4, x: -16 }} animate={{ opacity: 1, scale: [0.4, 1.12, 1], x: 0 }}
+                transition={{ delay: 0.28, duration: 0.65, ease: [0.22, 1.4, 0.36, 1] }}>
+                <path d="M40 4 L72 16 V46 C72 70 58 84 40 92 C22 84 8 70 8 46 V16 Z" fill="rgba(125,211,252,.45)" stroke="#e0f2fe" strokeWidth="4" />
+                <circle cx="40" cy="42" r="13" fill="#facc15" stroke="#f59e0b" strokeWidth="3" />
+                <path d="M40 20v-8M40 72v-8M18 42h-8M70 42h-8M25 27l-6-6M61 63l-6-6M55 27l6-6M19 63l6-6" stroke="#fde047" strokeWidth="4" strokeLinecap="round" />
+              </motion.svg>
+              {/* Kazakhstan flags thrown */}
+              {[0, 1, 2].map((i) => (
+                <motion.img key={i} src={flagSrc("kz")} alt="" aria-hidden draggable={false}
+                  className="absolute right-[88px] top-[70px] z-20 w-[46px] rounded-[3px] shadow-[0_4px_10px_rgba(0,0,0,.35)]"
+                  initial={{ x: 0, y: 0, rotate: 0, opacity: 0, scale: 0.5 }}
+                  animate={{ x: [0, -74, -146], y: [0, -36 - i * 8, -4 + i * 13], rotate: [0, -16, 10, -6], opacity: [0, 1, 1, 0], scale: [0.5, 1.1, 1] }}
+                  transition={{ delay: 0.3 + i * 0.16, duration: 0.62, ease: [0.3, 0.7, 0.4, 1] }} />
+              ))}
+              {/* Sparks on shield */}
+              {[0, 1, 2].map((i) => (
+                <motion.span key={`s${i}`} aria-hidden className="absolute left-[104px] top-[62px] z-20 h-2 w-2 rounded-full bg-sky-100 shadow-[0_0_10px_4px_rgba(125,211,252,.9)]"
+                  initial={{ opacity: 0, x: 0, y: 0, scale: 0.4 }}
+                  animate={{ opacity: [0, 1, 0], x: [8, 34 - i * 22], y: [0, -26 + i * 18], scale: [0.4, 1.3, 0.2] }}
+                  transition={{ delay: 0.86 + i * 0.16, duration: 0.45, ease: "easeOut" }} />
+              ))}
+              {/* Large whole flag waves above Alan */}
+              <motion.div className="absolute left-1.5 top-1.5 z-20 origin-bottom-left"
+                initial={{ opacity: 0, scale: 0.3, rotate: -14 }} animate={{ opacity: 1, scale: 1, rotate: 0 }}
+                transition={{ delay: 0.95, duration: 0.6, ease: [0.22, 1.4, 0.36, 1] }}>
+                <motion.img src={flagSrc("kz")} alt="Kazakhstan flag" draggable={false}
+                  className="w-[66px] rounded-md border-2 border-white/80 shadow-[0_8px_18px_rgba(0,0,0,.35)]"
+                  animate={{ rotate: [0, -3.5, 2.5, 0], skewY: [0, -2.5, 2, 0], scaleX: [1, 0.97, 1.02, 1] }}
+                  transition={{ repeat: Infinity, duration: 1.7, ease: "easeInOut" }} />
+              </motion.div>
+            </>
+          )}
+
+          {/* Center badge */}
+          <div className="absolute bottom-2 left-1/2 z-30 -translate-x-1/2 text-center">
+            <div className="font-display title-pop whitespace-nowrap text-[23px] leading-none">Brain Brawl Kids</div>
+          </div>
+        </motion.div>
+      </AnimatePresence>
+    </div>
+  );
+}
+
 function HomeScreen({
   wins, grade, onGrade, subject, onSubject, onPlay, onTwoPlayer, onTrain, onCampaign, onSchoolTest, onSettings,
 }: {
@@ -1906,23 +2039,9 @@ function HomeScreen({
         </div>
       )}
 
-      {/* Logo with Alan and Bayan on the sides */}
-      <div className="flex w-full max-w-sm items-end justify-center pt-8">
-        <motion.div className="h-28 w-24 shrink-0" animate={{ y: [0, -6, 0] }} transition={{ repeat: Infinity, duration: 1.2 }}>
-          <HeroSprite character="alan" />
-        </motion.div>
-        <div className="flex flex-col items-center">
-          <h1 className="font-display title-pop text-center text-[44px] leading-[0.95]">
-            Brain Brawl
-            <br />
-            Kids
-          </h1>
-          <p className="heading-pop mt-1 text-center text-base font-semibold text-foreground/80">Pick a punch. Solve it. Strike!</p>
-        </div>
-        <motion.div className="h-28 w-24 shrink-0" animate={{ y: [0, -6, 0] }} transition={{ repeat: Infinity, duration: 1.2, delay: 0.6 }}>
-          <HeroSprite character="bayan" mirrored />
-        </motion.div>
-      </div>
+      <h1 className="sr-only">Brain Brawl Kids</h1>
+      <SubjectScene subject={subject} />
+      <p className="heading-pop -mt-2 text-center text-base font-semibold text-foreground/80">Pick a punch. Solve it. Strike!</p>
 
       {/* Grade 1-8, one row */}
       <div className="card-pop w-full max-w-sm rounded-[2rem] px-3 py-2.5">
