@@ -1916,15 +1916,15 @@ function HomeScreen({
 
       {/* Logo with Alan and Bayan on the sides */}
       <div className="flex w-full max-w-sm items-end justify-center pt-8">
-        <motion.div className="relative h-28 w-24 shrink-0" animate={{ y: [0, -6, 0] }} transition={{ repeat: Infinity, duration: 1.2 }}>
+        <div className="relative h-28 w-24 shrink-0">
           {selectAnim?.who === "alan" ? (
             <video key={selectAnim.nonce} src="/selection/alan-select.webm" autoPlay muted playsInline
               onEnded={() => setSelectAnim(null)} aria-hidden
               className="pointer-events-none absolute bottom-0 left-1/2 z-20 h-36 w-36 max-w-none -translate-x-[38%]" />
           ) : (
-            <HeroSprite character="alan" />
+            <img src="/selection/alan-select-poster.png" alt="Alan" className="pointer-events-none absolute bottom-0 left-1/2 z-20 h-36 w-36 max-w-none -translate-x-[38%]" />
           )}
-        </motion.div>
+        </div>
         <div className="flex flex-col items-center">
           <h1 className="font-display title-pop text-center text-[44px] leading-[0.95]">
             Brain Brawl
@@ -1933,15 +1933,15 @@ function HomeScreen({
           </h1>
           <p className="heading-pop mt-1 text-center text-base font-semibold text-foreground/80">Pick a punch. Solve it. Strike!</p>
         </div>
-        <motion.div className="relative h-28 w-24 shrink-0" animate={{ y: [0, -6, 0] }} transition={{ repeat: Infinity, duration: 1.2, delay: 0.6 }}>
+        <div className="relative h-28 w-24 shrink-0">
           {selectAnim?.who === "bayan" ? (
             <video key={selectAnim.nonce} src="/selection/bayan-select.webm" autoPlay muted playsInline
               onEnded={() => setSelectAnim(null)} aria-hidden
               className="pointer-events-none absolute bottom-0 left-1/2 z-20 h-36 w-36 max-w-none -translate-x-[62%]" />
           ) : (
-            <HeroSprite character="bayan" mirrored />
+            <img src="/selection/bayan-select-poster.png" alt="Bayan" className="pointer-events-none absolute bottom-0 left-1/2 z-20 h-36 w-36 max-w-none -translate-x-[62%]" />
           )}
-        </motion.div>
+        </div>
       </div>
 
       {/* Grade 1-8, one row */}
