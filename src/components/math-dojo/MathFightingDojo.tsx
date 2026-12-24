@@ -1881,6 +1881,37 @@ function HomeScreen({
     onSubject(id);
     setSelectAnim({ who: id === "flags" ? "alan" : "bayan", nonce: Date.now() });
   };
+  // Parallax home (Dec 24 2026): layered depths move on pointer/touch
+  // tilt + gentle idle sway. rAF lerp, transform-only (60fps, no layout).
+  const parallaxRoot = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const root = parallaxRoot.current;
+    if (!root) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const layers = Array.from(root.querySelectorAll<HTMLElement>("[data-parallax]"));
+    let tx = 0, ty = 0, cx = 0, cy = 0, raf = 0;
+    const onMove = (e: PointerEvent) => {
+      const r = root.getBoundingClientRect();
+      tx = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width) * 2 - 1));
+      ty = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height) * 2 - 1));
+    };
+    const onLeave = () => { tx = 0; ty = 0; };
+    const tick = (t: number) => {
+      const swayX = Math.sin(t / 2600) * 0.35;
+      const swayY = Math.cos(t / 3400) * 0.22;
+      cx += (tx + swayX - cx) * 0.06;
+      cy += (ty + swayY - cy) * 0.06;
+      for (const el of layers) {
+        const d = Number(el.dataset.parallax || 0);
+        el.style.transform = `translate3d(${(-cx * d).toFixed(2)}px, ${(-cy * d * 0.6).toFixed(2)}px, 0)`;
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    root.addEventListener("pointermove", onMove);
+    root.addEventListener("pointerleave", onLeave);
+    raf = requestAnimationFrame(tick);
+    return () => { cancelAnimationFrame(raf); root.removeEventListener("pointermove", onMove); root.removeEventListener("pointerleave", onLeave); };
+  }, []);
   const battleItems = [
     { id: "1p", label: "1P Battle" },
     { id: "2p", label: "2P Battle" },
@@ -1904,13 +1935,25 @@ function HomeScreen({
     else onTrain();
   };
   return (
-    <div className="screen-bg relative flex min-h-screen flex-col items-center gap-4 px-4 py-6">
-      <button type="button" aria-label="Settings" onClick={onSettings} className="card-pop absolute left-4 top-4 flex h-12 w-12 items-center justify-center rounded-2xl text-2xl transition-transform active:scale-90">⚙️</button>
-      <button type="button" aria-label="Trophies and belt" onClick={() => setShowTrophy((v) => !v)} className="card-pop absolute right-4 top-4 flex h-12 w-12 items-center justify-center rounded-2xl text-2xl transition-transform active:scale-90">🏆</button>
+    <div ref={parallaxRoot} className="screen-bg relative flex min-h-screen flex-col items-center gap-4 overflow-x-clip px-4 py-6">
+      {/* Parallax decor layers: far symbols, mid clouds/hills */}
+      <div aria-hidden data-parallax="6" className="pointer-events-none absolute -inset-6 z-0 select-none">
+        {(subject === "flags" ? ["🌍","🚩","🧭","🌐","⭐","🗺️"] : ["➕","✖️","➗","❓","⭐","🔢"]).map((g, i) => (
+          <span key={i} className="absolute text-4xl opacity-25" style={{ left: `${8 + i * 16}%`, top: `${6 + (i % 3) * 14}%` }}>{g}</span>
+        ))}
+      </div>
+      <div aria-hidden data-parallax="12" className="pointer-events-none absolute -inset-8 z-0 select-none">
+        <div className="absolute -left-10 top-24 h-24 w-56 rounded-full bg-white/50 blur-[2px]" />
+        <div className="absolute -right-12 top-44 h-28 w-64 rounded-full bg-white/45 blur-[2px]" />
+        <div className="absolute -left-16 bottom-10 h-40 w-72 rounded-[100%] bg-emerald-300/35" />
+        <div className="absolute -right-16 bottom-24 h-36 w-72 rounded-[100%] bg-amber-300/35" />
+      </div>
+      <button type="button" aria-label="Settings" onClick={onSettings} className="card-pop absolute left-4 top-4 z-30 flex h-12 w-12 items-center justify-center rounded-2xl text-2xl transition-transform active:scale-90">⚙️</button>
+      <button type="button" aria-label="Trophies and belt" onClick={() => setShowTrophy((v) => !v)} className="card-pop absolute right-4 top-4 z-30 flex h-12 w-12 items-center justify-center rounded-2xl text-2xl transition-transform active:scale-90">🏆</button>
 
       {/* Logo with Alan and Bayan on the sides */}
-      <div className="flex w-full max-w-sm items-end justify-center pt-8">
-        <div className="relative h-28 w-24 shrink-0">
+      <div className="relative z-10 flex w-full max-w-sm items-end justify-center pt-8">
+        <div data-parallax="16" className="relative h-28 w-24 shrink-0 will-change-transform">
           {selectAnim?.who === "alan" ? (
             <video key={selectAnim.nonce} src="/selection/alan-select.webm" autoPlay muted playsInline
               onEnded={() => setSelectAnim(null)} aria-hidden
@@ -1919,7 +1962,7 @@ function HomeScreen({
             <img src="/selection/alan-select-poster.png" alt="Alan" className="pointer-events-none absolute bottom-0 left-1/2 z-20 h-44 w-44 max-w-none -translate-x-[38%]" />
           )}
         </div>
-        <div className="flex flex-col items-center">
+        <div data-parallax="9" className="flex flex-col items-center will-change-transform">
           <h1 className="font-display title-pop text-center text-[44px] leading-[0.95]">
             Brain Brawl
             <br />
@@ -1927,7 +1970,7 @@ function HomeScreen({
           </h1>
           <p className="heading-pop mt-1 text-center text-base font-semibold text-foreground/80">Pick a punch. Solve it. Strike!</p>
         </div>
-        <div className="relative h-28 w-24 shrink-0">
+        <div data-parallax="16" className="relative h-28 w-24 shrink-0 will-change-transform">
           {selectAnim?.who === "bayan" ? (
             <video key={selectAnim.nonce} src="/selection/bayan-select.webm" autoPlay muted playsInline
               onEnded={() => setSelectAnim(null)} aria-hidden
@@ -1948,7 +1991,7 @@ function HomeScreen({
       )}
 
       {/* Grade 1-8, one row */}
-      <div className="card-pop w-full max-w-sm rounded-[2rem] px-3 py-2.5">
+      <div data-parallax="3" className="card-pop relative z-10 w-full max-w-sm rounded-[2rem] px-3 py-2.5 will-change-transform">
         <div className="font-display text-center text-lg leading-tight text-[var(--dojo-primary)]">Grade</div>
         <div className="mt-1.5 grid grid-cols-8 gap-1">
           {GRADES.map((g) => (
@@ -1969,7 +2012,7 @@ function HomeScreen({
       </div>
 
       {/* Subject: Math / Flags */}
-      <div className="card-pop grid w-full max-w-sm grid-cols-2 gap-1.5 rounded-[2rem] p-2" role="tablist" aria-label="Subject">
+      <div data-parallax="4" className="card-pop relative z-10 grid w-full max-w-sm grid-cols-2 gap-1.5 rounded-[2rem] p-2 will-change-transform" role="tablist" aria-label="Subject">
         {([["math", "🔢 Math"], ["flags", "🌍 Flags"]] as [Subject, string][]).map(([id, label]) => (
           <button
             key={id}
@@ -1985,8 +2028,8 @@ function HomeScreen({
         ))}
       </div>
 
-      <ModeCarousel items={battleItems} index={battleIdx} onIndex={setBattleIdx} onLaunch={launchBattle} variant="primary" />
-      <ModeCarousel items={learnItems} index={learnIdx} onIndex={setLearnIdx} onLaunch={launchLearn} variant="p1" />
+      <div data-parallax="5" className="relative z-10 flex w-full justify-center will-change-transform"><ModeCarousel items={battleItems} index={battleIdx} onIndex={setBattleIdx} onLaunch={launchBattle} variant="primary" /></div>
+      <div data-parallax="6" className="relative z-10 flex w-full justify-center will-change-transform"><ModeCarousel items={learnItems} index={learnIdx} onIndex={setLearnIdx} onLaunch={launchLearn} variant="p1" /></div>
     </div>
   );
 }
