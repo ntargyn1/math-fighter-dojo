@@ -1478,7 +1478,7 @@ function SuperMeter({ meter, streak, combo }: { meter: number; streak: number; c
       <span className={`font-display text-sm ${full ? "animate-pulse text-[var(--dojo-danger)]" : "text-foreground"}`}>
         {full ? "SUPER READY!" : "SUPER"}
       </span>
-      <div className="h-4 flex-1 overflow-hidden rounded-full border-2 border-black/40 bg-black/30">
+      <div className="h-4 flex-1 overflow-hidden rounded-full border-2 border-black/40 bg-black/45">
         <motion.div
           className={`h-full ${full ? "animate-pulse bg-[var(--dojo-danger)]" : "bg-[var(--dojo-accent)]"}`}
           animate={{ width: `${clampMeter(meter)}%` }}
@@ -1538,7 +1538,7 @@ export function BigButton({
   disabled?: boolean;
   small?: boolean;
 }) {
-  const base = `btn-chunky font-display w-full rounded-3xl ${small ? "px-4 py-3 text-lg" : "px-6 py-4 text-[26px] leading-tight"} transition-transform disabled:opacity-60`;
+  const base = `btn-chunky font-display w-full rounded-3xl ${small ? "px-4 py-3 text-lg" : "px-6 py-4 text-[24px] leading-tight whitespace-nowrap"} transition-transform disabled:opacity-60`;
   const styles: Record<string, string> = {
     primary: "bg-[var(--dojo-primary)] text-[var(--dojo-primary-foreground)]",
     secondary:
@@ -1765,13 +1765,95 @@ function HeroSprite({ character, mirrored }: { character: CharacterId; mirrored?
 }
 
 
+/** Mode icon stage (Dec 23 2026): our own silhouettes + thick cartoon
+ * SVG, no foreign Lottie. 2P = Alan (blue) vs Bayan (red, mirrored)
+ * approach with squash, VS flashes with stars, both recoil to stance. */
+function ModeIcon({ id }: { id: string }) {
+  const star = (cls: string, delay = 0) => (
+    <motion.span key={cls} className={`absolute text-yellow-300 ${cls}`} style={{ textShadow: "0 1px 0 rgba(0,0,0,.45)" }}
+      animate={{ opacity: [0, 1, 0], scale: [0.3, 1.25, 0.3], rotate: [0, 40, 80] }}
+      transition={{ repeat: Infinity, duration: 1.6, delay, times: [0.42, 0.55, 0.75] }}>★</motion.span>
+  );
+  if (id === "2p") return (
+    <span className="relative block h-14 w-[104px] shrink-0" aria-hidden>
+      <motion.img src="/sprites/alan-silhouette.png" alt="" className="absolute bottom-0 left-1 h-14 drop-shadow-[0_2px_0_rgba(255,255,255,.85)]"
+        animate={{ x: [0, 16, 13, 0], scaleY: [1, 0.88, 1.06, 1], scaleX: [1, 1.1, 0.94, 1] }}
+        transition={{ repeat: Infinity, duration: 1.6, times: [0, 0.45, 0.6, 1], ease: "easeInOut" }} />
+      <motion.img src="/sprites/bayan-silhouette.png" alt="" className="absolute bottom-0 right-1 h-14 -scale-x-100 drop-shadow-[0_2px_0_rgba(255,255,255,.85)]"
+        animate={{ x: [0, -16, -13, 0], scaleY: [1, 0.88, 1.06, 1], scaleX: [-1, -1.1, -0.94, -1] }}
+        transition={{ repeat: Infinity, duration: 1.6, times: [0, 0.45, 0.6, 1], ease: "easeInOut" }} />
+      <motion.span className="font-display absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2 text-[22px] text-yellow-300"
+        style={{ textShadow: "0 2px 0 #7c2d12, 0 0 10px rgba(250,204,21,.9)" }}
+        animate={{ opacity: [0, 0, 1, 1, 0], scale: [0.4, 0.4, 1.35, 1, 0.6], rotate: [-8, -8, 4, 0, 0] }}
+        transition={{ repeat: Infinity, duration: 1.6, times: [0, 0.4, 0.52, 0.72, 0.9] }}>VS</motion.span>
+      {star("left-8 top-0 text-sm")}{star("right-8 top-1 text-xs", 0.08)}{star("left-1/2 top-0 text-base", 0.04)}
+    </span>
+  );
+  if (id === "1p") return (
+    <span className="relative block h-14 w-[72px] shrink-0" aria-hidden>
+      <motion.img src="/sprites/alan-silhouette.png" alt="" className="absolute bottom-0 left-1/2 h-14 -translate-x-1/2 drop-shadow-[0_2px_0_rgba(255,255,255,.85)]"
+        animate={{ y: [0, -7, 0], scaleY: [0.94, 1.05, 0.94], rotate: [-2, 2, -2] }}
+        transition={{ repeat: Infinity, duration: 0.9, ease: "easeInOut" }} />
+      {star("right-1 top-0 text-sm")}{star("left-1 top-2 text-xs", 0.5)}
+    </span>
+  );
+  if (id === "boss") return (
+    <span className="relative block h-14 w-[72px] shrink-0" aria-hidden>
+      <motion.img src="/sprites/dragon-silhouette.png" alt="" className="absolute bottom-0 left-1/2 h-14 -translate-x-1/2 drop-shadow-[0_2px_0_rgba(255,255,255,.85)]"
+        animate={{ y: [0, -4, 0], rotate: [-2, 2, -2], scale: [1, 1.05, 1] }}
+        transition={{ repeat: Infinity, duration: 1.4, ease: "easeInOut" }} />
+      <motion.span className="absolute right-0 top-2 text-lg" animate={{ scale: [0.7, 1.25, 0.7], opacity: [0.6, 1, 0.6], x: [0, 3, 0] }} transition={{ repeat: Infinity, duration: 0.7 }}>🔥</motion.span>
+    </span>
+  );
+  if (id === "online") return (
+    <span className="relative block h-14 w-[72px] shrink-0" aria-hidden>
+      <svg viewBox="0 0 64 64" className="h-14 w-14 mx-auto drop-shadow-[0_2px_0_rgba(255,255,255,.7)]">
+        <circle cx="32" cy="32" r="24" fill="#38bdf8" stroke="#0c4a6e" strokeWidth="4" />
+        <path d="M14 26c6-5 12 1 18-3 5-3 12 0 16 4M16 42c7 4 13-2 20 1 5 2 10 0 13-3" fill="none" stroke="#22c55e" strokeWidth="6" strokeLinecap="round" />
+        <motion.ellipse cx="32" cy="32" rx="11" ry="24" fill="none" stroke="#e0f2fe" strokeWidth="3"
+          animate={{ scaleX: [1, 0.15, 1, 0.15, 1] }} style={{ originX: "32px", originY: "32px" }}
+          transition={{ repeat: Infinity, duration: 2.4, ease: "easeInOut" }} />
+        <line x1="8" y1="32" x2="56" y2="32" stroke="#e0f2fe" strokeWidth="3" />
+      </svg>
+      <motion.span className="absolute right-1 top-0 text-yellow-300" animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 2.4, ease: "linear" }} style={{ originX: "-14px", originY: "26px" }}>★</motion.span>
+    </span>
+  );
+  if (id === "school") return (
+    <span className="relative block h-14 w-[72px] shrink-0" aria-hidden>
+      <svg viewBox="0 0 72 64" className="h-14 w-[72px] drop-shadow-[0_2px_0_rgba(255,255,255,.7)]">
+        <rect x="8" y="10" width="42" height="46" rx="6" fill="#fff7ed" stroke="#7c2d12" strokeWidth="4" />
+        <motion.path d="M16 24h26M16 34h26M16 44h16" stroke="#38bdf8" strokeWidth="4" strokeLinecap="round"
+          animate={{ pathLength: [0.15, 1, 1, 0.15] }} transition={{ repeat: Infinity, duration: 1.8, times: [0, 0.55, 0.85, 1] }} />
+        <motion.g animate={{ x: [0, 10, 2, 0], y: [0, 3, 7, 0], rotate: [0, -6, 4, 0] }} transition={{ repeat: Infinity, duration: 1.8 }} style={{ originX: "52px", originY: "20px" }}>
+          <path d="M48 44 L62 12 l7 4 L55 48 l-9 3 z" fill="#facc15" stroke="#7c2d12" strokeWidth="3.5" strokeLinejoin="round" />
+          <path d="M48 44 l7 4 -9 3z" fill="#111827" />
+        </motion.g>
+      </svg>
+    </span>
+  );
+  // training: swinging heavy bag
+  return (
+    <span className="relative block h-14 w-[72px] shrink-0" aria-hidden>
+      <motion.svg viewBox="0 0 72 64" className="h-14 w-[72px] drop-shadow-[0_2px_0_rgba(255,255,255,.7)]"
+        animate={{ rotate: [-9, 9, -9] }} style={{ originX: "36px", originY: "4px" }}
+        transition={{ repeat: Infinity, duration: 1.1, ease: "easeInOut" }}>
+        <line x1="36" y1="2" x2="28" y2="16" stroke="#374151" strokeWidth="4" strokeLinecap="round" />
+        <line x1="36" y1="2" x2="44" y2="16" stroke="#374151" strokeWidth="4" strokeLinecap="round" />
+        <rect x="22" y="15" width="28" height="44" rx="13" fill="#dc2626" stroke="#450a0a" strokeWidth="4" />
+        <rect x="22" y="27" width="28" height="8" fill="#facc15" />
+        <circle cx="31" cy="45" r="3" fill="#fff" /><circle cx="42" cy="45" r="3" fill="#fff" />
+      </motion.svg>
+      {star("right-0 top-4 text-sm")}{star("left-0 top-6 text-xs", 0.55)}
+    </span>
+  );
+}
+
 /** Animated carousel mode button (Dec 23 2026, Nurlan's idea): arrows
- * or swipe flip the mode; the label letters fight each other — "2"
- * and "P" collide with squash and stars, the globe spins for Online. */
+ * or swipe flip the mode; each mode has its own silhouette/SVG stage. */
 function ModeCarousel({
   items, index, onIndex, onLaunch, variant,
 }: {
-  items: { id: string; label: string; icon: string; fight?: boolean; spin?: boolean }[];
+  items: { id: string; label: string }[];
   index: number;
   onIndex: (i: number) => void;
   onLaunch: () => void;
@@ -1801,25 +1883,10 @@ function ModeCarousel({
               animate={{ x: 0, opacity: 1, rotate: 0 }}
               exit={{ x: -60, opacity: 0, rotate: -3 }}
               transition={{ type: "spring", stiffness: 500, damping: 26 }}
-              className="font-display flex items-center justify-center gap-2 text-[26px] leading-tight"
+              className="font-display flex items-center justify-center gap-2 text-[24px] leading-tight whitespace-nowrap"
             >
-              <motion.span
-                animate={item.spin ? { rotate: 360 } : item.fight ? { y: [0, -7, 0], rotate: [0, -10, 0] } : { y: [0, -5, 0] }}
-                transition={{ repeat: Infinity, duration: item.spin ? 3.2 : 0.9, ease: "easeInOut" }}
-                className="text-3xl"
-              >
-                {item.icon}
-              </motion.span>
-              {item.fight ? (
-                <span className="relative flex items-baseline">
-                  <motion.span animate={{ x: [0, 7, 0], scaleX: [1, 0.75, 1.08, 1] }} transition={{ repeat: Infinity, duration: 0.9 }}>2</motion.span>
-                  <motion.span animate={{ x: [0, -7, 0], scaleX: [1, 0.75, 1.08, 1], rotate: [0, 9, 0] }} transition={{ repeat: Infinity, duration: 0.9 }}>P</motion.span>
-                  <motion.span animate={{ opacity: [0, 1, 0], scale: [0.4, 1.3, 0.4], y: [0, -12, -18] }} transition={{ repeat: Infinity, duration: 0.9 }} className="absolute -top-2 left-1/2 text-base">💥</motion.span>
-                  <span>&nbsp;Battle</span>
-                </span>
-              ) : (
-                <span>{item.label}</span>
-              )}
+              <span className="flex items-center rounded-full bg-black/45 px-2 py-0.5 shadow-[inset_0_2px_6px_rgba(0,0,0,.45)]"><ModeIcon id={item.id} /></span>
+              <span>{item.label}</span>
             </motion.span>
           </AnimatePresence>
         </button>
@@ -1827,7 +1894,7 @@ function ModeCarousel({
       </div>
       <div className="mt-1.5 flex justify-center gap-1.5">
         {items.map((it, i) => (
-          <button key={it.id} type="button" aria-label={it.label} onClick={() => onIndex(i)} className={`h-2.5 rounded-full transition-all ${i === index ? "w-7 bg-[var(--dojo-primary)]" : "w-2.5 bg-black/25"}`} />
+          <button key={it.id} type="button" aria-label={`Show ${it.label}`} onClick={() => onIndex(i)} className={`h-2.5 rounded-full transition-all ${i === index ? "w-7 bg-[var(--dojo-primary)]" : "w-2.5 bg-black/25"}`} />
         ))}
       </div>
     </div>
@@ -1853,14 +1920,14 @@ function HomeScreen({
   const [learnIdx, setLearnIdx] = useState(0);
   const [showTrophy, setShowTrophy] = useState(false);
   const battleItems = [
-    { id: "1p", label: "1P Battle", icon: "🥊" },
-    { id: "2p", label: "2P Battle", icon: "👥", fight: true },
-    ...(ONLINE_ENABLED ? [{ id: "online", label: "Online Battle", icon: "🌐", spin: true }] : []),
+    { id: "1p", label: "1P Battle" },
+    { id: "2p", label: "2P Battle" },
+    ...(ONLINE_ENABLED ? [{ id: "online", label: "Online Battle" }] : []),
   ];
   const learnItems = [
-    { id: "boss", label: "Boss Campaign", icon: "👹" },
-    { id: "school", label: "School Test", icon: "📝" },
-    { id: "training", label: "Training", icon: "🧠" },
+    { id: "boss", label: "Boss Campaign" },
+    { id: "school", label: "School Test" },
+    { id: "training", label: "Training" },
   ];
   const launchBattle = () => {
     const id = battleItems[battleIdx].id;
@@ -2431,7 +2498,7 @@ function BattleScreen({
       {(
         <div className="flex items-center gap-2 text-xs font-bold text-foreground/60">
           <span>{boss ? "BOSS SUPER" : `${CHARACTER_NAMES[opponent].toUpperCase()} SUPER`}</span>
-          <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-black/30">
+          <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-black/45">
             <motion.div className={`h-full ${meterFull(npcMeter) ? "animate-pulse bg-[var(--dojo-danger)]" : "bg-orange-400"}`} animate={{ width: `${clampMeter(npcMeter)}%` }} />
           </div>
         </div>
