@@ -10,10 +10,15 @@ import { CHARACTERS, MONSTER_BOOGER, type CharacterId } from "./spriteConfig";
 import { BOSSES, defeatBoss, loadUnlocked, pickBossAttack, type BossAttackKind, type BossDef } from "./campaign";
 import { ARENAS, ArenaBackground, ArenaThumb, arenaForBoss, arenaName, type ArenaId } from "./arenas";
 import { ROUNDS_TO_WIN, ROUND_TIME_SEC, ROUND_PLAYER_HP, ROUND_NPC_HP, ROUND_TP_HP, clampMeter, meterFull, meterGainDealing, meterGainTaking, METER_CORRECT_BONUS, METER_BLOCK_BONUS, CHIP_LIGHT, CHIP_SUPER_BLOCKED, isRage, scaledDamage, timeOverWinner, isPerfect, roundLabel, WIN_QUOTES} from "./mechanics";
+import { generateFlagQuestion, flagSrc } from "./flags";
 import { GRADES, GRADE_TOPICS, DEFAULT_GRADE, isGrade, gradeProfile, generateGradeQuestion, scaledCounter, scaledNpcMeterGain, type Grade, type GradeProfile } from "./grades";
 
+export type Subject = "math" | "flags";
+/** Android/Play build hides Online (VITE_ENABLE_ONLINE=0); web keeps it. */
+export const ONLINE_ENABLED = import.meta.env?.VITE_ENABLE_ONLINE !== "0";
 type Screen =
   | "home"
+  | "prebattle"
   | "battle"
   | "training"
   | "victory"
@@ -37,6 +42,22 @@ export interface Question {
   level: number;
   /** Free-text prompt (campaign bosses). When set, shown instead of "a op b = ?". */
   prompt?: string;
+  /** Flags mode: ISO code of the shown flag + text answers. */
+  flagIso?: string;
+  optionsText?: string[];
+  correctText?: string;
+}
+export type AnswerOption = number | string;
+export const isCorrectAnswer = (q: Question, v: AnswerOption) =>
+  q.correctText != null ? v === q.correctText : v === q.correctAnswer;
+/** One battle question for the chosen subject. Flags: light=famous,
+ * heavy=rare, capital=true is the SUPER-block question. */
+export function makeSubjectQuestion(subject: Subject, grade: Grade, shift = 0, capital = false): Question {
+  if (subject === "flags") {
+    const f = generateFlagQuestion(grade, shift, capital);
+    return { a: 0, b: 0, operator: "+", correctAnswer: 0, level: grade, prompt: f.prompt, flagIso: f.flagIso, optionsText: f.optionsText, correctText: f.correctText };
+  }
+  return generateGradeQuestion(grade, capital ? 1 : shift);
 }
 
 const QUESTION_TIME = 13;
@@ -69,7 +90,7 @@ const heavyFor = (c: CharacterId) =>
     : c === "bayan"
     ? { label: "Cat Scratch", emoji: "🐱" }
     : c === "kash"
-      ? { label: "Roblox Hammer", emoji: "🔨" }
+      ? { label: "Toy Hammer", emoji: "🔨" }
       : c === "luca"
         ? { label: "Grim Reaper", emoji: "💀" }
         : c === "kai"
@@ -221,7 +242,8 @@ export function generateQuestion(rawLevel: number): Question {
     : { a: c, b: y, operator: "÷", correctAnswer: x, level };
 }
 
-export function generateOptions(correct: number, q?: Question): number[] {
+export function generateOptions(correct: number, q?: Question): AnswerOption[] {
+  if (q?.optionsText) return [...q.optionsText].sort(() => Math.random() - 0.5);
   const set = new Set<number>([correct]);
   const cands: number[] = [];
   if (q && q.operator === "×") {
@@ -1591,11 +1613,11 @@ function QuestionCard({
   flash,
 }: {
   question: Question;
-  options: number[];
+  options: AnswerOption[];
   timeRemaining: number;
   timerTotal: number | null;
   timerColor: string;
-  onAnswer: (v: number) => void;
+  onAnswer: (v: AnswerOption) => void;
   disabled?: boolean;
   answerVariant?: "answer" | "p1" | "p2";
   headerText?: string;
@@ -1632,10 +1654,21 @@ function QuestionCard({
           {headerText ? ` • ${headerText}` : ""}
         </div>
       </div>
-      <div className="font-display heading-pop text-5xl text-[var(--dojo-primary)]">
+      {question.flagIso && (
+        <motion.img
+          key={question.flagIso}
+          src={flagSrc(question.flagIso)}
+          alt="Flag to guess"
+          initial={{ rotateY: 70, scale: 0.8 }}
+          animate={{ rotateY: [70, -8, 0], scale: 1, rotate: [0, -1.5, 1.5, 0] }}
+          transition={{ duration: 0.7 }}
+          className="h-28 w-40 rounded-xl border-4 border-black/25 object-cover shadow-[0_6px_0_rgba(0,0,0,0.2)]"
+        />
+      )}
+      <div className={`font-display heading-pop text-[var(--dojo-primary)] ${question.flagIso ? "text-3xl" : "text-5xl"}`}>
         {question.prompt ?? `${question.a} ${question.operator} ${question.b} = ?`}
       </div>
-      <div className="grid w-full grid-cols-3 gap-2">
+      <div className={`grid w-full gap-2 ${question.optionsText ? "grid-cols-2" : "grid-cols-3"}`}>
         {options.map((opt) => (
           <BigButton key={opt} variant={answerVariant} onClick={() => onAnswer(opt)} disabled={disabled}>
             {opt}
@@ -1651,7 +1684,7 @@ function useRound() {
   const [phase, setPhase] = useState<"intro" | "choose" | "question" | "resolving" | "ko">("choose");
   const [punch, setPunch] = useState<PunchKind>("medium");
   const [question, setQuestion] = useState<Question>(() => generateQuestion(1));
-  const [options, setOptions] = useState<number[]>([]);
+  const [options, setOptions] = useState<AnswerOption[]>([]);
   const [timeRemaining, setTimeRemaining] = useState(QUESTION_TIME);
   const [timerTotal, setTimerTotal] = useState<number | null>(QUESTION_TIME);
   const startRef = useRef(Date.now());
@@ -1731,32 +1764,84 @@ function HeroSprite({ character, mirrored }: { character: CharacterId; mirrored?
   );
 }
 
+
+/** Animated carousel mode button (Dec 23 2026, Nurlan's idea): arrows
+ * or swipe flip the mode; the label letters fight each other — "2"
+ * and "P" collide with squash and stars, the globe spins for Online. */
+function ModeCarousel({
+  items, index, onIndex, onLaunch, variant,
+}: {
+  items: { id: string; label: string; icon: string; fight?: boolean; spin?: boolean }[];
+  index: number;
+  onIndex: (i: number) => void;
+  onLaunch: () => void;
+  variant: "primary" | "p1";
+}) {
+  const touchX = useRef<number | null>(null);
+  const item = items[index];
+  const move = (d: number) => { sfx.click(); onIndex((index + d + items.length) % items.length); };
+  return (
+    <div className="w-full max-w-sm">
+      <div
+        className={`btn-chunky relative flex w-full items-center rounded-3xl px-1 py-2 ${variant === "primary" ? "bg-[var(--dojo-primary)] text-[var(--dojo-primary-foreground)]" : "bg-sky-500 text-white"}`}
+        onTouchStart={(e) => { touchX.current = e.touches[0].clientX; }}
+        onTouchEnd={(e) => {
+          if (touchX.current == null) return;
+          const dx = e.changedTouches[0].clientX - touchX.current;
+          touchX.current = null;
+          if (Math.abs(dx) > 40) move(dx < 0 ? 1 : -1);
+        }}
+      >
+        <button type="button" aria-label="Previous mode" onClick={() => move(-1)} className="font-display shrink-0 rounded-2xl px-3 py-3 text-3xl transition-transform active:scale-90">‹</button>
+        <button type="button" onClick={() => { sfx.click(); onLaunch(); }} className="min-w-0 flex-1 py-2" aria-label={item.label}>
+          <AnimatePresence mode="wait">
+            <motion.span
+              key={item.id}
+              initial={{ x: 60, opacity: 0, rotate: 3 }}
+              animate={{ x: 0, opacity: 1, rotate: 0 }}
+              exit={{ x: -60, opacity: 0, rotate: -3 }}
+              transition={{ type: "spring", stiffness: 500, damping: 26 }}
+              className="font-display flex items-center justify-center gap-2 text-[26px] leading-tight"
+            >
+              <motion.span
+                animate={item.spin ? { rotate: 360 } : item.fight ? { y: [0, -7, 0], rotate: [0, -10, 0] } : { y: [0, -5, 0] }}
+                transition={{ repeat: Infinity, duration: item.spin ? 3.2 : 0.9, ease: "easeInOut" }}
+                className="text-3xl"
+              >
+                {item.icon}
+              </motion.span>
+              {item.fight ? (
+                <span className="relative flex items-baseline">
+                  <motion.span animate={{ x: [0, 7, 0], scaleX: [1, 0.75, 1.08, 1] }} transition={{ repeat: Infinity, duration: 0.9 }}>2</motion.span>
+                  <motion.span animate={{ x: [0, -7, 0], scaleX: [1, 0.75, 1.08, 1], rotate: [0, 9, 0] }} transition={{ repeat: Infinity, duration: 0.9 }}>P</motion.span>
+                  <motion.span animate={{ opacity: [0, 1, 0], scale: [0.4, 1.3, 0.4], y: [0, -12, -18] }} transition={{ repeat: Infinity, duration: 0.9 }} className="absolute -top-2 left-1/2 text-base">💥</motion.span>
+                  <span>&nbsp;Battle</span>
+                </span>
+              ) : (
+                <span>{item.label}</span>
+              )}
+            </motion.span>
+          </AnimatePresence>
+        </button>
+        <button type="button" aria-label="Next mode" onClick={() => move(1)} className="font-display shrink-0 rounded-2xl px-3 py-3 text-3xl transition-transform active:scale-90">›</button>
+      </div>
+      <div className="mt-1.5 flex justify-center gap-1.5">
+        {items.map((it, i) => (
+          <button key={it.id} type="button" aria-label={it.label} onClick={() => onIndex(i)} className={`h-2.5 rounded-full transition-all ${i === index ? "w-7 bg-[var(--dojo-primary)]" : "w-2.5 bg-black/25"}`} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function HomeScreen({
-  wins,
-  character,
-  onCharacter,
-  opponent,
-  onOpponent,
-  arena,
-  onArena,
-  grade,
-  onGrade,
-  onPlay,
-  onTwoPlayer,
-  onTrain,
-  onCampaign,
-  onSchoolTest,
-  onSettings,
+  wins, grade, onGrade, subject, onSubject, onPlay, onTwoPlayer, onTrain, onCampaign, onSchoolTest, onSettings,
 }: {
   wins: number;
-  character: CharacterId;
-  onCharacter: (c: CharacterId) => void;
-  opponent: OpponentChoice;
-  onOpponent: (c: OpponentChoice) => void;
-  arena: ArenaId;
-  onArena: (a: ArenaId) => void;
   grade: Grade;
   onGrade: (g: Grade) => void;
+  subject: Subject;
+  onSubject: (s: Subject) => void;
   onPlay: () => void;
   onTwoPlayer: () => void;
   onTrain: () => void;
@@ -1764,19 +1849,122 @@ function HomeScreen({
   onSchoolTest: () => void;
   onSettings: () => void;
 }) {
+  const [battleIdx, setBattleIdx] = useState(0);
+  const [learnIdx, setLearnIdx] = useState(0);
+  const [showTrophy, setShowTrophy] = useState(false);
+  const battleItems = [
+    { id: "1p", label: "1P Battle", icon: "🥊" },
+    { id: "2p", label: "2P Battle", icon: "👥", fight: true },
+    ...(ONLINE_ENABLED ? [{ id: "online", label: "Online Battle", icon: "🌐", spin: true }] : []),
+  ];
+  const learnItems = [
+    { id: "boss", label: "Boss Campaign", icon: "👹" },
+    { id: "school", label: "School Test", icon: "📝" },
+    { id: "training", label: "Training", icon: "🧠" },
+  ];
+  const launchBattle = () => {
+    const id = battleItems[battleIdx].id;
+    if (id === "1p") onPlay();
+    else if (id === "2p") onTwoPlayer();
+    else window.location.href = "/online";
+  };
+  const launchLearn = () => {
+    const id = learnItems[learnIdx].id;
+    if (id === "boss") onCampaign();
+    else if (id === "school") onSchoolTest();
+    else onTrain();
+  };
+  return (
+    <div className="screen-bg relative flex min-h-screen flex-col items-center gap-4 px-4 py-6">
+      <button type="button" aria-label="Settings" onClick={onSettings} className="card-pop absolute left-4 top-4 flex h-12 w-12 items-center justify-center rounded-2xl text-2xl transition-transform active:scale-90">⚙️</button>
+      <button type="button" aria-label="Trophies and belt" onClick={() => setShowTrophy((v) => !v)} className="card-pop absolute right-4 top-4 flex h-12 w-12 items-center justify-center rounded-2xl text-2xl transition-transform active:scale-90">🏆</button>
+      {showTrophy && (
+        <div className="card-pop absolute right-4 top-[4.5rem] z-20 flex flex-col items-center gap-1 rounded-3xl p-3">
+          <BeltBadge wins={wins} />
+          <div className="text-sm font-bold">{wins} wins</div>
+        </div>
+      )}
+
+      {/* Logo with Alan and Bayan on the sides */}
+      <div className="flex w-full max-w-sm items-end justify-center pt-8">
+        <motion.div className="h-28 w-24 shrink-0" animate={{ y: [0, -6, 0] }} transition={{ repeat: Infinity, duration: 1.2 }}>
+          <HeroSprite character="alan" />
+        </motion.div>
+        <div className="flex flex-col items-center">
+          <h1 className="font-display title-pop text-center text-[44px] leading-[0.95]">
+            Brain Brawl
+            <br />
+            Kids
+          </h1>
+          <p className="heading-pop mt-1 text-center text-base font-semibold text-foreground/80">Pick a punch. Solve it. Strike!</p>
+        </div>
+        <motion.div className="h-28 w-24 shrink-0" animate={{ y: [0, -6, 0] }} transition={{ repeat: Infinity, duration: 1.2, delay: 0.6 }}>
+          <HeroSprite character="bayan" mirrored />
+        </motion.div>
+      </div>
+
+      {/* Grade 1-8, one row */}
+      <div className="card-pop w-full max-w-sm rounded-[2rem] px-3 py-2.5">
+        <div className="font-display text-center text-lg leading-tight text-[var(--dojo-primary)]">Grade</div>
+        <div className="mt-1.5 grid grid-cols-8 gap-1">
+          {GRADES.map((g) => (
+            <button
+              key={g}
+              type="button"
+              onClick={() => onGrade(g)}
+              aria-pressed={grade === g}
+              aria-label={`Grade ${g}: ${GRADE_TOPICS[g]}`}
+              className={`font-display rounded-xl py-2 text-xl transition-transform active:scale-90 ${grade === g ? "bg-[var(--dojo-accent)] text-[var(--dojo-accent-foreground)]" : "bg-white/50 text-foreground/60"}`}
+              style={grade === g ? { boxShadow: "0 4px 0 rgba(0,0,0,0.25)" } : undefined}
+            >
+              {g}
+            </button>
+          ))}
+        </div>
+        <div className="mt-1 text-center text-xs font-bold text-foreground/60">{subject === "flags" ? "Flags of the world" : GRADE_TOPICS[grade]}</div>
+      </div>
+
+      {/* Subject: Math / Flags */}
+      <div className="card-pop grid w-full max-w-sm grid-cols-2 gap-1.5 rounded-[2rem] p-2" role="tablist" aria-label="Subject">
+        {([["math", "🔢 Math"], ["flags", "🌍 Flags"]] as [Subject, string][]).map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={subject === id}
+            onClick={() => onSubject(id)}
+            className={`font-display rounded-2xl px-2 py-2.5 text-xl transition-transform active:scale-95 ${subject === id ? "bg-[var(--dojo-primary)] text-white" : "bg-white/50 text-foreground/60"}`}
+            style={subject === id ? { boxShadow: "0 5px 0 rgba(0,0,0,0.25)" } : undefined}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      <ModeCarousel items={battleItems} index={battleIdx} onIndex={setBattleIdx} onLaunch={launchBattle} variant="primary" />
+      <ModeCarousel items={learnItems} index={learnIdx} onIndex={setLearnIdx} onLaunch={launchLearn} variant="p1" />
+    </div>
+  );
+}
+
+/** Pre-battle: fighter / opponent / arena choice lives here now,
+ * not on the home screen (Dec 23 2026 simplification). */
+function PreBattleScreen({
+  character, onCharacter, opponent, onOpponent, arena, onArena, onFight, onBack,
+}: {
+  character: CharacterId;
+  onCharacter: (c: CharacterId) => void;
+  opponent: OpponentChoice;
+  onOpponent: (c: OpponentChoice) => void;
+  arena: ArenaId;
+  onArena: (a: ArenaId) => void;
+  onFight: () => void;
+  onBack: () => void;
+}) {
   const [pickTab, setPickTab] = useState<"you" | "opponent">("you");
   return (
     <div className="screen-bg flex min-h-screen flex-col items-center gap-4 px-4 py-6">
-      <div className="flex flex-col items-center gap-1 pt-2">
-        <h1 className="font-display title-pop text-center text-[52px] leading-[0.95]">
-          Math Fighting
-          <br />
-          Dojo
-        </h1>
-        <BeltBadge wins={wins} />
-        <p className="heading-pop mt-1 text-center text-lg font-semibold text-foreground/80">Pick a punch. Solve it. Strike!</p>
-      </div>
-
+      <h1 className="font-display title-pop pt-2 text-center text-5xl">Get Ready!</h1>
       {/* Hero face-off inside the chosen arena */}
       <div className="relative flex aspect-[16/8] w-full max-w-sm items-end justify-center gap-6 overflow-hidden rounded-[2rem] border-4 border-black/30 pb-2 shadow-[0_10px_0_rgba(0,0,0,0.22),0_24px_40px_rgba(0,0,0,0.3)]">
         <ArenaBackground arena={arena} />
@@ -1872,50 +2060,9 @@ function HomeScreen({
           ))}
         </div>
       </div>
-
-      <div className="card-pop w-full max-w-sm rounded-[2rem] p-3">
-        <div className="font-display text-center text-xl text-[var(--dojo-primary)]">Grade</div>
-        <div className="mt-2 grid grid-cols-4 gap-1.5">
-          {GRADES.map((g) => (
-            <button
-              key={g}
-              type="button"
-              onClick={() => onGrade(g)}
-              aria-pressed={grade === g}
-              className={`flex flex-col items-center rounded-2xl px-1 py-2 transition-transform active:scale-95 ${grade === g ? "bg-white" : "bg-white/40 opacity-75"}`}
-              style={grade === g ? { boxShadow: "0 0 0 4px var(--dojo-accent), 0 5px 0 rgba(0,0,0,0.25)" } : undefined}
-            >
-              <span className="font-display text-2xl leading-tight">{g}</span>
-              <span className="text-[10px] font-bold leading-tight text-foreground/60">{GRADE_TOPICS[g]}</span>
-            </button>
-          ))}
-        </div>
-      </div>
-
       <div className="flex w-full max-w-sm flex-col gap-3 pb-2">
-        <BigButton onClick={onPlay} variant="primary">
-          ▶ Single Battle
-        </BigButton>
-        <BigButton onClick={onCampaign} variant="primary">
-          🗺️ Boss Campaign
-        </BigButton>
-        <BigButton onClick={() => { window.location.href = "/online"; }} variant="p1">
-          🌐 Online Battle
-        </BigButton>
-        <div className="grid grid-cols-2 gap-3">
-          <BigButton onClick={onTwoPlayer} variant="p2" small>
-            👥 Two Players
-          </BigButton>
-          <BigButton onClick={onSchoolTest} variant="answer" small>
-            📝 School Test
-          </BigButton>
-          <BigButton onClick={onTrain} variant="secondary" small>
-            🧠 Training
-          </BigButton>
-          <BigButton onClick={onSettings} variant="secondary" small>
-            ⚙️ Settings
-          </BigButton>
-        </div>
+        <BigButton onClick={onFight} variant="primary">🥊 FIGHT!</BigButton>
+        <BigButton onClick={onBack} variant="secondary" small>← Back</BigButton>
       </div>
     </div>
   );
@@ -1934,7 +2081,9 @@ function BattleScreen({
   boss,
   arena = "dojo",
   grade = DEFAULT_GRADE,
+  subject = "math",
 }: {
+  subject?: Subject;
   level: number;
   wins: number;
   character?: CharacterId;
@@ -1957,7 +2106,7 @@ function BattleScreen({
   const [npcHealth, setNpcHealth] = useState(maxNpc);
   const [streak, setStreak] = useState(0);
   const [flash, setFlash] = useState<string | null>(null);
-  const [pendingSuper, setPendingSuper] = useState<{ q: Question; options: number[]; left: number } | null>(null);
+  const [pendingSuper, setPendingSuper] = useState<{ q: Question; options: AnswerOption[]; left: number } | null>(null);
   // Classic fighting mechanics (SF/MK/Tekken, Dec 21 2026)
   const [roundNum, setRoundNum] = useState(1);
   const [roundWins, setRoundWins] = useState({ me: 0, npc: 0 });
@@ -2162,7 +2311,7 @@ function BattleScreen({
       await wait(1100);
       if (!mounted.current) return;
       setFlash(null);
-      const q = boss ? boss.gen() : generateGradeQuestion(grade, 1);
+      const q = subject === "flags" ? makeSubjectQuestion(subject, grade, 1, true) : boss ? boss.gen() : generateGradeQuestion(grade, 1);
       setPendingSuper({ q, options: generateOptions(q.correctAnswer, q), left: boss ? SUPER_BLOCK_SECONDS : Math.max(8, difficulty.questionSec) });
       return;
     }
@@ -2301,18 +2450,18 @@ function BattleScreen({
             timeRemaining={pendingSuper.left}
             timerTotal={boss ? SUPER_BLOCK_SECONDS : Math.max(8, difficulty.questionSec)}
             timerColor="var(--dojo-danger)"
-            onAnswer={(v) => void resolveSuper(v === pendingSuper.q.correctAnswer)}
+            onAnswer={(v) => void resolveSuper(isCorrectAnswer(pendingSuper.q, v))}
             disabled={false}
             headerText="⚡ Land your SUPER before the funny block!"
             flash={flash}
           />
         ) : round.phase === "choose" ? (
           <PunchPicker
-            title={boss ? `Choose your punch!` : `Round ${roundNum} — choose your punch! (Grade ${grade} • ${GRADE_TOPICS[grade]})`}
+            title={boss ? `Choose your punch!` : `Round ${roundNum} — choose your punch! (Grade ${grade} • ${subject === "flags" ? "Flags of the world" : GRADE_TOPICS[grade]})`}
             light={lightFor(character)}
             heavy={heavyFor(character)}
             medium={mediumFor(character)}
-            onPick={(p) => (boss ? round.begin(p, 0, { q: boss.gen(), timerSec: boss.timerSec }) : round.begin(p, 0, { q: generateGradeQuestion(grade, p === "light" ? -1 : p === "heavy" ? 1 : 0), timerSec: Math.max(7, difficulty.questionSec + (p === "light" ? 3 : p === "heavy" ? -2 : 0)) }))}
+            onPick={(p) => (boss && subject === "math" ? round.begin(p, 0, { q: boss.gen(), timerSec: boss.timerSec }) : round.begin(p, 0, { q: makeSubjectQuestion(subject, grade, p === "light" ? -1 : p === "heavy" ? 1 : 0), timerSec: boss ? boss.timerSec : Math.max(7, difficulty.questionSec + (p === "light" ? 3 : p === "heavy" ? -2 : 0)) }))}
           />
         ) : (
           <QuestionCard
@@ -2321,7 +2470,7 @@ function BattleScreen({
             timeRemaining={round.timeRemaining}
             timerTotal={round.timerTotal}
             timerColor="var(--dojo-primary)"
-            onAnswer={(v) => void finish(v === round.question.correctAnswer)}
+            onAnswer={(v) => void finish(isCorrectAnswer(round.question, v))}
             disabled={round.phase !== "question"}
             headerText={`${punchDisplay(round.punch, character).emoji} ${punchDisplay(round.punch, character).label}`}
             flash={flash}
@@ -2456,7 +2605,11 @@ function TwoPlayerBattleScreen({
   onFinish,
   onHome,
   arena = "dojo",
+  subject = "math",
+  grade = DEFAULT_GRADE,
 }: {
+  subject?: Subject;
+  grade?: Grade;
   level: number;
   arena?: ArenaId;
   onFinish: (winner: PlayerId, winnerChar: CharacterId) => void;
@@ -2479,7 +2632,7 @@ function TwoPlayerBattleScreen({
   const [turn, setTurn] = useState<PlayerId>("player1");
   const [flash, setFlash] = useState<string | null>(null);
   /** Pending SUPER awaiting the defender's block problem (Dec 15). */
-  const [pendingSuper, setPendingSuper] = useState<{ q: Question; options: number[]; left: number; attacker: PlayerId; clipper?: boolean; damage?: number } | null>(null);
+  const [pendingSuper, setPendingSuper] = useState<{ q: Question; options: AnswerOption[]; left: number; attacker: PlayerId; clipper?: boolean; damage?: number } | null>(null);
   const round = useRound();
   const fx = useFightFx();
   const mounted = useMounted();
@@ -2687,7 +2840,7 @@ function TwoPlayerBattleScreen({
       await wait(1100);
       if (!mounted.current) return;
       setFlash(null);
-      const q = generateQuestion(levels[defender]);
+      const q = subject === "flags" ? makeSubjectQuestion(subject, grade, 1, true) : generateQuestion(levels[defender]);
       setPendingSuper({ q, options: generateOptions(q.correctAnswer, q), left: SUPER_BLOCK_SECONDS, attacker });
       return;
     }
@@ -2700,7 +2853,7 @@ function TwoPlayerBattleScreen({
       await wait(1100);
       if (!mounted.current) return;
       setFlash(null);
-      const q = generateQuestion(levels[defender]);
+      const q = subject === "flags" ? makeSubjectQuestion(subject, grade, 1, true) : generateQuestion(levels[defender]);
       setPendingSuper({ q, options: generateOptions(q.correctAnswer, q), left: SUPER_BLOCK_SECONDS, attacker, clipper: true, damage: r.damage });
       return;
     }
@@ -2822,14 +2975,14 @@ function TwoPlayerBattleScreen({
             timeRemaining={pendingSuper.left}
             timerTotal={SUPER_BLOCK_SECONDS}
             timerColor="var(--dojo-danger)"
-            onAnswer={(v) => void resolveSuper(v === pendingSuper.q.correctAnswer)}
+            onAnswer={(v) => void resolveSuper(isCorrectAnswer(pendingSuper.q, v))}
             disabled={false}
             answerVariant={p === "player1" ? "p1" : "p2"}
             headerText={pendingSuper.clipper ? "🎾 Block the clipper! Solve to smash it back!" : chars[pendingSuper.attacker] === "kai" ? "🧯 Block the SUPER! Solve fast!" : "🥩 Block the SUPER! Solve fast!"}
             flash={flash}
           />
         ) : round.phase === "choose" ? (
-          <PunchPicker title={`Round ${roundNum} — ${label}: choose your punch!`} heavy={heavyFor(chars[p])} light={lightFor(chars[p])} medium={mediumFor(chars[p])} onPick={(k) => round.begin(k, levels[p])} />
+          <PunchPicker title={`Round ${roundNum} — ${label}: choose your punch!`} heavy={heavyFor(chars[p])} light={lightFor(chars[p])} medium={mediumFor(chars[p])} onPick={(k) => (subject === "flags" ? round.begin(k, 0, { q: makeSubjectQuestion(subject, grade, k === "light" ? -1 : k === "heavy" ? 1 : 0), timerSec: Math.max(7, gradeProfile(grade).questionSec + (k === "light" ? 3 : k === "heavy" ? -2 : 0)) }) : round.begin(k, levels[p]))} />
         ) : (
           <QuestionCard
             question={round.question}
@@ -2837,7 +2990,7 @@ function TwoPlayerBattleScreen({
             timeRemaining={round.timeRemaining}
             timerTotal={round.timerTotal}
             timerColor={CHARACTER_THEME[chars[p]].color}
-            onAnswer={(v) => void finish(v === round.question.correctAnswer)}
+            onAnswer={(v) => void finish(isCorrectAnswer(round.question, v))}
             disabled={round.phase !== "question"}
             answerVariant={p === "player1" ? "p1" : "p2"}
             headerText={`${punchDisplay(round.punch, chars[p]).emoji} ${punchDisplay(round.punch, chars[p]).label}`}
@@ -3032,6 +3185,7 @@ export function MathFightingDojo() {
   const [campaignBoss, setCampaignBoss] = useState(0);
   const [arena, setArena] = useState<ArenaId>("dojo");
   const [grade, setGrade] = useState<Grade>(DEFAULT_GRADE);
+  const [subject, setSubject] = useState<Subject>("math");
 
   useEffect(() => {
     setWins(loadWins());
@@ -3046,6 +3200,8 @@ export function MathFightingDojo() {
       if (savedArena && ARENAS.some((a) => a.id === savedArena)) setArena(savedArena as ArenaId);
       const savedGrade = Number(window.localStorage.getItem("mfd-grade"));
       if (isGrade(savedGrade)) setGrade(savedGrade);
+      const savedSubject = window.localStorage.getItem("mfd-subject");
+      if (savedSubject === "math" || savedSubject === "flags") setSubject(savedSubject);
     } catch { /* private mode / WebView storage throws */ }
   }, []);
   const pickArena = (a: ArenaId) => {
@@ -3055,6 +3211,10 @@ export function MathFightingDojo() {
   const pickGrade = (g: Grade) => {
     setGrade(g);
     try { window.localStorage.setItem("mfd-grade", String(g)); } catch { /* private mode */ }
+  };
+  const pickSubject = (v: Subject) => {
+    setSubject(v);
+    try { window.localStorage.setItem("mfd-subject", v); } catch { /* private mode */ }
   };
   const pickOpponent = (c: OpponentChoice) => {
     setOpponent(c);
@@ -3090,20 +3250,28 @@ export function MathFightingDojo() {
           {screen === "home" && (
             <HomeScreen
               wins={wins}
+              grade={grade}
+              onGrade={pickGrade}
+              subject={subject}
+              onSubject={pickSubject}
+              onPlay={() => setScreen("prebattle")}
+              onTwoPlayer={startTwoPlayer}
+              onTrain={() => setScreen("training")}
+              onCampaign={() => setScreen("campaign")}
+              onSchoolTest={() => setScreen("school-test")}
+              onSettings={() => setScreen("settings")}
+            />
+          )}
+          {screen === "prebattle" && (
+            <PreBattleScreen
               character={character}
               onCharacter={pickCharacter}
               opponent={opponent}
               onOpponent={pickOpponent}
               arena={arena}
               onArena={pickArena}
-              grade={grade}
-              onGrade={pickGrade}
-              onPlay={startBattle}
-              onTwoPlayer={startTwoPlayer}
-              onTrain={() => setScreen("training")}
-              onCampaign={() => setScreen("campaign")}
-              onSchoolTest={() => setScreen("school-test")}
-              onSettings={() => setScreen("settings")}
+              onFight={startBattle}
+              onBack={home}
             />
           )}
           {screen === "battle" && (
@@ -3114,6 +3282,7 @@ export function MathFightingDojo() {
               opponent={battleOpponent}
               arena={arena}
               grade={grade}
+              subject={subject}
               onVictory={() => {
                 const w = wins + 1;
                 setWins(w);
@@ -3129,6 +3298,8 @@ export function MathFightingDojo() {
             <TwoPlayerBattleScreen
               level={currentLevel}
               arena={arena}
+              subject={subject}
+              grade={grade}
               onFinish={(w, c) => {
                 setTpWinner(w);
                 setTpWinnerChar(c);
@@ -3155,6 +3326,8 @@ export function MathFightingDojo() {
               wins={wins}
               character={character}
               boss={BOSSES[campaignBoss]}
+              grade={grade}
+              subject={subject}
               arena={arenaForBoss(campaignBoss)}
               onVictory={() => {
                 defeatBoss(campaignBoss);

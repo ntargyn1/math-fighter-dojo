@@ -449,3 +449,32 @@ describe("opponent choice", () => {
     expect(isOpponentChoice(null)).toBe(false);
   });
 });
+
+describe("flags geography (Dec 23 2026)", () => {
+  it("every country has a vendored flag svg, pools scale by grade, answers valid", async () => {
+    const { COUNTRIES, flagPool, generateFlagQuestion } = await import("../flags");
+    expect(COUNTRIES.length).toBeGreaterThanOrEqual(90);
+    for (const ctry of COUNTRIES) {
+      expect(existsSync(join(__dirname, "../../../../public/flags", `${ctry.iso}.svg`)), ctry.iso).toBe(true);
+    }
+    expect(flagPool(1).every((x) => x.tier === 1)).toBe(true);
+    expect(flagPool(8).length).toBe(COUNTRIES.length);
+    for (const grade of [1, 2, 3, 5, 8] as const) {
+      for (const shift of [-1, 0, 1]) {
+        for (let i = 0; i < 100; i++) {
+          const q = generateFlagQuestion(grade, shift);
+          expect(q.optionsText).toHaveLength(4);
+          expect(new Set(q.optionsText).size).toBe(4);
+          expect(q.optionsText).toContain(q.correctText);
+          const target = COUNTRIES.find((x) => x.iso === q.flagIso)!;
+          expect(target.name).toBe(q.correctText);
+          if (shift < 0) expect(target.tier).toBe(1);
+        }
+      }
+      const cap = generateFlagQuestion(grade, 1, true);
+      const target = COUNTRIES.find((x) => x.iso === cap.flagIso)!;
+      expect(cap.correctText).toBe(target.capital);
+      expect(cap.optionsText).toContain(target.capital);
+    }
+  });
+});

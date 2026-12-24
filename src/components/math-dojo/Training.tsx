@@ -260,7 +260,7 @@ export function TrainingScreen({ level, onHome }: { level: number; onHome: () =>
 
           {phase === "ask" && (
             <div className="mt-5 grid grid-cols-3 gap-3">
-              {cur.opts.map((o) => <BigButton key={o} variant="answer" onClick={() => answer(o)}>{o}</BigButton>)}
+              {cur.opts.map((o) => <BigButton key={o} variant="answer" onClick={() => answer(o as number)}>{o}</BigButton>)}
             </div>
           )}
 

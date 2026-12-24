@@ -550,9 +550,9 @@ export function OnlineBattle() {
 
   const shareLink = async () => {
     const url = `${window.location.origin}/online?room=${code}`;
-    const text = `Math Fighting Dojo — join my battle! Code ${code}: ${url}`;
+    const text = `Brain Brawl Kids — join my battle! Code ${code}: ${url}`;
     try {
-      if (navigator.share) await navigator.share({ title: "Math Fighting Dojo", text, url });
+      if (navigator.share) await navigator.share({ title: "Brain Brawl Kids", text, url });
       else { await navigator.clipboard.writeText(text); setStatus("Link copied — paste it to Inzhu 📋"); }
     } catch { /* user cancelled share */ }
   };
@@ -601,7 +601,7 @@ export function OnlineBattle() {
     return (
       <main className="min-h-dvh bg-gradient-to-b from-indigo-950 via-purple-950 to-stone-950 px-4 py-6 text-white">
         <div className="mx-auto flex max-w-md flex-col items-center gap-5">
-          <h1 className="font-display title-pop text-center text-4xl">🥊 Math Fighting Dojo<br /><span className="text-amber-400">Online Battle</span></h1>
+          <h1 className="font-display title-pop text-center text-4xl">🥊 Brain Brawl Kids<br /><span className="text-amber-400">Online Battle</span></h1>
           <a href="/" className="flex min-h-[44px] items-center px-4 text-sm font-bold text-white/70 underline">← Back to home</a>
           <p className="text-center text-sm text-white/70">Same question race — first correct answer strikes! Dad gets harder math. 😎</p>
 
