@@ -1873,6 +1873,14 @@ function HomeScreen({
   const [battleIdx, setBattleIdx] = useState(0);
   const [learnIdx, setLearnIdx] = useState(0);
   const [showTrophy, setShowTrophy] = useState(false);
+  // Selection animation (Google Flow, Dec 24 2026): plays ONCE only when
+  // the user taps Math (Bayan) or Flags (Alan). No autoplay on load,
+  // no loop — idle sprites otherwise.
+  const [selectAnim, setSelectAnim] = useState<{ who: "alan" | "bayan"; nonce: number } | null>(null);
+  const pickSubject = (id: Subject) => {
+    onSubject(id);
+    setSelectAnim({ who: id === "flags" ? "alan" : "bayan", nonce: Date.now() });
+  };
   const battleItems = [
     { id: "1p", label: "1P Battle" },
     { id: "2p", label: "2P Battle" },
@@ -1908,8 +1916,14 @@ function HomeScreen({
 
       {/* Logo with Alan and Bayan on the sides */}
       <div className="flex w-full max-w-sm items-end justify-center pt-8">
-        <motion.div className="h-28 w-24 shrink-0" animate={{ y: [0, -6, 0] }} transition={{ repeat: Infinity, duration: 1.2 }}>
-          <HeroSprite character="alan" />
+        <motion.div className="relative h-28 w-24 shrink-0" animate={{ y: [0, -6, 0] }} transition={{ repeat: Infinity, duration: 1.2 }}>
+          {selectAnim?.who === "alan" ? (
+            <video key={selectAnim.nonce} src="/selection/alan-select.webm" autoPlay muted playsInline
+              onEnded={() => setSelectAnim(null)} aria-hidden
+              className="pointer-events-none absolute bottom-0 left-1/2 z-20 h-36 w-36 max-w-none -translate-x-[38%]" />
+          ) : (
+            <HeroSprite character="alan" />
+          )}
         </motion.div>
         <div className="flex flex-col items-center">
           <h1 className="font-display title-pop text-center text-[44px] leading-[0.95]">
@@ -1919,8 +1933,14 @@ function HomeScreen({
           </h1>
           <p className="heading-pop mt-1 text-center text-base font-semibold text-foreground/80">Pick a punch. Solve it. Strike!</p>
         </div>
-        <motion.div className="h-28 w-24 shrink-0" animate={{ y: [0, -6, 0] }} transition={{ repeat: Infinity, duration: 1.2, delay: 0.6 }}>
-          <HeroSprite character="bayan" mirrored />
+        <motion.div className="relative h-28 w-24 shrink-0" animate={{ y: [0, -6, 0] }} transition={{ repeat: Infinity, duration: 1.2, delay: 0.6 }}>
+          {selectAnim?.who === "bayan" ? (
+            <video key={selectAnim.nonce} src="/selection/bayan-select.webm" autoPlay muted playsInline
+              onEnded={() => setSelectAnim(null)} aria-hidden
+              className="pointer-events-none absolute bottom-0 left-1/2 z-20 h-36 w-36 max-w-none -translate-x-[62%]" />
+          ) : (
+            <HeroSprite character="bayan" mirrored />
+          )}
         </motion.div>
       </div>
 
@@ -1953,7 +1973,7 @@ function HomeScreen({
             type="button"
             role="tab"
             aria-selected={subject === id}
-            onClick={() => onSubject(id)}
+            onClick={() => pickSubject(id)}
             className={`font-display rounded-2xl px-2 py-2.5 text-xl transition-transform active:scale-95 ${subject === id ? "bg-[var(--dojo-primary)] text-white" : "bg-white/50 text-foreground/60"}`}
             style={subject === id ? { boxShadow: "0 5px 0 rgba(0,0,0,0.25)" } : undefined}
           >
