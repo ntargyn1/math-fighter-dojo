@@ -1937,9 +1937,9 @@ function HomeScreen({
           {selectAnim?.who === "bayan" ? (
             <video key={selectAnim.nonce} src="/selection/bayan-select.webm" autoPlay muted playsInline
               onEnded={() => setSelectAnim(null)} aria-hidden
-              className="pointer-events-none absolute bottom-0 left-1/2 z-20 h-44 w-44 max-w-none -translate-x-[70%]" />
+              className="pointer-events-none absolute -bottom-[2px] left-1/2 z-20 h-[192px] w-[192px] max-w-none -translate-x-[73%]" />
           ) : (
-            <img src="/selection/bayan-select-poster.png" alt="Bayan" className="pointer-events-none absolute bottom-0 left-1/2 z-20 h-44 w-44 max-w-none -translate-x-[70%]" />
+            <img src="/selection/bayan-select-poster.png" alt="Bayan" className="pointer-events-none absolute -bottom-[2px] left-1/2 z-20 h-[192px] w-[192px] max-w-none -translate-x-[73%]" />
           )}
         </div>
       </div>
