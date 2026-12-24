@@ -3011,10 +3011,29 @@ function TwoPlayerBattleScreen({
 
   if (setup) {
     return (
-      <div className="flex min-h-screen flex-col items-center gap-4 screen-bg px-6 py-8">
-        <h2 className="font-display title-pop text-5xl">Two Players</h2>
+      <div className="flex min-h-screen flex-col items-center gap-4 screen-bg px-6 py-6">
+        {/* Face-off instead of a title (Dec 24 2026): selected P1 left
+            facing right, P2 right mirrored facing left, same height/feet,
+            updates live as picks change — same VS as the 1P Get Ready. */}
+        <div className="relative flex w-full max-w-sm items-end justify-center gap-2" aria-label={`Player 1 ${CHARACTER_NAMES[chars.player1]} versus Player 2 ${CHARACTER_NAMES[chars.player2]}`}>
+          <div className="flex flex-col items-center">
+            <motion.div key={chars.player1} className="h-36 w-[135px]" initial={{ x: -24, opacity: 0 }} animate={{ x: 0, y: [0, -6, 0], opacity: 1 }} transition={{ x: { duration: 0.3 }, opacity: { duration: 0.3 }, y: { repeat: Infinity, duration: 1.2 } }}>
+              <HeroSprite character={chars.player1} />
+            </motion.div>
+            <div className="font-display text-sm" style={{ color: CHARACTER_THEME[chars.player1].color }}>P1 · {CHARACTER_NAMES[chars.player1]}</div>
+          </div>
+          <div className="font-display relative z-10 self-center text-5xl text-red-600" style={{ textShadow: "0 3px 0 white, 0 6px 14px rgba(0,0,0,0.35)" }}>
+            VS
+          </div>
+          <div className="flex flex-col items-center">
+            <motion.div key={chars.player2} className="h-36 w-[135px]" initial={{ x: 24, opacity: 0 }} animate={{ x: 0, y: [0, -6, 0], opacity: 1 }} transition={{ x: { duration: 0.3 }, opacity: { duration: 0.3 }, y: { repeat: Infinity, duration: 1.2, delay: 0.6 } }}>
+              <HeroSprite character={chars.player2} mirrored />
+            </motion.div>
+            <div className="font-display text-sm" style={{ color: CHARACTER_THEME[chars.player2].color }}>P2 · {CHARACTER_NAMES[chars.player2]}</div>
+          </div>
+        </div>
         <p className="text-center text-sm text-foreground/70">
-          Each player picks their fighter and their own level. Best of 3 rounds, 99 seconds each! Fill your SUPER meter, build combos, rage under 25% HP!
+          Pick your fighter and level. Best of 3, 99 seconds each!
         </p>
         <CharacterPicker label={`${CHARACTER_THEME[chars.player2].emoji} Player 2 — fighter`} value={chars.player2} accent={CHARACTER_THEME[chars.player2].color} onChange={(c) => setChars((x) => ({ ...x, player2: c }))} />
         <LevelSlider label={`${CHARACTER_THEME[chars.player2].emoji} Player 2`} value={levels.player2} accent={CHARACTER_THEME[chars.player2].color} onChange={(n) => setLevels((l) => ({ ...l, player2: n }))} />
