@@ -1935,7 +1935,7 @@ function HomeScreen({
     else onTrain();
   };
   return (
-    <div ref={parallaxRoot} className="screen-bg relative flex min-h-screen flex-col items-center gap-4 overflow-x-clip px-4 py-6">
+    <div ref={parallaxRoot} className="screen-bg relative flex min-h-dvh flex-col items-center justify-center gap-4 overflow-x-clip px-4" style={{ paddingTop: "max(3.5rem, env(safe-area-inset-top))", paddingBottom: "max(2rem, env(safe-area-inset-bottom))" }}>
       {/* Parallax decor layers: far symbols, mid clouds/hills */}
       <div aria-hidden data-parallax="6" className="pointer-events-none absolute -inset-6 z-0 select-none">
         {(subject === "flags" ? ["🌍","🚩","🧭","🌐","⭐","🗺️"] : ["➕","✖️","➗","❓","⭐","🔢"]).map((g, i) => (

@@ -138,7 +138,7 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
     s1Victory: strip("/sprites/bayan-s1victory-v1.png", 12, false, 12),
     baldVictory: strip("/sprites/bayan-baldvictory-v1.png", 12, false, 12),
     s1Ko: strip("/sprites/bayan-s1ko-v1.png", 12, false, 16),
-    baldKo: strip("/sprites/bayan-baldko-v1.png", 12, false, 16),
+    baldKo: strip("/sprites/bayan-baldko-v2.png", 12, false, 16), // Dec 24: legs/shoes restored (v1 truncated at knees), head-cut fall frames replaced
   },
   /** Mateo (Alan's friend, Nov 20 2026): same strikes as Alan for now —
    * jab / kick / booger (monster) / block. v8: v7 body + v5 face +
