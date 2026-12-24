@@ -1920,9 +1920,9 @@ function HomeScreen({
           {selectAnim?.who === "alan" ? (
             <video key={selectAnim.nonce} src="/selection/alan-select.webm" autoPlay muted playsInline
               onEnded={() => setSelectAnim(null)} aria-hidden
-              className="pointer-events-none absolute bottom-0 left-1/2 z-20 h-36 w-36 max-w-none -translate-x-[38%]" />
+              className="pointer-events-none absolute bottom-0 left-1/2 z-20 h-44 w-44 max-w-none -translate-x-[38%]" />
           ) : (
-            <img src="/selection/alan-select-poster.png" alt="Alan" className="pointer-events-none absolute bottom-0 left-1/2 z-20 h-36 w-36 max-w-none -translate-x-[38%]" />
+            <img src="/selection/alan-select-poster.png" alt="Alan" className="pointer-events-none absolute bottom-0 left-1/2 z-20 h-44 w-44 max-w-none -translate-x-[38%]" />
           )}
         </div>
         <div className="flex flex-col items-center">
@@ -1937,9 +1937,9 @@ function HomeScreen({
           {selectAnim?.who === "bayan" ? (
             <video key={selectAnim.nonce} src="/selection/bayan-select.webm" autoPlay muted playsInline
               onEnded={() => setSelectAnim(null)} aria-hidden
-              className="pointer-events-none absolute bottom-0 left-1/2 z-20 h-36 w-36 max-w-none -translate-x-[62%]" />
+              className="pointer-events-none absolute bottom-0 left-1/2 z-20 h-44 w-44 max-w-none -translate-x-[70%]" />
           ) : (
-            <img src="/selection/bayan-select-poster.png" alt="Bayan" className="pointer-events-none absolute bottom-0 left-1/2 z-20 h-36 w-36 max-w-none -translate-x-[62%]" />
+            <img src="/selection/bayan-select-poster.png" alt="Bayan" className="pointer-events-none absolute bottom-0 left-1/2 z-20 h-44 w-44 max-w-none -translate-x-[70%]" />
           )}
         </div>
       </div>
