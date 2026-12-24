@@ -20,7 +20,7 @@ import {
 import { BELTS, getBelt, loadWins } from "../belts";
 import { BOSSES, getBoss, loadUnlocked, pickBossAttack } from "../campaign";
 import { CHARACTERS, MONSTER_BOOGER, type StripConfig } from "../spriteConfig";
-import { makeQuestion } from "../OnlineBattle";
+import { makeQuestion, makeOnlineQuestion } from "../OnlineBattle";
 import { GENERATORS } from "../SchoolTest";
 import { arenaForBoss } from "../arenas";
 
@@ -476,5 +476,42 @@ describe("flags geography (Dec 23 2026)", () => {
       expect(cap.correctText).toBe(target.capital);
       expect(cap.optionsText).toContain(target.capital);
     }
+  });
+});
+
+// ---------- online subject + per-player grade (Dec 24 2026 catches) ----------
+
+describe("online flags + own grade", () => {
+  it("flags question: flagIso set, 4 unique text choices incl. answer, every grade", () => {
+    for (const grade of [1, 2, 5, 8] as const) {
+      for (let i = 0; i < 100; i++) {
+        const q = makeOnlineQuestion("flags", grade, i);
+        expect(q.flagIso).toBeTruthy();
+        expect(q.choices).toHaveLength(4);
+        expect(new Set(q.choices).size).toBe(4);
+        expect(q.choices).toContain(q.answer);
+        expect(typeof q.answer).toBe("string");
+      }
+    }
+  });
+  it("math question follows own grade: grade 2 stays within 100, no flagIso", () => {
+    for (let i = 0; i < 500; i++) {
+      const q = makeOnlineQuestion("math", 2, i);
+      expect(q.flagIso).toBeUndefined();
+      expect(q.choices).toHaveLength(4);
+      expect(new Set(q.choices).size).toBe(4);
+      expect(q.choices).toContain(q.answer);
+      expect(Math.abs(q.answer as number)).toBeLessThanOrEqual(100);
+    }
+  });
+  it("subject+grade reach online: launch URL and hello sync wired", () => {
+    const home = readFileSync(join(process.cwd(), "src/components/math-dojo/MathFightingDojo.tsx"), "utf8");
+    const online = readFileSync(join(process.cwd(), "src/components/math-dojo/OnlineBattle.tsx"), "utf8");
+    expect(home).toContain("/online?subject=");
+    expect(online).toContain("mfd-subject");
+    expect(online).toContain("generateFlagQuestion");
+    expect(online).toContain("grade: myGrade");
+    expect(online).not.toContain("guestLevel");
+    expect(online).not.toContain("hostLevel");
   });
 });

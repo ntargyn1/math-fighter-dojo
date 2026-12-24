@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Fighter, type FighterState } from "./Fighter";
 import type { CharacterId } from "./spriteConfig";
+import { generateFlagQuestion, flagSrc } from "./flags";
+import { clampGrade, generateGradeQuestion, GRADES, type Grade } from "./grades";
+
+export type OnlineSubject = "math" | "flags";
 
 /**
  * OnlineBattle (Dec 15 2026) — quick 1v1 online race for Dad (hotel,
@@ -23,8 +27,10 @@ type Role = "none" | "host" | "guest" | "bot";
 interface Question {
   id: number;
   text: string;
-  answer: number;
-  choices: number[];
+  answer: number | string;
+  choices: (number | string)[];
+  /** Flags mode: ISO code of the shown flag. */
+  flagIso?: string;
 }
 
 interface PlayerSnap {
@@ -53,6 +59,10 @@ interface Snapshot {
   wins: [number, number];
   guestReady: boolean;
   count: number | null;
+  /** Subject + each player's own grade (Dec 24 2026: Flags online +
+   * per-player difficulty; shown on both screens, no silent handicap). */
+  subject: OnlineSubject;
+  grades: [Grade, Grade];
 }
 
 const MAX_HP = 100;
@@ -129,6 +139,30 @@ export function makeQuestion(level: number, id: number): Question {
   return { id, text, answer, choices: [...choices].sort(() => Math.random() - 0.5) };
 }
 
+/** One online question for a player's OWN grade + chosen subject.
+ * Math uses the same grade generator as single player; Flags uses
+ * the grade flag pool. Exported for tests. */
+export function makeOnlineQuestion(subject: OnlineSubject, grade: Grade, id: number): Question {
+  if (subject === "flags") {
+    const f = generateFlagQuestion(grade);
+    return { id, text: f.prompt, answer: f.correctText, choices: f.optionsText, flagIso: f.flagIso };
+  }
+  const q = generateGradeQuestion(grade);
+  const text = q.prompt ?? `${q.a} ${q.operator} ${q.b}`;
+  const answer = q.correctAnswer;
+  const choices = new Set<number>([answer]);
+  const spread = Math.max(3, Math.round(Math.abs(answer) * 0.15));
+  let guard = 0;
+  while (choices.size < 4 && guard++ < 200) {
+    const delta = rnd(1, spread) * (Math.random() < 0.5 ? -1 : 1);
+    const c = Math.round((answer + delta) * 100) / 100;
+    if (c !== answer && (c >= 0 || answer < 0)) choices.add(c);
+  }
+  let d = 1;
+  while (choices.size < 4) choices.add(answer + d++);
+  return { id, text, answer, choices: [...choices].sort(() => Math.random() - 0.5) };
+}
+
 interface HostGame {
   phase: Phase;
   round: number;
@@ -138,7 +172,8 @@ interface HostGame {
   message: string;
   roundEndsAt: number;
   lockUntil: [number, number];
-  levels: [number, number];
+  levels: [Grade, Grade];
+  subject: OnlineSubject;
   hostDelayMs: number;
   damage: [number, number];
   wins: [number, number];
@@ -154,12 +189,15 @@ export function OnlineBattle() {
   const [status, setStatus] = useState("");
   const [myName, setMyName] = useState("");
   const [myChar, setMyChar] = useState<CharacterId>("rex");
-  const [guestLevel, setGuestLevel] = useState(1); // Alan
-  const [hostLevel, setHostLevel] = useState(4); // Dad
-  const [hostDelay, setHostDelay] = useState(1); // seconds
+  // Subject + own grade come from the home screen (URL params, then
+  // localStorage). Each player answers at their OWN grade — no
+  // role-based Dad/Alan handicap (Dec 24 2026 catch).
+  const [subject, setSubject] = useState<OnlineSubject>("math"); // set from URL/localStorage on mount
+  const [myGrade, setMyGrade] = useState<Grade>(2); // set from URL/localStorage on mount
+  const [hostDelay, setHostDelay] = useState(0); // seconds, explicit host handicap only
   const [now, setNow] = useState(Date.now());
   const [localLockUntil, setLocalLockUntil] = useState(0);
-  const [wrongPick, setWrongPick] = useState<number | null>(null);
+  const [wrongPick, setWrongPick] = useState<number | string | null>(null);
   const [guestJoined, setGuestJoined] = useState(false);
 
   const peerRef = useRef<unknown>(null);
@@ -176,6 +214,16 @@ export function OnlineBattle() {
   const me = role === "guest" ? 1 : 0;
 
   useEffect(() => { setWrongPick(null); }, [snap?.round]);
+  // SSR renders defaults; re-read subject/grade after mount so the
+  // lobby toggle matches the actual state (hydration mismatch guard).
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    const subj = q.get("subject");
+    if (subj === "flags" || subj === "math") setSubject(subj);
+    else if (window.localStorage.getItem("mfd-subject") === "flags") setSubject("flags");
+    const g = Number(q.get("grade")) || Number(window.localStorage.getItem("mfd-grade"));
+    if (g >= 1 && g <= 8) setMyGrade(clampGrade(g));
+  }, []);
 
   // ticking clock for timers/locks
   useEffect(() => {
@@ -216,6 +264,8 @@ export function OnlineBattle() {
       wins: g.wins,
       guestReady: g.guestReady,
       count: g.count,
+      subject: g.subject,
+      grades: g.levels,
     };
     setSnap(s);
     try { connRef.current?.send({ t: "state", snap: s }); } catch { /* guest gone */ }
@@ -232,8 +282,8 @@ export function OnlineBattle() {
     g.message = "";
     g.lockUntil = [0, 0];
     g.roundEndsAt = Date.now() + ROUND_MS;
-    g.players[0].question = makeQuestion(g.levels[0], g.round * 2);
-    g.players[1].question = makeQuestion(g.levels[1], g.round * 2 + 1);
+    g.players[0].question = makeOnlineQuestion(g.subject, g.levels[0], g.round * 2);
+    g.players[1].question = makeOnlineQuestion(g.subject, g.levels[1], g.round * 2 + 1);
     broadcast();
     const roundAtStart = g.round;
     later(ROUND_MS, () => {
@@ -257,7 +307,7 @@ export function OnlineBattle() {
     }
   }, [broadcast, later]);
 
-  const handleAnswer = useCallback((player: number, qid: number, value: number) => {
+  const handleAnswer = useCallback((player: number, qid: number, value: number | string) => {
     const g = gameRef.current;
     if (!g || g.phase !== "question") return;
     const p = g.players[player];
@@ -312,13 +362,14 @@ export function OnlineBattle() {
     message: "",
     roundEndsAt: 0,
     lockUntil: [0, 0],
-    levels: [hostLevel, guestLevel],
+    levels: [myGrade, myGrade], // guest grade arrives in hello
+    subject,
     hostDelayMs: hostDelay * 1000,
-    damage: [12, 18], // Alan hits harder — handicap
+    damage: [15, 15], // equal — difficulty lives in each player's grade
     wins: [0, 0],
     guestReady: false,
     count: null,
-  }), [myName, myChar, hostLevel, guestLevel, hostDelay]);
+  }), [myName, myChar, myGrade, subject, hostDelay]);
 
   const beginMatch = useCallback(() => {
     const g = gameRef.current;
@@ -352,7 +403,7 @@ export function OnlineBattle() {
   }, [beginMatch]);
 
   /** Host: one entry point for guest messages from either transport. */
-  const onGuestMessage = useCallback((d: { t: string; name?: string; character?: CharacterId; qid?: number; value?: number }) => {
+  const onGuestMessage = useCallback((d: { t: string; name?: string; character?: CharacterId; qid?: number; value?: number | string; grade?: number }) => {
     const g = gameRef.current;
     if (!g) return;
     if (d.t === "hello") {
@@ -361,6 +412,7 @@ export function OnlineBattle() {
       if (reconnected) setStatus("");
       g.players[1].name = d.name || "Alan";
       if (d.character) g.players[1].character = d.character;
+      if (d.grade != null && d.grade >= 1 && d.grade <= 8) g.levels[1] = clampGrade(d.grade);
       broadcast();
     } else if (d.t === "ready") {
       g.guestReady = !g.guestReady;
@@ -456,7 +508,7 @@ export function OnlineBattle() {
           codeRef.current = joinCode;
           setRole("guest");
           setStatus("");
-          conn.send({ t: "hello", name: myName.trim() || "Alan", character: myChar });
+          conn.send({ t: "hello", name: myName.trim() || "Alan", character: myChar, grade: myGrade });
         });
         conn.on("data", (data: unknown) => {
           const d = data as { t: string; snap?: Snapshot };
@@ -498,7 +550,7 @@ export function OnlineBattle() {
       codeRef.current = battleCode;
       client.on("connect", () => {
         client.subscribe(`mfd-dojo/${battleCode}/to-guest`);
-        client.publish(`mfd-dojo/${battleCode}/to-host`, JSON.stringify({ t: "hello", name: myName.trim() || "Alan", character: myChar }));
+        client.publish(`mfd-dojo/${battleCode}/to-host`, JSON.stringify({ t: "hello", name: myName.trim() || "Alan", character: myChar, grade: myGrade }));
       });
       client.on("message", (_topic: string, payload: { toString: () => string }) => {
         try {
@@ -528,7 +580,7 @@ export function OnlineBattle() {
     later(300, beginMatch);
   };
 
-  const answer = (value: number) => {
+  const answer = (value: number | string) => {
     const s = snapRef.current;
     if (!s || s.phase !== "question") return;
     const q = s.players[me].question;
@@ -587,7 +639,7 @@ export function OnlineBattle() {
     <div className="flex flex-wrap justify-center gap-2">
       {CHARACTERS.map((c) => (
         <button key={c.id} onClick={() => { setMyChar(c.id);
-          if (roleRef.current === "guest") sendToHost({ t: "hello", name: myName.trim() || "Alan", character: c.id });
+          if (roleRef.current === "guest") sendToHost({ t: "hello", name: myName.trim() || "Alan", character: c.id, grade: myGrade });
           if (roleRef.current === "host" && gameRef.current) { gameRef.current.players[0].character = c.id; broadcast(); }
         }}
           className={`${btn} min-h-[44px] px-3 py-2 text-sm ${myChar === c.id ? "bg-amber-400 text-stone-900" : "bg-white/15 text-white"}`}>
@@ -603,7 +655,19 @@ export function OnlineBattle() {
         <div className="mx-auto flex max-w-md flex-col items-center gap-5">
           <h1 className="font-display title-pop text-center text-4xl">🥊 Brain Brawl Kids<br /><span className="text-amber-400">Online Battle</span></h1>
           <a href="/" className="flex min-h-[44px] items-center px-4 text-sm font-bold text-white/70 underline">← Back to home</a>
-          <p className="text-center text-sm text-white/70">Same question race — first correct answer strikes! Dad gets harder math. 😎</p>
+          <p className="text-center text-sm text-white/70">Question race — first correct answer strikes! Each player gets questions at their own grade. 😎</p>
+          <div className="grid w-full grid-cols-2 gap-2" role="tablist" aria-label="Subject">
+            {([["math", "🔢 Math"], ["flags", "🌍 Flags"]] as [OnlineSubject, string][]).map(([id, label]) => (
+              <button key={id} type="button" role="tab" aria-selected={subject === id} onClick={() => setSubject(id)}
+                className={`${btn} px-3 py-3 text-lg ${subject === id ? "bg-amber-400 text-stone-900" : "bg-white/15 text-white"}`}>{label}</button>
+            ))}
+          </div>
+          <label className="w-full text-sm font-bold">Your grade (your questions)
+            <select value={myGrade} onChange={(e) => setMyGrade(clampGrade(Number(e.target.value)))}
+              className="mt-1 w-full rounded-2xl bg-stone-900 px-4 py-3 text-lg font-bold">
+              {GRADES.map((g) => <option key={g} value={g}>Grade {g}</option>)}
+            </select>
+          </label>
 
           <label className="w-full text-sm font-bold">Your name
             <input value={myName} onChange={(e) => setMyName(e.target.value)} placeholder="Dad / Alan"
@@ -616,16 +680,8 @@ export function OnlineBattle() {
 
           <section className="w-full rounded-3xl bg-white/10 p-4">
             <h2 className="mb-3 text-lg font-black">📱 Create battle (Dad)</h2>
-            <div className="mb-3 grid grid-cols-3 gap-2 text-center text-xs font-bold">
-              <label>Alan level
-                <select value={guestLevel} onChange={(e) => setGuestLevel(Number(e.target.value))} className="mt-1 w-full rounded-xl bg-stone-900 px-2 py-2 text-base">
-                  {[1, 2, 3].map((l) => <option key={l} value={l}>{l}</option>)}
-                </select></label>
-              <label>Dad level
-                <select value={hostLevel} onChange={(e) => setHostLevel(Number(e.target.value))} className="mt-1 w-full rounded-xl bg-stone-900 px-2 py-2 text-base">
-                  {[3, 4, 5].map((l) => <option key={l} value={l}>{l}</option>)}
-                </select></label>
-              <label>Dad delay
+            <div className="mb-3 grid grid-cols-1 gap-2 text-center text-xs font-bold">
+              <label>Host answer delay (handicap, optional)
                 <select value={hostDelay} onChange={(e) => setHostDelay(Number(e.target.value))} className="mt-1 w-full rounded-xl bg-stone-900 px-2 py-2 text-base">
                   {[0, 1, 2, 3].map((l) => <option key={l} value={l}>{l}s</option>)}
                 </select></label>
@@ -660,6 +716,7 @@ export function OnlineBattle() {
               <button onClick={copyLink} className={`${btn} bg-white/15 px-5 py-3 text-lg`}>📋 Copy invite link</button>
             </div>
             <p className="text-lg font-black">{snap.players[0].name} ⚔️ {guestJoined ? snap.players[1].name : "…"}</p>
+            <p className="text-sm font-bold text-amber-300">{snap.subject === "flags" ? "🌍 Flags" : "🔢 Math"} • Grade {snap.grades[0]} vs Grade {snap.grades[1]}</p>
             <p className="text-sm text-white/70">
               {!guestJoined ? "Waiting for Alan to join…"
                 : snap.guestReady ? `${snap.players[1].name} is READY! Press start 👇`
@@ -675,9 +732,10 @@ export function OnlineBattle() {
           <section className="rounded-3xl bg-white/10 p-6 text-center">
             <p className="text-xl font-black">Connected! 🎉</p>
             {snap && <p className="mt-2 text-lg font-black">{snap.players[0].name} ⚔️ {snap.players[1].name}</p>}
+            {snap && <p className="text-sm font-bold text-amber-300">{snap.subject === "flags" ? "🌍 Flags" : "🔢 Math"} • Grade {snap.grades[0]} vs Grade {snap.grades[1]} — your questions: Grade {snap.grades[1]}</p>}
             <p className="mt-1 text-sm text-white/70">Pick your fighter, then press READY. Dad starts the fight.</p>
             <div className="my-4">{charPicker}</div>
-            <button onClick={() => { sendToHost({ t: "hello", name: myName.trim() || "Alan", character: myChar }); sendToHost({ t: "ready" }); }}
+            <button onClick={() => { sendToHost({ t: "hello", name: myName.trim() || "Alan", character: myChar, grade: myGrade }); sendToHost({ t: "ready" }); }}
               className={`${btn} w-full px-4 py-4 text-2xl text-stone-900 ${snap?.guestReady ? "bg-emerald-400" : "bg-amber-400"}`}>
               {snap?.guestReady ? "✅ READY! (tap to undo)" : "✋ I'm READY!"}
             </button>
@@ -702,11 +760,11 @@ export function OnlineBattle() {
 
             <div className="relative flex h-56 items-end justify-center overflow-hidden rounded-3xl bg-gradient-to-b from-sky-300/30 to-amber-200/20 sm:h-72">
               <div className="absolute bottom-6 h-3 w-3/4 rounded-full bg-black/30 blur-sm" />
-              <div className="relative z-10 -mr-6 h-48 w-36 sm:h-64 sm:w-48">
-                <Fighter state={fighterState(0)} facing="right" character={snap.players[0].character} />
+              <div className="relative z-10 mr-4 h-48 w-36 sm:mr-10 sm:h-64 sm:w-48">
+                <Fighter state={fighterState(0)} facing="right" character={snap.players[0].character} dashScale={0.62} />
               </div>
-              <div className="relative z-10 -ml-6 h-48 w-36 sm:h-64 sm:w-48">
-                <Fighter state={fighterState(1)} facing="left" character={snap.players[1].character} />
+              <div className="relative z-10 ml-4 h-48 w-36 sm:ml-10 sm:h-64 sm:w-48">
+                <Fighter state={fighterState(1)} facing="left" character={snap.players[1].character} dashScale={0.62} />
               </div>
               {snap.phase === "countdown" && snap.count != null && (
                 <p className="absolute inset-0 z-30 flex items-center justify-center text-8xl font-black text-amber-300 drop-shadow-[0_4px_4px_rgba(0,0,0,0.9)]">{snap.count}</p>
@@ -718,8 +776,12 @@ export function OnlineBattle() {
 
             {snap.phase === "question" && myQ && (
               <section className="rounded-3xl bg-white/10 p-4">
+                {myQ.flagIso && (
+                  <img src={flagSrc(myQ.flagIso)} alt="Flag to guess"
+                    className="mx-auto mb-3 h-28 w-40 rounded-xl border-4 border-black/25 object-cover shadow" />
+                )}
                 <div className="mb-3 flex items-center justify-between">
-                  <p className="font-display text-5xl">{myQ.text} = ?</p>
+                  <p className={`font-display ${myQ.flagIso ? "text-3xl" : "text-5xl"}`}>{myQ.flagIso || myQ.text.includes("=") ? myQ.text : `${myQ.text} = ?`}</p>
                   <p className={`text-2xl font-black ${roundLeft != null && roundLeft <= 5 ? "text-red-400" : "text-white/70"}`}>⏱ {roundLeft}</p>
                 </div>
                 {hostLocked && <p className="mb-2 font-bold text-amber-300">Dad handicap: buttons unlock in a moment… 🐢</p>}
@@ -727,7 +789,7 @@ export function OnlineBattle() {
                 <div className="grid grid-cols-2 gap-3">
                   {myQ.choices.map((c) => (
                     <button key={c} disabled={hostLocked || iAmLocked} onClick={() => answer(c)}
-                      className={`${btn} px-4 py-5 text-3xl ${wrongPick === c ? "bg-red-500 text-white" : "bg-white text-stone-900"} disabled:opacity-40`}>
+                      className={`${btn} px-4 py-5 ${typeof c === "string" ? "text-xl" : "text-3xl"} ${wrongPick === c ? "bg-red-500 text-white" : "bg-white text-stone-900"} disabled:opacity-40`}>
                       {c}
                     </button>
                   ))}

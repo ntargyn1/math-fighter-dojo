@@ -18,14 +18,14 @@ export const LUNGE_MS = 120; // time from attack start until impact
 // dashes back. Ranged heavies (booger/cat/hammer/reaper) don't dash —
 // their effect travels on its own. DASH_MS must match the impact timing
 // in useFightFx.strike (impact = DASH_MS + LUNGE_MS).
-export const DASH_DIST = 130; // px toward the opponent
+export const DASH_DIST = 158; // px toward the opponent (wider spacing, Dec 24 2026)
 export const DASH_MS = 180; // dash-in duration (also the dash-back)
 // The shark (Alan's jab) is ~256px wide and its bite lunges forward in
 // the strip itself — dashing the full 130px puts half the shark BEHIND
 // the opponent. It only needs a short dash.
 const dashDistFor = (character: CharacterId, state: "jab" | "kick") =>
   character === "alan" && state === "jab"
-    ? 90
+    ? 118
     : // Ranged lights do NOT dash (Dec 21 2026, Nurlan): Bolt's fist
       // flies on its cable, Yuki's ice-kiss heart travels — the
       // effect reaches the opponent, the fighter stays home.
@@ -82,6 +82,7 @@ export function Fighter({
   character = "alan",
   hairStage = 0,
   impactPower = 1,
+  dashScale = 1,
 }: {
   state: FighterState;
   facing: Facing;
@@ -91,6 +92,8 @@ export function Fighter({
   hairStage?: number;
   /** Juice: 1 light / 2 heavy / 3 super-KO — scales hit-stop + squash. */
   impactPower?: number;
+  /** Online arena is narrower: scale dash/lunge so strikes land point-blank, not through. */
+  dashScale?: number;
   color?: string;
   flash?: string;
 }) {
@@ -165,7 +168,7 @@ export function Fighter({
           // lean), strike, then dash back. The impact lands at
           // DASH_MS + LUNGE_MS — useFightFx times the defender's
           // reaction to that (see strike()).
-          const dashDist = dashDistFor(character, state);
+          const dashDist = dashDistFor(character, state) * dashScale;
           show(idleStrip);
           // Anticipation: quick crouch (uneven timing) then stretch-dash.
           if (dashDist > 0) await controls.start({ scaleY: 0.9, scaleX: 1.07, y: 3, transition: { duration: 0.07, ease: "easeOut" } });
@@ -176,7 +179,7 @@ export function Fighter({
           show(state === "jab" ? jabStrip : kickStrip);
           // Small lunge from the dashed-in position (jab 52px, Alan kick
           // 32px, Bayan jump kick 40px), with a small y-bob.
-          const dist = state === "kick" ? (character === "bayan" ? 40 : 32) : 52;
+          const dist = (state === "kick" ? (character === "bayan" ? 40 : 32) : 52) * dashScale;
           const lungeMs = state === "kick" && character === "bayan" ? 450 : LUNGE_MS;
           await controls.start({ x: (dashDist + dist) * d, y: [0, -5, 0], rotate: 0, scaleY: 1, scaleX: 1, transition: { duration: lungeMs / 1000, ease: "easeIn" } });
           if (!alive) return;
@@ -217,11 +220,11 @@ export function Fighter({
             (state === "super" && (character === "yuki" || character === "bolt")); // leopard leap / tank point-blank shot
           if (dashIn) {
             show(idleStrip);
-            await controls.start({ x: DASH_DIST * d, rotate: 4 * d, scaleY: 0.96, transition: { duration: DASH_MS / 1000, ease: "easeIn" } });
+            await controls.start({ x: DASH_DIST * dashScale * d, rotate: 4 * d, scaleY: 0.96, transition: { duration: DASH_MS / 1000, ease: "easeIn" } });
             if (!alive) return;
           }
           show(state === "super" ? (sprites.super ?? heavyStrip) : heavyStrip);
-          await controls.start({ x: (dashIn ? DASH_DIST + 32 : 32) * d, y: [0, -5, 0], rotate: 0, scaleY: 1, transition: { duration: LUNGE_MS / 1000, ease: "easeIn" } });
+          await controls.start({ x: (dashIn ? DASH_DIST * dashScale + 32 * dashScale : 32 * dashScale) * d, y: [0, -5, 0], rotate: 0, scaleY: 1, transition: { duration: LUNGE_MS / 1000, ease: "easeIn" } });
           if (!alive) return;
           await freeze();
           if (!alive) return;

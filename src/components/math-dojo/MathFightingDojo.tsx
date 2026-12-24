@@ -1140,7 +1140,8 @@ function FighterSlot({ fx, side, color, boss, character }: { fx: FightFx; side: 
   const flipped = side === "top";
   const fighter = character ?? (flipped ? "bayan" : "alan");
   return (
-    <div className="relative flex h-full w-[32%] items-end justify-center">
+    <div className="relative flex h-full w-[32%] items-end justify-center"
+      style={{ transform: `translateX(${flipped ? 14 : -14}px)` }}>
       <GroundShadow airborne={fx.states[side] === "kick" || fx.states[side] === "super"} />
       <div className="relative z-[1] h-[85%] w-full" style={fx.frozenSides[side] ? { filter: "saturate(0.55) hue-rotate(18deg) brightness(1.12)" } : undefined}>
         {boss && flipped ? (
@@ -1214,7 +1215,7 @@ function SteakFlight({ from }: { from: Side }) {
       className="pointer-events-none absolute bottom-[38%] z-20 w-16"
       style={{ left: from === "bottom" ? "18%" : "72%" }}
       initial={{ x: 0, y: 0, rotate: 0, opacity: 1 }}
-      animate={{ x: dir * 210, y: [0, -70, -18], rotate: dir * 540, opacity: [1, 1, 0] }}
+      animate={{ x: dir * 224, y: [0, -70, -18], rotate: dir * 540, opacity: [1, 1, 0] }}
       transition={{ duration: 0.7, times: [0, 0.55, 1], ease: "easeOut" }}
     />
   );
@@ -1232,7 +1233,7 @@ function ClipperFlight({ from }: { from: Side }) {
       className="pointer-events-none absolute bottom-[52%] z-20 w-20"
       style={{ left: from === "bottom" ? "20%" : "66%" }}
       initial={{ x: 0, y: 0, rotate: 0, opacity: 1 }}
-      animate={{ x: dir * 200, y: [0, -46, -6], rotate: dir * 360, opacity: [1, 1, 0] }}
+      animate={{ x: dir * 214, y: [0, -46, -6], rotate: dir * 360, opacity: [1, 1, 0] }}
       transition={{ duration: 0.55, times: [0, 0.55, 1], ease: "easeOut" }}
     />
   );
@@ -1285,7 +1286,7 @@ function SleighFlight({ from }: { from: Side }) {
       className="pointer-events-none absolute bottom-[30%] z-20 w-36"
       style={{ left: from === "bottom" ? "6%" : "68%", scaleX: dir }}
       initial={{ x: 0, y: 0, opacity: 0 }}
-      animate={{ x: dir * 240, y: [0, -26, 4], opacity: [0, 1, 1, 0] }}
+      animate={{ x: dir * 254, y: [0, -26, 4], opacity: [0, 1, 1, 0] }}
       transition={{ duration: 0.85, times: [0, 0.15, 0.85, 1], ease: "easeIn" }}
     />
   );
@@ -1302,7 +1303,7 @@ function DroneFlight({ from }: { from: Side }) {
       className="pointer-events-none absolute bottom-[58%] z-20 w-24"
       style={{ left: from === "bottom" ? "8%" : "70%", scaleX: dir }}
       initial={{ x: 0, y: 0, opacity: 0 }}
-      animate={{ x: dir * 230, y: [0, -18, 6], opacity: [0, 1, 1, 0] }}
+      animate={{ x: dir * 244, y: [0, -18, 6], opacity: [0, 1, 1, 0] }}
       transition={{ duration: 0.85, times: [0, 0.15, 0.85, 1], ease: "easeIn" }}
     />
   );
@@ -1320,7 +1321,7 @@ function CatFlight({ from }: { from: Side }) {
       className="pointer-events-none absolute bottom-[42%] z-20 w-20"
       style={{ left: from === "bottom" ? "16%" : "72%", scaleX: dir }}
       initial={{ x: 0, y: 0, opacity: 0 }}
-      animate={{ x: dir * 230, y: [0, -46, 4], opacity: [0, 1, 1, 0] }}
+      animate={{ x: dir * 244, y: [0, -46, 4], opacity: [0, 1, 1, 0] }}
       transition={{ duration: 0.8, times: [0, 0.15, 0.85, 1], ease: "easeIn" }}
     />
   );
@@ -1895,7 +1896,7 @@ function HomeScreen({
     const id = battleItems[battleIdx].id;
     if (id === "1p") onPlay();
     else if (id === "2p") onTwoPlayer();
-    else window.location.href = "/online";
+    else window.location.href = `/online?subject=${subject}&grade=${grade}`;
   };
   const launchLearn = () => {
     const id = learnItems[learnIdx].id;
@@ -1907,12 +1908,6 @@ function HomeScreen({
     <div className="screen-bg relative flex min-h-screen flex-col items-center gap-4 px-4 py-6">
       <button type="button" aria-label="Settings" onClick={onSettings} className="card-pop absolute left-4 top-4 flex h-12 w-12 items-center justify-center rounded-2xl text-2xl transition-transform active:scale-90">⚙️</button>
       <button type="button" aria-label="Trophies and belt" onClick={() => setShowTrophy((v) => !v)} className="card-pop absolute right-4 top-4 flex h-12 w-12 items-center justify-center rounded-2xl text-2xl transition-transform active:scale-90">🏆</button>
-      {showTrophy && (
-        <div className="card-pop absolute right-4 top-[4.5rem] z-20 flex flex-col items-center gap-1 rounded-3xl p-3">
-          <BeltBadge wins={wins} />
-          <div className="text-sm font-bold">{wins} wins</div>
-        </div>
-      )}
 
       {/* Logo with Alan and Bayan on the sides */}
       <div className="flex w-full max-w-sm items-end justify-center pt-8">
@@ -1943,6 +1938,15 @@ function HomeScreen({
           )}
         </div>
       </div>
+
+      {/* Belt badge in normal flow (Dec 24 2026 catch): the old absolute
+          popover overlapped the title and Bayan. */}
+      {showTrophy && (
+        <div className="card-pop -mt-1 flex items-center gap-2 rounded-full px-3 py-1.5">
+          <BeltBadge wins={wins} />
+          <div className="text-sm font-bold">{wins} wins</div>
+        </div>
+      )}
 
       {/* Grade 1-8, one row */}
       <div className="card-pop w-full max-w-sm rounded-[2rem] px-3 py-2.5">
