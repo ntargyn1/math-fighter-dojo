@@ -52,6 +52,7 @@
     "embla-carousel-react": "^8.6.0",
     "framer-motion": "^13.5.0",
     "input-otp": "^1.4.2",
+    "lottie-web": "^5.13.0",
     "lucide-react": "^0.575.0",
     "mqtt": "5.17.0",
     "peerjs": "^1.5.5",

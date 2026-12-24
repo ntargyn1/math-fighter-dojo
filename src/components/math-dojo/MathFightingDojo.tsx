@@ -1765,91 +1765,29 @@ function HeroSprite({ character, mirrored }: { character: CharacterId; mirrored?
 }
 
 
-/** Mode icon stage (Dec 23 2026): our own silhouettes + thick cartoon
- * SVG, no foreign Lottie. 2P = Alan (blue) vs Bayan (red, mirrored)
- * approach with squash, VS flashes with stars, both recoil to stance. */
-function ModeIcon({ id }: { id: string }) {
-  const star = (cls: string, delay = 0) => (
-    <motion.span key={cls} className={`absolute text-yellow-300 ${cls}`} style={{ textShadow: "0 1px 0 rgba(0,0,0,.45)" }}
-      animate={{ opacity: [0, 1, 0], scale: [0.3, 1.25, 0.3], rotate: [0, 40, 80] }}
-      transition={{ repeat: Infinity, duration: 1.6, delay, times: [0.42, 0.55, 0.75] }}>★</motion.span>
-  );
-  if (id === "2p") return (
-    <span className="relative block h-14 w-[104px] shrink-0" aria-hidden>
-      <motion.img src="/sprites/alan-silhouette.png" alt="" className="absolute bottom-0 left-1 h-14 drop-shadow-[0_2px_0_rgba(255,255,255,.85)]"
-        animate={{ x: [0, 16, 13, 0], scaleY: [1, 0.88, 1.06, 1], scaleX: [1, 1.1, 0.94, 1] }}
-        transition={{ repeat: Infinity, duration: 1.6, times: [0, 0.45, 0.6, 1], ease: "easeInOut" }} />
-      <motion.img src="/sprites/bayan-silhouette.png" alt="" className="absolute bottom-0 right-1 h-14 -scale-x-100 drop-shadow-[0_2px_0_rgba(255,255,255,.85)]"
-        animate={{ x: [0, -16, -13, 0], scaleY: [1, 0.88, 1.06, 1], scaleX: [-1, -1.1, -0.94, -1] }}
-        transition={{ repeat: Infinity, duration: 1.6, times: [0, 0.45, 0.6, 1], ease: "easeInOut" }} />
-      <motion.span className="font-display absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2 text-[22px] text-yellow-300"
-        style={{ textShadow: "0 2px 0 #7c2d12, 0 0 10px rgba(250,204,21,.9)" }}
-        animate={{ opacity: [0, 0, 1, 1, 0], scale: [0.4, 0.4, 1.35, 1, 0.6], rotate: [-8, -8, 4, 0, 0] }}
-        transition={{ repeat: Infinity, duration: 1.6, times: [0, 0.4, 0.52, 0.72, 0.9] }}>VS</motion.span>
-      {star("left-8 top-0 text-sm")}{star("right-8 top-1 text-xs", 0.08)}{star("left-1/2 top-0 text-base", 0.04)}
-    </span>
-  );
-  if (id === "1p") return (
-    <span className="relative block h-14 w-[72px] shrink-0" aria-hidden>
-      <motion.img src="/sprites/alan-silhouette.png" alt="" className="absolute bottom-0 left-1/2 h-14 -translate-x-1/2 drop-shadow-[0_2px_0_rgba(255,255,255,.85)]"
-        animate={{ y: [0, -7, 0], scaleY: [0.94, 1.05, 0.94], rotate: [-2, 2, -2] }}
-        transition={{ repeat: Infinity, duration: 0.9, ease: "easeInOut" }} />
-      {star("right-1 top-0 text-sm")}{star("left-1 top-2 text-xs", 0.5)}
-    </span>
-  );
-  if (id === "boss") return (
-    <span className="relative block h-14 w-[72px] shrink-0" aria-hidden>
-      <motion.img src="/sprites/dragon-silhouette.png" alt="" className="absolute bottom-0 left-1/2 h-14 -translate-x-1/2 drop-shadow-[0_2px_0_rgba(255,255,255,.85)]"
-        animate={{ y: [0, -4, 0], rotate: [-2, 2, -2], scale: [1, 1.05, 1] }}
-        transition={{ repeat: Infinity, duration: 1.4, ease: "easeInOut" }} />
-      <motion.span className="absolute right-0 top-2 text-lg" animate={{ scale: [0.7, 1.25, 0.7], opacity: [0.6, 1, 0.6], x: [0, 3, 0] }} transition={{ repeat: Infinity, duration: 0.7 }}>🔥</motion.span>
-    </span>
-  );
-  if (id === "online") return (
-    <span className="relative block h-14 w-[72px] shrink-0" aria-hidden>
-      <svg viewBox="0 0 64 64" className="h-14 w-14 mx-auto drop-shadow-[0_2px_0_rgba(255,255,255,.7)]">
-        <circle cx="32" cy="32" r="24" fill="#38bdf8" stroke="#0c4a6e" strokeWidth="4" />
-        <path d="M14 26c6-5 12 1 18-3 5-3 12 0 16 4M16 42c7 4 13-2 20 1 5 2 10 0 13-3" fill="none" stroke="#22c55e" strokeWidth="6" strokeLinecap="round" />
-        <motion.ellipse cx="32" cy="32" rx="11" ry="24" fill="none" stroke="#e0f2fe" strokeWidth="3"
-          animate={{ scaleX: [1, 0.15, 1, 0.15, 1] }} style={{ originX: "32px", originY: "32px" }}
-          transition={{ repeat: Infinity, duration: 2.4, ease: "easeInOut" }} />
-        <line x1="8" y1="32" x2="56" y2="32" stroke="#e0f2fe" strokeWidth="3" />
-      </svg>
-      <motion.span className="absolute right-1 top-0 text-yellow-300" animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 2.4, ease: "linear" }} style={{ originX: "-14px", originY: "26px" }}>★</motion.span>
-    </span>
-  );
-  if (id === "school") return (
-    <span className="relative block h-14 w-[72px] shrink-0" aria-hidden>
-      <svg viewBox="0 0 72 64" className="h-14 w-[72px] drop-shadow-[0_2px_0_rgba(255,255,255,.7)]">
-        <rect x="8" y="10" width="42" height="46" rx="6" fill="#fff7ed" stroke="#7c2d12" strokeWidth="4" />
-        <motion.path d="M16 24h26M16 34h26M16 44h16" stroke="#38bdf8" strokeWidth="4" strokeLinecap="round"
-          animate={{ pathLength: [0.15, 1, 1, 0.15] }} transition={{ repeat: Infinity, duration: 1.8, times: [0, 0.55, 0.85, 1] }} />
-        <motion.g animate={{ x: [0, 10, 2, 0], y: [0, 3, 7, 0], rotate: [0, -6, 4, 0] }} transition={{ repeat: Infinity, duration: 1.8 }} style={{ originX: "52px", originY: "20px" }}>
-          <path d="M48 44 L62 12 l7 4 L55 48 l-9 3 z" fill="#facc15" stroke="#7c2d12" strokeWidth="3.5" strokeLinejoin="round" />
-          <path d="M48 44 l7 4 -9 3z" fill="#111827" />
-        </motion.g>
-      </svg>
-    </span>
-  );
-  // training: swinging heavy bag
-  return (
-    <span className="relative block h-14 w-[72px] shrink-0" aria-hidden>
-      <motion.svg viewBox="0 0 72 64" className="h-14 w-[72px] drop-shadow-[0_2px_0_rgba(255,255,255,.7)]"
-        animate={{ rotate: [-9, 9, -9] }} style={{ originX: "36px", originY: "4px" }}
-        transition={{ repeat: Infinity, duration: 1.1, ease: "easeInOut" }}>
-        <line x1="36" y1="2" x2="28" y2="16" stroke="#374151" strokeWidth="4" strokeLinecap="round" />
-        <line x1="36" y1="2" x2="44" y2="16" stroke="#374151" strokeWidth="4" strokeLinecap="round" />
-        <rect x="22" y="15" width="28" height="44" rx="13" fill="#dc2626" stroke="#450a0a" strokeWidth="4" />
-        <rect x="22" y="27" width="28" height="8" fill="#facc15" />
-        <circle cx="31" cy="45" r="3" fill="#fff" /><circle cx="42" cy="45" r="3" fill="#fff" />
-      </motion.svg>
-      {star("right-0 top-4 text-sm")}{star("left-0 top-6 text-xs", 0.55)}
-    </span>
-  );
+/** Tombstone Monster Lottie (LottieFiles free, Lottie Simple License —
+ * commercial use, no credit required), the one animation Nurlan liked.
+ * Loaded lazily so lottie-web stays out of the first paint. */
+function TombstoneMonster() {
+  const ref = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    let anim: { destroy: () => void } | undefined;
+    let cancelled = false;
+    import("lottie-web/build/player/lottie_light").then(async (mod) => {
+      const data = await fetch("/lottie/tombstone-monster.json").then((r) => r.json());
+      if (cancelled || !ref.current) return;
+      anim = mod.default.loadAnimation({
+        container: ref.current, renderer: "svg", loop: true, autoplay: true, animationData: data,
+      });
+    }).catch(() => {});
+    return () => { cancelled = true; anim?.destroy(); };
+  }, []);
+  return <span ref={ref} aria-hidden className="block h-[104px] w-[104px] shrink-0 drop-shadow-[0_6px_10px_rgba(0,0,0,.35)]" />;
 }
 
-/** Animated carousel mode button (Dec 23 2026, Nurlan's idea): arrows
- * or swipe flip the mode; each mode has its own silhouette/SVG stage. */
+/** Compact mode carousel (Dec 23 2026, Nurlan: no long rectangles,
+ * no cheap icons). Short centered pill, premium typography; Boss
+ * Campaign gets the big Tombstone Monster beside stacked text. */
 function ModeCarousel({
   items, index, onIndex, onLaunch, variant,
 }: {
@@ -1862,10 +1800,11 @@ function ModeCarousel({
   const touchX = useRef<number | null>(null);
   const item = items[index];
   const move = (d: number) => { sfx.click(); onIndex((index + d + items.length) % items.length); };
+  const isBoss = item.id === "boss";
   return (
-    <div className="w-full max-w-sm">
+    <div className="flex w-full max-w-sm flex-col items-center">
       <div
-        className={`btn-chunky relative flex w-full items-center rounded-3xl px-1 py-2 ${variant === "primary" ? "bg-[var(--dojo-primary)] text-[var(--dojo-primary-foreground)]" : "bg-sky-500 text-white"}`}
+        className="flex items-center gap-2"
         onTouchStart={(e) => { touchX.current = e.touches[0].clientX; }}
         onTouchEnd={(e) => {
           if (touchX.current == null) return;
@@ -1874,25 +1813,40 @@ function ModeCarousel({
           if (Math.abs(dx) > 40) move(dx < 0 ? 1 : -1);
         }}
       >
-        <button type="button" aria-label="Previous mode" onClick={() => move(-1)} className="font-display shrink-0 rounded-2xl px-3 py-3 text-3xl transition-transform active:scale-90">‹</button>
-        <button type="button" onClick={() => { sfx.click(); onLaunch(); }} className="min-w-0 flex-1 py-2" aria-label={item.label}>
+        <button type="button" aria-label="Previous mode" onClick={() => move(-1)}
+          className="font-display flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/85 text-3xl text-[var(--dojo-primary)] shadow-[0_4px_0_rgba(0,0,0,.22),0_10px_18px_rgba(0,0,0,.18)] transition-transform active:scale-90">‹</button>
+        <button type="button" onClick={() => { sfx.click(); onLaunch(); }} aria-label={item.label}
+          className={`relative overflow-hidden rounded-full text-white transition-transform active:scale-[.97] ${isBoss ? "py-1 pl-1 pr-7" : "px-9 py-3.5"}`}
+          style={{
+            background: variant === "primary"
+              ? "linear-gradient(180deg,#ff7a59 0%,#f43f3f 45%,#c81e2b 100%)"
+              : "linear-gradient(180deg,#38bdf8 0%,#0284c7 55%,#075985 100%)",
+            boxShadow: "0 6px 0 rgba(0,0,0,.28), 0 18px 28px rgba(0,0,0,.28), inset 0 2px 0 rgba(255,255,255,.55), inset 0 -8px 14px rgba(0,0,0,.18)",
+          }}>
+          <span aria-hidden className="pointer-events-none absolute inset-x-6 top-1 h-1/3 rounded-full bg-white/25 blur-[2px]" />
           <AnimatePresence mode="wait">
-            <motion.span
-              key={item.id}
-              initial={{ x: 60, opacity: 0, rotate: 3 }}
-              animate={{ x: 0, opacity: 1, rotate: 0 }}
-              exit={{ x: -60, opacity: 0, rotate: -3 }}
-              transition={{ type: "spring", stiffness: 500, damping: 26 }}
-              className="font-display flex items-center justify-center gap-2 text-[24px] leading-tight whitespace-nowrap"
-            >
-              <span className="flex items-center rounded-full bg-black/45 px-2 py-0.5 shadow-[inset_0_2px_6px_rgba(0,0,0,.45)]"><ModeIcon id={item.id} /></span>
-              <span>{item.label}</span>
+            <motion.span key={item.id}
+              initial={{ x: 46, opacity: 0 }} animate={{ x: 0, opacity: 1 }} exit={{ x: -46, opacity: 0 }}
+              transition={{ type: "spring", stiffness: 500, damping: 28 }}
+              className="relative flex items-center justify-center gap-1 whitespace-nowrap">
+              {isBoss ? (
+                <>
+                  <TombstoneMonster />
+                  <span className="font-display text-left leading-[0.95]" style={{ textShadow: "0 3px 0 rgba(0,0,0,.35)" }}>
+                    <span className="block text-[34px] tracking-wide">BOSS</span>
+                    <span className="block text-[21px] tracking-[0.14em]">CAMPAIGN</span>
+                  </span>
+                </>
+              ) : (
+                <span className="font-display text-[27px] tracking-wide" style={{ textShadow: "0 3px 0 rgba(0,0,0,.35)" }}>{item.label}</span>
+              )}
             </motion.span>
           </AnimatePresence>
         </button>
-        <button type="button" aria-label="Next mode" onClick={() => move(1)} className="font-display shrink-0 rounded-2xl px-3 py-3 text-3xl transition-transform active:scale-90">›</button>
+        <button type="button" aria-label="Next mode" onClick={() => move(1)}
+          className="font-display flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/85 text-3xl text-[var(--dojo-primary)] shadow-[0_4px_0_rgba(0,0,0,.22),0_10px_18px_rgba(0,0,0,.18)] transition-transform active:scale-90">›</button>
       </div>
-      <div className="mt-1.5 flex justify-center gap-1.5">
+      <div className="mt-2 flex justify-center gap-1.5">
         {items.map((it, i) => (
           <button key={it.id} type="button" aria-label={`Show ${it.label}`} onClick={() => onIndex(i)} className={`h-2.5 rounded-full transition-all ${i === index ? "w-7 bg-[var(--dojo-primary)]" : "w-2.5 bg-black/25"}`} />
         ))}
