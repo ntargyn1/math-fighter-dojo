@@ -595,13 +595,13 @@ export function OnlineBattle() {
   };
 
   const copyLink = async () => {
-    const url = `${window.location.origin}/online?room=${code}`;
+    const url = `${window.location.origin}/online?room=${code}&subject=${subject}`;
     try { await navigator.clipboard.writeText(url); setStatus("Invite link copied 📋"); }
     catch { setStatus(url); }
   };
 
   const shareLink = async () => {
-    const url = `${window.location.origin}/online?room=${code}`;
+    const url = `${window.location.origin}/online?room=${code}&subject=${subject}`;
     const text = `Brain Brawl Kids — join my battle! Code ${code}: ${url}`;
     try {
       if (navigator.share) await navigator.share({ title: "Brain Brawl Kids", text, url });
@@ -761,10 +761,10 @@ export function OnlineBattle() {
             <div className="relative flex h-56 items-end justify-between overflow-hidden rounded-3xl bg-gradient-to-b from-sky-300/30 to-amber-200/20 px-2 sm:h-72">
               <div className="absolute bottom-6 h-3 w-3/4 rounded-full bg-black/30 blur-sm" />
               <div className="relative z-10 h-48 w-32 sm:h-64 sm:w-48">
-                <Fighter state={fighterState(0)} facing="right" character={snap.players[0].character} />
+                <Fighter state={fighterState(0)} facing="right" character={snap.players[0].character} dashScale={0.88} />
               </div>
               <div className="relative z-10 h-48 w-32 sm:h-64 sm:w-48">
-                <Fighter state={fighterState(1)} facing="left" character={snap.players[1].character} />
+                <Fighter state={fighterState(1)} facing="left" character={snap.players[1].character} dashScale={0.88} />
               </div>
               {snap.phase === "countdown" && snap.count != null && (
                 <p className="absolute inset-0 z-30 flex items-center justify-center text-8xl font-black text-amber-300 drop-shadow-[0_4px_4px_rgba(0,0,0,0.9)]">{snap.count}</p>
