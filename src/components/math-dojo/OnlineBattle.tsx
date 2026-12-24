@@ -758,13 +758,13 @@ export function OnlineBattle() {
               ))}
             </div>
 
-            <div className="relative flex h-56 items-end justify-center overflow-hidden rounded-3xl bg-gradient-to-b from-sky-300/30 to-amber-200/20 sm:h-72">
+            <div className="relative flex h-56 items-end justify-between overflow-hidden rounded-3xl bg-gradient-to-b from-sky-300/30 to-amber-200/20 px-2 sm:h-72">
               <div className="absolute bottom-6 h-3 w-3/4 rounded-full bg-black/30 blur-sm" />
-              <div className="relative z-10 mr-4 h-48 w-36 sm:mr-10 sm:h-64 sm:w-48">
-                <Fighter state={fighterState(0)} facing="right" character={snap.players[0].character} dashScale={0.62} />
+              <div className="relative z-10 h-48 w-32 sm:h-64 sm:w-48">
+                <Fighter state={fighterState(0)} facing="right" character={snap.players[0].character} />
               </div>
-              <div className="relative z-10 ml-4 h-48 w-36 sm:ml-10 sm:h-64 sm:w-48">
-                <Fighter state={fighterState(1)} facing="left" character={snap.players[1].character} dashScale={0.62} />
+              <div className="relative z-10 h-48 w-32 sm:h-64 sm:w-48">
+                <Fighter state={fighterState(1)} facing="left" character={snap.players[1].character} />
               </div>
               {snap.phase === "countdown" && snap.count != null && (
                 <p className="absolute inset-0 z-30 flex items-center justify-center text-8xl font-black text-amber-300 drop-shadow-[0_4px_4px_rgba(0,0,0,0.9)]">{snap.count}</p>

@@ -1005,10 +1005,10 @@ function BossFighter({
         // projectile bosses recoil while the shot travels.
         const k = attackKind ?? "";
         if (["mega-bounce", "broom-dive"].includes(k)) {
-          await controls.start({ x: [-30, -150], y: [0, -90, 10], rotate: [0, -8, 0], transition: { duration: 0.42, ease: "easeIn" } });
+          await controls.start({ x: [-30, -172], y: [0, -90, 10], rotate: [0, -8, 0], transition: { duration: 0.42, ease: "easeIn" } });
           await controls.start({ x: 0, y: 0, transition: { duration: 0.45, ease: "easeOut" } });
         } else if (["blob-slap", "zombie-grab", "zombie-scratch", "rock-punch", "claw-swipe", "tail-swipe"].includes(k)) {
-          await controls.start({ x: -165, rotate: -6, transition: { duration: 0.34, ease: "easeIn" } });
+          await controls.start({ x: -187, rotate: -6, transition: { duration: 0.34, ease: "easeIn" } });
           await controls.start({ x: 0, rotate: 0, transition: { duration: 0.4, ease: "easeOut" } });
         } else if (k === "ground-slam" || k === "earthquake") {
           await controls.start({ y: [0, -46, 8], scaleY: [1, 1.05, 0.9, 1], transition: { duration: 0.5 } });
@@ -1053,7 +1053,7 @@ function BossFighter({
 function BossFlight({ kind }: { kind: BossAttackKind }) {
   const travel = {
     initial: { x: 0, y: 0, opacity: 0 },
-    animate: { x: -215, y: [0, -34, 6], opacity: [0, 1, 1, 0] },
+    animate: { x: -237, y: [0, -34, 6], opacity: [0, 1, 1, 0] },
     transition: { duration: 0.72, times: [0, 0.2, 0.85, 1], ease: "easeIn" as const },
   };
   const base = "pointer-events-none absolute z-20";
@@ -1064,7 +1064,7 @@ function BossFlight({ kind }: { kind: BossAttackKind }) {
         <motion.img src="/sprites/boss-slime.png" alt="" className={`${base} bottom-[26%] ${big ? "w-44" : "w-20"}`} style={{ left: big ? "52%" : "66%" }} {...travel} />
         {big && [0, 1, 2].map((i) => (
           <motion.img key={i} src="/sprites/boss-slime.png" alt="" className={`${base} bottom-[12%] w-16`} style={{ left: `${58 + i * 9}%` }}
-            initial={{ x: 0, opacity: 0 }} animate={{ x: -230 - i * 18, y: [0, -26, 0], opacity: [0, 1, 1, 0] }}
+            initial={{ x: 0, opacity: 0 }} animate={{ x: -252 - i * 18, y: [0, -26, 0], opacity: [0, 1, 1, 0] }}
             transition={{ duration: 0.85, delay: i * 0.09, ease: "easeIn" }} />
         ))}
         {!big && [0, 1, 2].map((i) => (
@@ -1079,7 +1079,7 @@ function BossFlight({ kind }: { kind: BossAttackKind }) {
   if (kind === "zombie-horde") {
     return <>{[0, 1, 2].map((i) => (
       <motion.img key={i} src="/sprites/boss-zombie.png" alt="" className={`${base} bottom-[6%] w-16`} style={{ left: `${62 + i * 10}%` }}
-        initial={{ x: 0, opacity: 0 }} animate={{ x: -235 - i * 14, y: [0, -12, 0, -12, 0], opacity: [0, 1, 1, 1, 0] }}
+        initial={{ x: 0, opacity: 0 }} animate={{ x: -257 - i * 14, y: [0, -12, 0, -12, 0], opacity: [0, 1, 1, 1, 0] }}
         transition={{ duration: 0.9, delay: i * 0.1, ease: "easeIn" }} />
     ))}</>;
   }
@@ -1140,8 +1140,7 @@ function FighterSlot({ fx, side, color, boss, character }: { fx: FightFx; side: 
   const flipped = side === "top";
   const fighter = character ?? (flipped ? "bayan" : "alan");
   return (
-    <div className="relative flex h-full w-[32%] items-end justify-center"
-      style={{ transform: `translateX(${flipped ? 14 : -14}px)` }}>
+    <div className="relative flex h-full w-[27%] items-end justify-center">
       <GroundShadow airborne={fx.states[side] === "kick" || fx.states[side] === "super"} />
       <div className="relative z-[1] h-[85%] w-full" style={fx.frozenSides[side] ? { filter: "saturate(0.55) hue-rotate(18deg) brightness(1.12)" } : undefined}>
         {boss && flipped ? (
@@ -1215,7 +1214,7 @@ function SteakFlight({ from }: { from: Side }) {
       className="pointer-events-none absolute bottom-[38%] z-20 w-16"
       style={{ left: from === "bottom" ? "18%" : "72%" }}
       initial={{ x: 0, y: 0, rotate: 0, opacity: 1 }}
-      animate={{ x: dir * 224, y: [0, -70, -18], rotate: dir * 540, opacity: [1, 1, 0] }}
+      animate={{ x: dir * 232, y: [0, -70, -18], rotate: dir * 540, opacity: [1, 1, 0] }}
       transition={{ duration: 0.7, times: [0, 0.55, 1], ease: "easeOut" }}
     />
   );
@@ -1233,7 +1232,7 @@ function ClipperFlight({ from }: { from: Side }) {
       className="pointer-events-none absolute bottom-[52%] z-20 w-20"
       style={{ left: from === "bottom" ? "20%" : "66%" }}
       initial={{ x: 0, y: 0, rotate: 0, opacity: 1 }}
-      animate={{ x: dir * 214, y: [0, -46, -6], rotate: dir * 360, opacity: [1, 1, 0] }}
+      animate={{ x: dir * 222, y: [0, -46, -6], rotate: dir * 360, opacity: [1, 1, 0] }}
       transition={{ duration: 0.55, times: [0, 0.55, 1], ease: "easeOut" }}
     />
   );
@@ -1286,7 +1285,7 @@ function SleighFlight({ from }: { from: Side }) {
       className="pointer-events-none absolute bottom-[30%] z-20 w-36"
       style={{ left: from === "bottom" ? "6%" : "68%", scaleX: dir }}
       initial={{ x: 0, y: 0, opacity: 0 }}
-      animate={{ x: dir * 254, y: [0, -26, 4], opacity: [0, 1, 1, 0] }}
+      animate={{ x: dir * 262, y: [0, -26, 4], opacity: [0, 1, 1, 0] }}
       transition={{ duration: 0.85, times: [0, 0.15, 0.85, 1], ease: "easeIn" }}
     />
   );
@@ -1303,7 +1302,7 @@ function DroneFlight({ from }: { from: Side }) {
       className="pointer-events-none absolute bottom-[58%] z-20 w-24"
       style={{ left: from === "bottom" ? "8%" : "70%", scaleX: dir }}
       initial={{ x: 0, y: 0, opacity: 0 }}
-      animate={{ x: dir * 244, y: [0, -18, 6], opacity: [0, 1, 1, 0] }}
+      animate={{ x: dir * 252, y: [0, -18, 6], opacity: [0, 1, 1, 0] }}
       transition={{ duration: 0.85, times: [0, 0.15, 0.85, 1], ease: "easeIn" }}
     />
   );
@@ -1321,7 +1320,7 @@ function CatFlight({ from }: { from: Side }) {
       className="pointer-events-none absolute bottom-[42%] z-20 w-20"
       style={{ left: from === "bottom" ? "16%" : "72%", scaleX: dir }}
       initial={{ x: 0, y: 0, opacity: 0 }}
-      animate={{ x: dir * 244, y: [0, -46, 4], opacity: [0, 1, 1, 0] }}
+      animate={{ x: dir * 252, y: [0, -46, 4], opacity: [0, 1, 1, 0] }}
       transition={{ duration: 0.8, times: [0, 0.15, 0.85, 1], ease: "easeIn" }}
     />
   );
@@ -1346,7 +1345,7 @@ function Arena({
   characters?: { bottom?: CharacterId; top?: CharacterId };
 }) {
   return (
-    <div className="relative flex aspect-[16/10] w-full items-end justify-between overflow-hidden rounded-[2rem] border-4 border-black/30 px-3 pb-3 shadow-[0_10px_0_rgba(0,0,0,0.22),0_24px_40px_rgba(0,0,0,0.3)]">
+    <div className="relative flex aspect-[16/10] w-full items-end justify-between overflow-hidden rounded-[2rem] border-4 border-black/30 px-2 pb-3 shadow-[0_10px_0_rgba(0,0,0,0.22),0_24px_40px_rgba(0,0,0,0.3)]">
       <ArenaBackground arena={arena} />
       <div className="pointer-events-none absolute left-3 top-2 z-10 rounded-full bg-black/35 px-3 py-0.5 text-[11px] font-bold uppercase tracking-wider text-white">
         {arenaName(arena)}

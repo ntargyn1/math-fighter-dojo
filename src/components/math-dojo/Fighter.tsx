@@ -18,14 +18,14 @@ export const LUNGE_MS = 120; // time from attack start until impact
 // dashes back. Ranged heavies (booger/cat/hammer/reaper) don't dash —
 // their effect travels on its own. DASH_MS must match the impact timing
 // in useFightFx.strike (impact = DASH_MS + LUNGE_MS).
-export const DASH_DIST = 158; // px toward the opponent (wider spacing, Dec 24 2026)
+export const DASH_DIST = 152; // px toward the opponent (wider spacing, Dec 24 2026)
 export const DASH_MS = 180; // dash-in duration (also the dash-back)
 // The shark (Alan's jab) is ~256px wide and its bite lunges forward in
 // the strip itself — dashing the full 130px puts half the shark BEHIND
 // the opponent. It only needs a short dash.
 const dashDistFor = (character: CharacterId, state: "jab" | "kick") =>
   character === "alan" && state === "jab"
-    ? 118
+    ? 112
     : // Ranged lights do NOT dash (Dec 21 2026, Nurlan): Bolt's fist
       // flies on its cable, Yuki's ice-kiss heart travels — the
       // effect reaches the opponent, the fighter stays home.
