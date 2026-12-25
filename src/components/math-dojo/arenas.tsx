@@ -1,8 +1,10 @@
 /**
  * Arena backgrounds (Dec 20 2026 overnight redesign, Nurlan asked for
- * arenas + full UI redesign). Pure inline SVG scenes — no external
- * images, no emoji props. Each scene: sky/wall, midground shapes,
- * ground the fighters stand on. viewBox 640x400 (16/10), slice-cropped.
+ * arenas + full UI redesign). Inline SVG scenes, no emoji props —
+ * except Volcano (Dec 25 2026, Nurlan approved the painted concept),
+ * which is a WebP in public/arenas/. Each scene: sky/wall, midground
+ * shapes, ground the fighters stand on. viewBox 640x400 (16/10),
+ * slice-cropped.
  */
 export type ArenaId = "dojo" | "bamboo" | "sunset" | "snow" | "volcano" | "beach";
 
@@ -115,24 +117,18 @@ function SnowScene() {
 }
 
 function VolcanoScene() {
+  // Painted concept approved by Nurlan Dec 25 2026, replacing the SVG
+  // volcano. Asset is pre-cropped to 16/10 with the light stage floor
+  // at 89-98% height so fighters' feet (anchored near the arena box
+  // bottom) land on the floor; YMax keeps the floor in frame when the
+  // picker thumb (16/9) or Get Ready hero (16/8) slice-crops it.
   return (
-    <>
-      <rect width="640" height="400" fill="#4a2c3d" />
-      <circle cx="540" cy="64" r="30" fill="#ffb26b" />
-      <path d="M150 330 L282 118 h76 L490 330 Z" fill="#6e4258" />
-      <path d="M282 118 h76 l14 34 h-104 Z" fill="#8a5568" />
-      <path d="M306 152 q14 60 -6 108 q-6 30 12 58 l22 0 q-18 -70 2 -166 Z" fill="#ff7b33" />
-      <path d="M338 152 q26 44 16 96 l18 6 q6 -58 -12 -102 Z" fill="#ffa53d" />
-      <ellipse cx="320" cy="122" rx="42" ry="10" fill="#ffd23d" />
-      {[70, 130, 500, 566].map((x, i) => (
-        <path key={x} d={`M${x} 330 l22 -64 l24 64 Z`} fill={i % 2 ? "#5b3649" : "#663d52"} />
-      ))}
-      <rect y="322" width="640" height="78" fill="#3d2433" />
-      <ellipse cx="320" cy="358" rx="278" ry="30" fill="#553145" />
-      {Array.from({ length: 18 }, (_, i) => (
-        <circle key={i} cx={(i * 97) % 640} cy={60 + ((i * 61) % 230)} r={i % 3 === 0 ? 3.4 : 2.2} fill="#ffa53d" opacity="0.85" />
-      ))}
-    </>
+    <image
+      href="/arenas/volcano.webp"
+      width="640"
+      height="400"
+      preserveAspectRatio="xMidYMax slice"
+    />
   );
 }
 
