@@ -9,10 +9,10 @@
  */
 import type { Question, Operator } from "./MathFightingDojo";
 
-export type BossId = "slime" | "zombie" | "golem" | "witch" | "dragon";
+export type BossId = "graveclaw" | "zombie" | "golem" | "witch" | "dragon";
 
 export type BossAttackKind =
-  | "blob-slap" | "slime-splash" | "mega-bounce" | "slime-tsunami"
+  | "tombstone-hand" | "spiked-wheel" | "tombstone-fall" | "graveyard-leap"
   | "zombie-scratch" | "zombie-grab" | "brain-bonk" | "zombie-horde"
   | "rock-punch" | "rock-throw" | "ground-slam" | "earthquake"
   | "magic-zap" | "potion-throw" | "broom-dive" | "frog-spell"
@@ -27,7 +27,7 @@ export interface BossDef {
   emoji: string;
   /** Cut-out cartoon sprite (variant 1 lineup, Dec 21 2026), facing left. */
   sprite: string;
-  /** Arena height % of the fighter slot — dragon biggest, slime smallest. */
+  /** Arena height % of the fighter slot — dragon biggest. */
   scale: number;
   intro: string;
   attacks: BossAttack[];
@@ -59,9 +59,9 @@ function plural(n: number, one: string, many: string): string {
   return n === 1 ? one : many;
 }
 
-// ---------- Boss 1: Slime — fluent +/- within 20, no timer ----------
+// ---------- Boss 1: Graveclaw — fluent +/- within 20, no timer ----------
 
-function genSlime(): Question {
+function genGraveclaw(): Question {
   const r = Math.random();
   if (r < 0.4) {
     const a = ri(2, 18);
@@ -175,7 +175,7 @@ function genWitch(): Question {
 
 // ---------- Boss 5: Dragon — everything mixed + time & money, timer 20s ----------
 
-const SUB_GENS = [genSlime, genZombie, genGolem, genWitch];
+const SUB_GENS = [genGraveclaw, genZombie, genGolem, genWitch];
 
 function genTime(): Question {
   const r = Math.random();
@@ -216,7 +216,7 @@ function genDragon(): Question {
 // ---------- boss roster ----------
 
 export const BOSSES: BossDef[] = [
-  { id: "slime", name: "Slime King", emoji: "🟢", sprite: "/sprites/boss-slime.png", scale: 68, intro: "The Slime King bounces in!", attacks: [{ name: "Blob Slap", kind: "blob-slap", tier: "light" }, { name: "Slime Splash", kind: "slime-splash", tier: "medium" }, { name: "Mega Bounce", kind: "mega-bounce", tier: "heavy" }, { name: "Slime Tsunami", kind: "slime-tsunami", tier: "super" }], tagline: "Quick math to 20", hp: 300, timerSec: null, gen: genSlime },
+  { id: "graveclaw", name: "Graveclaw", emoji: "🪦", sprite: "/sprites/boss-graveclaw.png", scale: 92, intro: "Graveclaw stomps in from the graveyard!", attacks: [{ name: "Tombstone Hand", kind: "tombstone-hand", tier: "light" }, { name: "Spiked Wheel", kind: "spiked-wheel", tier: "medium" }, { name: "Tombstone Fall", kind: "tombstone-fall", tier: "heavy" }, { name: "Graveyard Leap", kind: "graveyard-leap", tier: "super" }], tagline: "Quick math to 20", hp: 300, timerSec: null, gen: genGraveclaw },
   { id: "zombie", name: "Zombie", emoji: "🧟", sprite: "/sprites/boss-zombie.png", scale: 88, intro: "The Zombie wants your brain… for math!", attacks: [{ name: "Scratch", kind: "zombie-scratch", tier: "light" }, { name: "Zombie Grab", kind: "zombie-grab", tier: "medium" }, { name: "Brain Bonk", kind: "brain-bonk", tier: "heavy" }, { name: "Zombie Horde", kind: "zombie-horde", tier: "super" }], tagline: "Counting to 100", hp: 450, timerSec: null, gen: genZombie },
   { id: "golem", name: "Stone Golem", emoji: "🗿", sprite: "/sprites/boss-golem.png", scale: 98, intro: "The Stone Golem rumbles awake!", attacks: [{ name: "Rock Punch", kind: "rock-punch", tier: "light" }, { name: "Rock Throw", kind: "rock-throw", tier: "medium" }, { name: "Ground Slam", kind: "ground-slam", tier: "heavy" }, { name: "Earthquake", kind: "earthquake", tier: "super" }], tagline: "Place value: tens and hundreds", hp: 600, timerSec: 20, gen: genGolem },
   { id: "witch", name: "Witch", emoji: "🧙", sprite: "/sprites/boss-witch.png", scale: 96, intro: "The Witch cackles on her broom!", attacks: [{ name: "Magic Zap", kind: "magic-zap", tier: "light" }, { name: "Potion Throw", kind: "potion-throw", tier: "medium" }, { name: "Broom Dive", kind: "broom-dive", tier: "heavy" }, { name: "Frog Spell", kind: "frog-spell", tier: "super" }], tagline: "1–2 step word problems", hp: 750, timerSec: 30, gen: genWitch },

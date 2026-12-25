@@ -538,7 +538,7 @@ function useFightFx() {
     if (bossKind) setBossAttackKind(bossKind);
     const impactMs =
       bossKind
-        ? (["slime-splash","slime-tsunami","brain-bonk","zombie-horde","rock-throw","potion-throw","magic-zap","frog-spell","wing-gust","inferno-breath"].includes(bossKind) ? 720 : 560)
+        ? (["tombstone-hand","tombstone-fall","graveyard-leap","brain-bonk","zombie-horde","rock-throw","potion-throw","magic-zap","frog-spell","wing-gust","inferno-breath"].includes(bossKind) ? 720 : 560)
         : effect === "spikes"
         ? 480 // Dino Stomp: Rex's feet land ~290ms into the 11f@14 strip, spikes erupt under the defender right after
         : (move === "jab" || move === "kick") && (effect === "fire" || effect === "tail" || effect === "zap" || effect === "freeze")
@@ -610,9 +610,9 @@ function useFightFx() {
       effect === "fire" || bossKind === "inferno-breath" ? "fire"
       : effect === "zap" || bossKind === "magic-zap" ? "zap"
       : effect === "freeze" || effect === "sleigh" ? "snow"
-      : effect === "slime" || bossKind?.startsWith("slime") ? "slime"
+      : effect === "slime" ? "slime"
       : effect === "clipper" ? "hair"
-      : effect === "spikes" || effect === "hammer" || bossKind === "rock-throw" || bossKind === "earthquake" || bossKind === "ground-slam" ? "rock"
+      : effect === "spikes" || effect === "hammer" || bossKind?.startsWith("tombstone") || bossKind === "graveyard-leap" || bossKind === "spiked-wheel" || bossKind === "rock-throw" || bossKind === "earthquake" || bossKind === "ground-slam" ? "rock"
       : "stars";
     if (reaction === "hit") { addParticles(defender, kind, power); addDust(defender); sfx.impact(power, kind); buzz(power); }
     else sfx.block();
@@ -978,8 +978,8 @@ function BossFighter({
       controls.stop();
       if (state === "idle" || state === "intro") {
         const idle =
-          boss.id === "slime"
-            ? { y: [0, -16, 0], scaleY: [1, 0.88, 1.06, 1], scaleX: [1, 1.08, 0.96, 1] }
+          boss.id === "graveclaw"
+            ? { y: [0, -7, 0], scaleY: [1, 0.97, 1.02, 1], rotate: [0, -1.2, 1.2, 0] }
             : boss.id === "witch"
               ? { y: [0, -14, 0], rotate: [0, -2, 2, 0] }
               : boss.id === "zombie"
@@ -987,7 +987,7 @@ function BossFighter({
                 : boss.id === "dragon"
                   ? { scale: [1, 1.035, 1], y: [0, -6, 0] }
                   : { y: [0, -5, 0], scale: [1, 1.015, 1] };
-        void controls.start({ ...idle, transition: { repeat: Infinity, duration: boss.id === "slime" ? 1.1 : 2, ease: "easeInOut" } });
+        void controls.start({ ...idle, transition: { repeat: Infinity, duration: boss.id === "graveclaw" ? 1.6 : 2, ease: "easeInOut" } });
         return;
       }
       if (state === "ko") {
@@ -1004,15 +1004,25 @@ function BossFighter({
         // Boss counter attack: lunges physically reach the player,
         // projectile bosses recoil while the shot travels.
         const k = attackKind ?? "";
-        if (["mega-bounce", "broom-dive"].includes(k)) {
+        if (k === "spiked-wheel") {
+          // Curls into a spiked wheel and rolls point-blank into the player.
+          await controls.start({ x: [-20, -187], y: [0, -18, 0], rotate: [0, -360], scale: [1, 0.92, 1], transition: { duration: 0.56, ease: "easeIn" } });
+          await controls.start({ x: 0, y: 0, rotate: 0, transition: { duration: 0.42, ease: "easeOut" } });
+        } else if (k === "graveyard-leap") {
+          await controls.start({ x: [-30, -178], y: [0, -132, 8], rotate: [0, -10, 4, 0], scale: [1, 1.06, 1], transition: { duration: 0.72, ease: "easeInOut" } });
+          await controls.start({ x: 0, y: 0, transition: { duration: 0.45, ease: "easeOut" } });
+        } else if (k === "tombstone-hand" || k === "tombstone-fall") {
+          // Boss stomps/summons; the exact interface tombstone effect lands on the player.
+          await controls.start({ y: [0, -28, 6, 0], scaleY: [1, 1.04, 0.92, 1], rotate: [0, -3, 2, 0], transition: { duration: 0.62, ease: "easeInOut" } });
+        } else if (["broom-dive"].includes(k)) {
           await controls.start({ x: [-30, -172], y: [0, -90, 10], rotate: [0, -8, 0], transition: { duration: 0.42, ease: "easeIn" } });
           await controls.start({ x: 0, y: 0, transition: { duration: 0.45, ease: "easeOut" } });
-        } else if (["blob-slap", "zombie-grab", "zombie-scratch", "rock-punch", "claw-swipe", "tail-swipe"].includes(k)) {
+        } else if (["zombie-grab", "zombie-scratch", "rock-punch", "claw-swipe", "tail-swipe"].includes(k)) {
           await controls.start({ x: -187, rotate: -6, transition: { duration: 0.34, ease: "easeIn" } });
           await controls.start({ x: 0, rotate: 0, transition: { duration: 0.4, ease: "easeOut" } });
         } else if (k === "ground-slam" || k === "earthquake") {
           await controls.start({ y: [0, -46, 8], scaleY: [1, 1.05, 0.9, 1], transition: { duration: 0.5 } });
-        } else if (k === "inferno-breath" || k === "slime-tsunami" || k === "zombie-horde" || k === "frog-spell") {
+        } else if (k === "inferno-breath" || k === "zombie-horde" || k === "frog-spell") {
           await controls.start({ scale: [1, 1.12, 1.05, 1], x: [0, 14, -8, 0], rotate: [0, 3, -3, 0], transition: { duration: 0.85 } });
         } else {
           await controls.start({ x: [0, 18, -26, 0], rotate: [0, 4, -4, 0], transition: { duration: 0.6 } });
@@ -1057,24 +1067,25 @@ function BossFlight({ kind }: { kind: BossAttackKind }) {
     transition: { duration: 0.72, times: [0, 0.2, 0.85, 1], ease: "easeIn" as const },
   };
   const base = "pointer-events-none absolute z-20";
-  if (kind === "slime-splash" || kind === "slime-tsunami") {
-    const big = kind === "slime-tsunami";
-    return (
-      <>
-        <motion.img src="/sprites/boss-slime.png" alt="" className={`${base} bottom-[26%] ${big ? "w-44" : "w-20"}`} style={{ left: big ? "52%" : "66%" }} {...travel} />
-        {big && [0, 1, 2].map((i) => (
-          <motion.img key={i} src="/sprites/boss-slime.png" alt="" className={`${base} bottom-[12%] w-16`} style={{ left: `${58 + i * 9}%` }}
-            initial={{ x: 0, opacity: 0 }} animate={{ x: -252 - i * 18, y: [0, -26, 0], opacity: [0, 1, 1, 0] }}
-            transition={{ duration: 0.85, delay: i * 0.09, ease: "easeIn" }} />
-        ))}
-        {!big && [0, 1, 2].map((i) => (
-          <motion.img key={i} src="/sprites/boss-slime.png" alt="" className={`${base} bottom-[30%] w-9`} style={{ left: "20%" }}
-            initial={{ x: 0, y: 0, opacity: 0, scale: 0.4 }}
-            animate={{ x: (i - 1) * 52, y: [0, -44, 26], opacity: [0, 1, 1, 0], scale: 1 }}
-            transition={{ duration: 0.55, delay: 0.62, ease: "easeOut" }} />
-        ))}
-      </>
-    );
+  if (kind === "tombstone-hand") {
+    // Exact orange hand from the interface Tombstone Lottie rises at the player.
+    return <motion.img src="/sprites/tombstone-hand-exact.png" alt="" className={`${base} bottom-[4%] w-36`} style={{ left: "7%" }}
+      initial={{ y: 150, opacity: 0, rotate: -8 }} animate={{ y: [150, -18, 0, 130], opacity: [0, 1, 1, 0], rotate: [-8, 4, 0, -6] }}
+      transition={{ duration: 0.95, times: [0, 0.55, 0.72, 1], ease: "easeOut" }} />;
+  }
+  if (kind === "tombstone-fall") {
+    // The tombstone is pixel-exact from the interface Lottie (purple rounded
+    // face, yellow mouth, two teeth, orange hand, green grass) — not redrawn.
+    return <motion.img src="/sprites/tombstone-exact.png" alt="" className={`${base} bottom-[5%] w-64`} style={{ left: "2%" }}
+      initial={{ y: -340, opacity: 0, rotate: -7 }} animate={{ y: [-340, 0, -14, 0], opacity: [0, 1, 1, 0], rotate: [-7, 2, 0, 0] }}
+      transition={{ duration: 1.05, times: [0, 0.62, 0.78, 1], ease: "easeIn" }} />;
+  }
+  if (kind === "graveyard-leap") {
+    // Confirmed storyboard: exact purple tombstone + skeleton hands erupt
+    // under the player while Tombstone leaps in.
+    return <motion.img src="/sprites/tombstone-graveyard.png" alt="" className={`${base} bottom-[1%] w-80`} style={{ left: "-2%" }}
+      initial={{ y: 170, opacity: 0 }} animate={{ y: [170, 0, 0, 150], opacity: [0, 1, 1, 0] }}
+      transition={{ duration: 1.15, times: [0, 0.55, 0.8, 1], ease: "easeOut" }} />;
   }
   if (kind === "zombie-horde") {
     return <>{[0, 1, 2].map((i) => (

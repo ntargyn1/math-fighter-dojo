@@ -210,7 +210,7 @@ describe("campaign", () => {
   it("getBoss falls back to first boss; loadUnlocked safe in node", () => {
     expect(getBoss("dragon").name).toBe("Dragon");
     // @ts-expect-error deliberate bad id
-    expect(getBoss("nope").id).toBe("slime");
+    expect(getBoss("nope").id).toBe("graveclaw");
     expect(loadUnlocked()).toBe(0);
   });
 });
