@@ -973,6 +973,10 @@ function BossFighter({
 }) {
   const controls = useAnimationControls();
   useEffect(() => {
+    if (boss.id === "graveclaw") { // Flow strips drive animation + onDone
+      if (state === "victory") { const t = setTimeout(() => onAnimationEnd?.(state), 1100); return () => clearTimeout(t); }
+      return;
+    }
     let alive = true;
     (async () => {
       controls.stop();
@@ -1033,6 +1037,24 @@ function BossFighter({
     return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state, controls, boss.id, attackKind]);
+  if (boss.id === "graveclaw" && state !== "extinguisher" && state !== "steak") {
+    const g = (n: string, frames: number, fps: number, loop: boolean, w = 500) => ({ src: `/sprites/graveclaw-${n}-v1.png`, frames, fps, loop, frameWidth: w, frameHeight: 360 });
+    const strip =
+      state === "ko" ? g("ko", 18, 12, false)
+      : state === "hit" || state === "block" ? g("hit", 13, 14, false)
+      : attackKind === "tombstone-hand" ? g("light", 16, 14, false)
+      : attackKind === "spiked-wheel" ? g("medium", 16, 14, false, 640)
+      : attackKind === "tombstone-fall" ? g("heavy", 16, 14, false)
+      : attackKind === "graveyard-leap" ? g("super", 16, 14, false, 640)
+      : g("idle", 12, 10, true);
+    return (
+      <div className="flex h-full w-full items-end justify-center">
+        <div className="relative max-w-none shrink-0" style={{ width: strip.frameWidth > 500 ? "235%" : "190%", aspectRatio: `${strip.frameWidth} / 360`, transform: "translateX(-12%)" }}>
+          <SpriteStrip key={strip.src + state} strip={strip} mirrored={false} paused={false} onDone={() => { if (!strip.loop) onAnimationEnd?.(state); }} />
+        </div>
+      </div>
+    );
+  }
   const funnyStrip =
     state === "extinguisher" ? CHARACTERS.rex.extinguisher : state === "steak" ? CHARACTERS.kai.steak : null;
   if (funnyStrip) {
