@@ -450,6 +450,15 @@ function useFightFx() {
     let r!: () => void;
     const p = new Promise<void>((res) => (r = res));
     ends.current[side] = { p, r };
+    // Safety: a missing onAnimationEnd (looping boss idle strip, a strip
+    // swapped mid-play) must never hang the battle in "resolving"
+    // forever (Dec 25 2026: wrong answer vs Graveclaw stalled the game).
+    if (s !== "charge") setTimeout(() => {
+      if (ends.current[side]?.p !== p) return;
+      ends.current[side] = null;
+      if (cur.current[side] === s && s !== "ko") { cur.current[side] = "idle"; setStates((st) => ({ ...st, [side]: "idle" })); }
+      r();
+    }, 4500);
     cur.current[side] = s;
     if (s === "charge") sfx.charge();
     setStates((st) => ({ ...st, [side]: s }));
@@ -974,7 +983,7 @@ function BossFighter({
   const controls = useAnimationControls();
   useEffect(() => {
     if (boss.id === "graveclaw") { // Flow strips drive animation + onDone
-      if (state === "victory") { const t = setTimeout(() => onAnimationEnd?.(state), 1100); return () => clearTimeout(t); }
+      if (state === "victory" || state === "intro") { const t = setTimeout(() => onAnimationEnd?.(state), 1100); return () => clearTimeout(t); }
       return;
     }
     let alive = true;
@@ -2368,6 +2377,7 @@ function BattleScreen({
     setPendingSuper(null);
     const block = superBlockFor(character);
     let npc = npcHealth;
+    let me = playerHealth;
     if (landed) {
       playUltimateAnimation();
       playHitAnimation("npc");
@@ -2384,15 +2394,29 @@ function BattleScreen({
       setMeter(30); // meter refund: blocked super is not a total loss
       await fx.funnyBlock("bottom", block.prop);
       setFlash(`${block.label} Chip -${CHIP_SUPER_BLOCKED}!`);
+      if (boss && npc > 0) {
+        // Wrong super-block answer vs a boss: boss still gets its turn.
+        await wait(650);
+        if (!mounted.current) return;
+        const atk = pickBossAttack(boss, "medium");
+        me -= 15;
+        setPlayerHealth(me);
+        setMeter((m) => clampMeter(m + meterGainTaking(15)));
+        sfx.punch(false);
+        await fx.strike("top", "-15", true, "kick", "hit", atk.kind);
+        setFlash(`${boss.name}: ${atk.name}! -15`);
+      }
     }
     await wait(800);
     if (!mounted.current) return;
     setFlash(null);
-    if (npc <= 0) {
-      const over = await endRound("me", playerHealth, "top");
-      if (over) await matchOver(true);
+    if (npc <= 0 || me <= 0) {
+      const won = npc <= 0;
+      const over = await endRound(won ? "me" : "npc", won ? me : npc, won ? "top" : "bottom");
+      if (over) await matchOver(won);
     } else {
       await fx.breakIce("top");
+      await fx.breakIce("bottom");
       round.setPhase("choose");
     }
   };
@@ -2480,14 +2504,16 @@ function BattleScreen({
       setNpcHealth(npc);
       r.label = `${firstHit ? "FIRST HIT! " : ""}${newCombo >= 2 ? `${newCombo} HIT COMBO! ` : ""}${r.label.replace(/-\d+$/, `-${damage}`)}`;
       await fx.strike("bottom", `-${damage}`, r.ultimate || round.punch !== "light", r.ultimate ? ultimateMoveFor(character, wins) : round.punch === "heavy" ? "booger" : round.punch === "medium" ? "kick" : "jab", "hit", r.ultimate || round.punch === "heavy" || character === "kai" || character === "rex" || character === "zara" || character === "yuki" || character === "bolt" ? effectFor(character, round.punch) : "none");
-    } else if (r.counter > 0 || timedOut) {
-      // Wrong medium/heavy = counter. Timer expiry = NPC attacks even
-      // on light (no more free stalling), but forgiving: -5.
+    } else if (r.counter > 0 || timedOut || boss) {
+      // Wrong answer vs a BOSS always = boss attacks (Dec 25 2026,
+      // Nurlan: "мы же хотели чтобы монстр тоже бил" — light wrong used
+      // to chip-block with no boss turn). Single battle keeps light
+      // safe; timer expiry = NPC attacks even on light.
       // Full NPC meter turns the counter into an NPC SUPER.
       setCombo(0);
       lastPunchRef.current = { punch: null, count: 0 };
       const npcSuper = meterFull(npcMeter);
-      const counter = boss ? (npcSuper ? 55 : r.counter > 0 ? r.counter : 5) : npcSuper ? difficulty.npcSuperDamage : r.counter > 0 ? scaledCounter(r.counter, difficulty) : difficulty.timeoutCounter;
+      const counter = boss ? (npcSuper ? 55 : r.counter > 0 ? r.counter : timedOut ? 5 : 10) : npcSuper ? difficulty.npcSuperDamage : r.counter > 0 ? scaledCounter(r.counter, difficulty) : difficulty.timeoutCounter;
       const bossAttack = boss ? pickBossAttack(boss, npcSuper ? "super" : round.punch) : null;
       if (bossAttack?.tier === "super") {
         setBanner(`SUPER! ${bossAttack.name}!`);

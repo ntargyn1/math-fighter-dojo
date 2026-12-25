@@ -192,6 +192,12 @@ describe("campaign", () => {
     }
     expect(BOSSES[4].scale).toBeGreaterThan(BOSSES[0].scale); // dragon biggest
   });
+  it("every boss can counter every punch tier + super (wrong answer = boss attacks)", () => {
+    for (const b of BOSSES) for (const tier of ["light", "medium", "heavy", "super"] as const) {
+      expect(pickBossAttack(b, tier).tier).toBe(tier);
+      expect(pickBossAttack(b, tier).kind.length).toBeGreaterThan(3);
+    }
+  });
   it("5 bosses with audit HP (Dragon 1000→800) and sane timers", () => {
     expect(BOSSES.map((b) => b.hp)).toEqual([300, 450, 600, 750, 800]);
     for (const b of BOSSES) {
