@@ -12,7 +12,7 @@ export interface StripConfig {
   loop: boolean;
 }
 
-export type CharacterId = "alan" | "bayan" | "mateo" | "kash" | "luca" | "kai" | "rex" | "zara" | "yuki" | "bolt";
+export type CharacterId = "alan" | "bayan" | "mateo" | "kash" | "luca" | "kai" | "rex" | "zara" | "yuki" | "bolt" | "nolan";
 export type SpriteAnim = "idle" | "intro" | "jab" | "kick" | "booger" | "block" | "hit" | "ko" | "victory" | "super";
 
 const FRAME = { frames: 6, frameWidth: 326, frameHeight: 348 } as const;
@@ -339,6 +339,21 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
     extinguisher: strip("/sprites/bolt-extinguisher-v2.png", 14, false, 9),
     steak: strip("/sprites/bolt-steak-v3.png", 10, false, 11),
     angry: strip("/sprites/bolt-angry-v2.png", 14, false, 9),
+  },
+  /** Nolan (Dec 25 2026, Nurlan's photos): chibi boy, grey shirt, teal
+   * zigzag shorts, GREEN CROCS, toy blaster with bayonet. Only 3 Flow
+   * clips exist so far (idle / Dart Pop light / Bayonet Lunge medium) —
+   * Flow credits ran out; heavy (Crocs Stomp), super (Dart Barrage),
+   * hit, KO and victory strips are TEMPORARY reuses until credits
+   * refresh Dec 26 00:15: booger reuses the bayonet lunge, block
+   * reuses idle, hit/KO/victory/super omitted (procedural hit/KO,
+   * ultimate falls back to heavy). */
+  nolan: {
+    idle: strip("/sprites/nolan-idle-v1.png", 12, true, 12),
+    jab: strip("/sprites/nolan-light-v1.png", 14, false, 14), // Dart Pop: orange dart flies to the opponent (ranged, no dash)
+    kick: strip("/sprites/nolan-medium-v1.png", 14, false, 14), // Bayonet Lunge
+    booger: strip("/sprites/nolan-medium-v1.png", 14, false, 14), // TEMP heavy until Crocs Stomp clip
+    block: strip("/sprites/nolan-idle-v1.png", 12, true, 12), // TEMP block until own strip
   },
 };
 

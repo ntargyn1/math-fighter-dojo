@@ -239,7 +239,7 @@ describe("sprites", () => {
   const strips = [...collectStrips(CHARACTERS), MONSTER_BOOGER];
   it("config references a full roster of strips", () => {
     expect(strips.length).toBeGreaterThan(100);
-    expect(Object.keys(CHARACTERS)).toHaveLength(10);
+    expect(Object.keys(CHARACTERS)).toHaveLength(11);
   });
   it("every referenced strip file exists in public/", () => {
     const missing = strips.filter((s) => !existsSync(join(PUBLIC_DIR, s.src))).map((s) => s.src);

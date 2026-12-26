@@ -89,4 +89,5 @@ export const WIN_QUOTES: Record<CharacterId, string> = {
   zara: "Faster than lightning, smarter than a calculator!",
   yuki: "Ice cold answers. Every single one.",
   bolt: "Brain.exe: victory installed.",
+  nolan: "Dart Pop! Crocs never miss.",
 };
