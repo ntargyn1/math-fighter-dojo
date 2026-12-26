@@ -340,20 +340,22 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
     steak: strip("/sprites/bolt-steak-v3.png", 10, false, 11),
     angry: strip("/sprites/bolt-angry-v2.png", 14, false, 9),
   },
-  /** Nolan (Dec 25 2026, Nurlan's photos): chibi boy, grey shirt, teal
-   * zigzag shorts, GREEN CROCS, toy blaster with bayonet. Only 3 Flow
-   * clips exist so far (idle / Dart Pop light / Bayonet Lunge medium) —
-   * Flow credits ran out; heavy (Crocs Stomp), super (Dart Barrage),
-   * hit, KO and victory strips are TEMPORARY reuses until credits
-   * refresh Dec 26 00:15: booger reuses the bayonet lunge, block
-   * reuses idle, hit/KO/victory/super omitted (procedural hit/KO,
-   * ultimate falls back to heavy). */
+  /** Nolan (Dec 25-26 2026, Nurlan's photos): chibi boy, grey shirt,
+   * teal zigzag shorts, GREEN CROCS, toy blaster with bayonet. Full
+   * Flow set: Dart Pop / Bayonet Lunge / Crocs Stomp (jump + dust
+   * landing, melee dash) / Dart Barrage super (ranged), hit recoil,
+   * KO dizzy-stars sit-down, victory jump + blaster raised. Block
+   * still reuses idle (no own strip yet). */
   nolan: {
     idle: strip("/sprites/nolan-idle-v1.png", 12, true, 12),
     jab: strip("/sprites/nolan-light-v1.png", 14, false, 14), // Dart Pop: orange dart flies to the opponent (ranged, no dash)
     kick: strip("/sprites/nolan-medium-v1.png", 14, false, 14), // Bayonet Lunge
-    booger: strip("/sprites/nolan-medium-v1.png", 14, false, 14), // TEMP heavy until Crocs Stomp clip
+    booger: strip("/sprites/nolan-heavy-v1.png", 14, false, 16), // Crocs Stomp: jump, both crocs down, dust burst
     block: strip("/sprites/nolan-idle-v1.png", 12, true, 12), // TEMP block until own strip
+    hit: strip("/sprites/nolan-hit-v1.png", 16, false, 14),
+    ko: strip("/sprites/nolan-ko-v1.png", 12, false, 16),
+    victory: strip("/sprites/nolan-victory-v1.png", 12, false, 16),
+    super: strip("/sprites/nolan-super-v1.png", 14, false, 16), // Dart Barrage: darts fly to the opponent (ranged, no dash)
   },
 };
 

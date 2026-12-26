@@ -220,6 +220,7 @@ export function Fighter({
             character === "kai" ||
             character === "rex" ||
             character === "zara" || character === "kash" || character === "luca" || // thunder bolt/hammer/scythe land beside attacker: dash so they land on defender + storm bubble land beside her: dash so they land on the defender
+            (state === "booger" && character === "nolan") || // Crocs Stomp lands on the defender; his Dart Barrage super stays ranged
             (state === "super" && (character === "yuki" || character === "bolt")); // leopard leap / tank point-blank shot
           if (dashIn) {
             show(idleStrip);
