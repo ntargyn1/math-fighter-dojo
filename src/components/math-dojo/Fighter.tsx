@@ -24,10 +24,8 @@ export const DASH_MS = 180; // dash-in duration (also the dash-back)
 // the strip itself — dashing the full 130px puts half the shark BEHIND
 // the opponent. It only needs a short dash.
 const dashDistFor = (character: CharacterId, state: "jab" | "kick") =>
-  character === "nolan" && state === "jab"
-    ? 0 // Dart Pop is ranged: the dart travels, Nolan stays put
-    : character === "nolan" && state === "kick"
-      ? 112 // Bayonet Lunge already extends in the strip: short dash
+  character === "nolan"
+    ? 0 // Dart Pop / Dart Burst are ranged: darts travel, Nolan stays put
       : character === "alan" && state === "jab"
     ? 112
     : // Bolt/Yuki jab: short dash (Dec 24 audit) — with wider spacing

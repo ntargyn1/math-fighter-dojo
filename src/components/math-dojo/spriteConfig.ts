@@ -340,22 +340,24 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
     steak: strip("/sprites/bolt-steak-v3.png", 10, false, 11),
     angry: strip("/sprites/bolt-angry-v2.png", 14, false, 9),
   },
-  /** Nolan (Dec 25-26 2026, Nurlan's photos): chibi boy, grey shirt,
-   * teal zigzag shorts, GREEN CROCS, toy blaster with bayonet. Full
-   * Flow set: Dart Pop / Bayonet Lunge / Crocs Stomp (jump + dust
-   * landing, melee dash) / Dart Barrage super (ranged), hit recoil,
-   * KO dizzy-stars sit-down, victory jump + blaster raised. Block
-   * still reuses idle (no own strip yet). */
+  /** Nolan v2 (Dec 26 2026): head enlarged to match Bayan/roster
+   * proportions (total ~253px vs Bayan ~252, head ~94 vs ~97), orange
+   * Nerf dart bitten in mouth as in Nurlan's photo. Light Dart Pop,
+   * medium Dart Burst, super Dart Barrage all end with a reload:
+   * hand takes the dart from the mouth to the blaster magazine.
+   * Heavy Crocs Stomp jump slash + dust landing (melee dash).
+   * TEMP: victory still v1 (old smaller head) and block reuses idle —
+   * Flow credits ran out before victory/block regeneration. */
   nolan: {
-    idle: strip("/sprites/nolan-idle-v1.png", 12, true, 12),
-    jab: strip("/sprites/nolan-light-v1.png", 14, false, 14), // Dart Pop: orange dart flies to the opponent (ranged, no dash)
-    kick: strip("/sprites/nolan-medium-v1.png", 14, false, 14), // Bayonet Lunge
-    booger: strip("/sprites/nolan-heavy-v1.png", 14, false, 16), // Crocs Stomp: jump, both crocs down, dust burst
-    block: strip("/sprites/nolan-idle-v1.png", 12, true, 12), // TEMP block until own strip
-    hit: strip("/sprites/nolan-hit-v1.png", 16, false, 14),
-    ko: strip("/sprites/nolan-ko-v1.png", 12, false, 16),
-    victory: strip("/sprites/nolan-victory-v1.png", 12, false, 16),
-    super: strip("/sprites/nolan-super-v1.png", 14, false, 16), // Dart Barrage: darts fly to the opponent (ranged, no dash)
+    idle: strip("/sprites/nolan-idle-v2.png", 12, true, 12),
+    jab: strip("/sprites/nolan-light-v2.png", 14, false, 16), // Dart Pop + reload (ranged, no dash)
+    kick: strip("/sprites/nolan-medium-v2.png", 14, false, 16), // Dart Burst + reload (ranged, no dash)
+    booger: strip("/sprites/nolan-heavy-v2.png", 14, false, 16), // Crocs Stomp: jump, slash arc, dust landing
+    block: strip("/sprites/nolan-idle-v2.png", 12, true, 12), // TEMP block until own strip
+    hit: strip("/sprites/nolan-hit-v2.png", 16, false, 14),
+    ko: strip("/sprites/nolan-ko-v2.png", 12, false, 16),
+    victory: strip("/sprites/nolan-victory-v1.png", 12, false, 16), // TEMP v1 smaller head, credits out
+    super: strip("/sprites/nolan-super-v2.png", 14, false, 16), // Dart Barrage + reload + final shot (ranged)
   },
 };
 

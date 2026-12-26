@@ -140,7 +140,7 @@ const mediumFor = (c: CharacterId) =>
           : c === "bolt"
             ? { label: "Jet Kick", emoji: "🔥" }
             : c === "nolan"
-              ? { label: "Bayonet Lunge", emoji: "🔫" }
+              ? { label: "Dart Burst", emoji: "🔫" }
       : { label: PUNCHES.medium.label, emoji: PUNCHES.medium.emoji };
 
 /** Which visible hit mark a fighter's heavy leaves on the defender. */
