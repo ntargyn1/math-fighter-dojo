@@ -123,6 +123,16 @@ export const sfx = {
     tone(c, 180, 880, t, 0.85, "sawtooth", 0.1);
     tone(c, 360, 1760, t + 0.12, 0.73, "triangle", 0.08);
   },
+  /** Short power-up rise before heavy (power 2) / super (3). */
+  chargeUp(power: number) {
+    const c = ac();
+    if (!c) return;
+    const t = c.currentTime;
+    const dur = power >= 3 ? 0.52 : 0.38;
+    tone(c, 160, power >= 3 ? 1180 : 860, t, dur, "sawtooth", 0.07);
+    tone(c, 320, power >= 3 ? 1760 : 1280, t + 0.05, dur - 0.05, "triangle", 0.06);
+    noise(c, t, dur, 400, 3200, 0.05);
+  },
   ko() {
     const c = ac();
     if (!c) return;

@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { motion, useAnimationControls } from "framer-motion";
 import { CHARACTERS, MONSTER_BOOGER, type CharacterId, type StripConfig } from "./spriteConfig";
+import { CHARGE_MS } from "./mechanics";
 
 /**
  * Fighter — animation state machine for one fighter.
  * Procedural motion (lunge, hitstop, knockback, KO fall) runs on the container;
  * the sprite strip inside plays frames with CSS steps(). Only the sprite element is mirrored.
  */
-export type FighterState = "idle" | "intro" | "jab" | "kick" | "booger" | "block" | "hit" | "ko" | "victory" | "super" | "charge" | "extinguisher" | "steak" | "boots" | "dryer" | "magnet" | "angry" | "chase" | "haircut" | "racket" | "clipperface";
+export type FighterState = "idle" | "intro" | "jab" | "kick" | "booger" | "block" | "hit" | "ko" | "victory" | "super" | "charge" | "windup" | "extinguisher" | "steak" | "boots" | "dryer" | "magnet" | "angry" | "chase" | "haircut" | "racket" | "clipperface";
 export type AttackMove = "jab" | "kick" | "booger" | "super";
 export type Facing = "left" | "right";
 
@@ -84,6 +85,7 @@ export function Fighter({
   hairStage = 0,
   impactPower = 1,
   dashScale = 1,
+  windupPower = 2,
 }: {
   state: FighterState;
   facing: Facing;
@@ -95,6 +97,8 @@ export function Fighter({
   impactPower?: number;
   /** Online arena is narrower: scale dash/lunge so strikes land point-blank, not through. */
   dashScale?: number;
+  /** Power-up charge tier for "windup": 2 heavy / 3 super. */
+  windupPower?: number;
   color?: string;
   flash?: string;
 }) {
@@ -285,6 +289,29 @@ export function Fighter({
           if (!alive) return;
           show(idleStrip);
           return done();
+        case "windup": {
+          // Power-up charge before heavy/super (Dec 26 2026): idle strip
+          // squashes down (origin at the feet, so feet stay planted and
+          // height returns exactly to 1), trembles with gathered power,
+          // then releases into the strike state. Aura overlay is drawn
+          // by FighterSlot. Duration matches CHARGE_MS.
+          const sup = windupPower >= 3;
+          const dur = (sup ? CHARGE_MS.super : CHARGE_MS.heavy) / 1000;
+          setFlash("none");
+          setHoldFrame(null);
+          show(idleStrip);
+          await controls.start({
+            x: [0, -7 * d, -9 * d, -6 * d, 0],
+            y: [0, 4, 5, 3, 0],
+            scaleY: [1, sup ? 0.84 : 0.88, sup ? 0.82 : 0.87, sup ? 0.86 : 0.9, 1],
+            scaleX: [1, sup ? 1.13 : 1.09, sup ? 1.15 : 1.1, sup ? 1.11 : 1.07, 1],
+            rotate: [0, -2.4 * d, -3 * d, -1.6 * d, 0],
+            transition: { duration: dur, times: [0, 0.45, 0.72, 0.9, 1], ease: "easeInOut" },
+          });
+          if (!alive) return;
+          controls.set({ x: 0, y: 0, rotate: 0, scaleY: 1, scaleX: 1 });
+          return done();
+        }
         case "charge": {
           // SUPER wind-up freeze (funny blocks, Dec 15 2026): hold the
           // transformed pose — Kai's dragon about to breathe fire,
@@ -416,6 +443,7 @@ export function Fighter({
       setFrozen(false);
       setHoldFrame(null);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state, controls, sprites, d]);
 
   return (

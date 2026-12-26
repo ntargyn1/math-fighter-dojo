@@ -88,6 +88,88 @@ export function GroundShadow({ airborne }: { airborne: boolean }) {
   );
 }
 
+/** Power-up charge aura (Dec 26 2026): themed shapes converge into the
+ * attacker while a glow ring tightens at the feet — the anticipation
+ * beat before a heavy/super lands. power 2 heavy / 3 super. */
+export function ChargeAura({ kind, power = 2, durationMs = 400 }: { kind: ParticleKind; power?: number; durationMs?: number }) {
+  const dur = durationMs / 1000;
+  const n = power >= 3 ? 14 : 10;
+  return (
+    <div className="pointer-events-none absolute inset-0 z-20" data-charge-aura={power}>
+      {/* glow tightening at the feet */}
+      <motion.div className="absolute bottom-[0.5%] left-1/2 h-[7%] w-[86%] -translate-x-1/2 rounded-[50%]"
+        style={{ background: `radial-gradient(ellipse at center, ${COLORS[kind][0]}cc 0%, ${COLORS[kind][1]}55 55%, transparent 75%)` }}
+        initial={{ scaleX: 1.35, opacity: 0 }}
+        animate={{ scaleX: [1.35, 0.82, 1.02], opacity: [0, 0.95, 0.75] }}
+        transition={{ duration: dur, times: [0, 0.8, 1], ease: "easeIn" }} />
+      {/* tightening ring around the body */}
+      <motion.svg viewBox="0 0 200 200" className="absolute left-1/2 top-[40%]"
+        style={{ width: 150 + power * 22, height: 150 + power * 22, marginLeft: -(75 + power * 11), marginTop: -(75 + power * 11) }}
+        initial={{ scale: 1.25, opacity: 0, rotate: 0 }}
+        animate={{ scale: [1.25, 0.78, 0.92], opacity: [0, 0.95, 0.8], rotate: 40 }}
+        transition={{ duration: dur, times: [0, 0.8, 1], ease: "easeIn" }}>
+        <ellipse cx="100" cy="100" rx="86" ry="68" fill="none" stroke={COLORS[kind][0]} strokeWidth="7" strokeLinecap="round" strokeDasharray="30 16" />
+        <ellipse cx="100" cy="100" rx="86" ry="68" fill="none" stroke="#fff7ed" strokeWidth="2.5" opacity="0.9" />
+      </motion.svg>
+      {/* rising aura flames behind the body */}
+      {[0, 1, 2].map((i) => (
+        <motion.svg key={`flame-${i}`} viewBox="0 0 24 24" className="absolute bottom-[2%]"
+          style={{ left: `${28 + i * 18}%`, width: 30 + power * 7, height: 30 + power * 7 }}
+          initial={{ y: 6, opacity: 0, scaleY: 0.5 }}
+          animate={{ y: [6, -14 - power * 4], opacity: [0, 0.85, 0], scaleY: [0.5, 1.5] }}
+          transition={{ duration: dur, delay: i * 0.07, ease: "easeIn" }}>
+          <path d="M12 1 Q17 8 19 13 a7 8 0 1 1 -14 0 Q6 8 12 1Z" fill={COLORS[kind][i % 3]} opacity="0.8" />
+        </motion.svg>
+      ))}
+      {/* themed shapes spiralling in toward the chest */}
+      {Array.from({ length: n }).map((_, i) => {
+        const ang = (i / n) * Math.PI * 2;
+        const r = 50 + (i % 3) * 15 + power * 6;
+        return (
+          <motion.div key={i} className="absolute left-1/2 top-[42%]"
+            initial={{ x: Math.cos(ang) * r, y: Math.sin(ang) * r * 0.72, opacity: 0, scale: 0.5, rotate: 0 }}
+            animate={{ x: Math.cos(ang + 1.1) * 10, y: Math.sin(ang + 1.1) * 8 - 6, opacity: [0, 1, 0.9], scale: 1.05, rotate: (i % 2 ? 1 : -1) * 160 }}
+            transition={{ duration: dur, delay: (i % 4) * 0.035, ease: "easeIn" }}>
+            <Shape kind={kind} color={COLORS[kind][i % 3]} size={14 + (i % 3) * 6 + power * 3} />
+          </motion.div>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Shockwave ring at the contact point (Dec 26 2026): two thick cartoon
+ * ellipses burst outward with speed ticks — heavy small, super big.
+ * Sits on top of the existing particles/dust/hit-stop, doesn't replace. */
+export function Shockwave({ kind, power = 2, dir = 1 }: { kind: ParticleKind; power?: number; dir?: 1 | -1 }) {
+  const big = power >= 3;
+  return (
+    <div className="pointer-events-none absolute left-1/2 top-[38%] z-30" data-shockwave={power}>
+      {[0, 1].map((i) => (
+        <motion.svg key={i} viewBox="0 0 200 200" className="absolute"
+          style={{ width: big ? 230 : 168, height: big ? 230 : 168, left: big ? -115 : -84, top: big ? -115 : -84 }}
+          initial={{ scale: 0.16, opacity: 1, rotate: i * 24 }}
+          animate={{ scale: big ? 1.25 : 1.05, opacity: [1, 0.95, 0], rotate: i * 24 + dir * 14 }}
+          transition={{ duration: big ? 0.52 : 0.42, delay: i * 0.07, times: [0, 0.55, 1], ease: [0.12, 0.8, 0.3, 1] }}>
+          <ellipse cx="100" cy="100" rx="88" ry="64" fill="none"
+            stroke={i === 0 ? "#fff7ed" : COLORS[kind][0]} strokeWidth={i === 0 ? 17 : 11} strokeLinecap="round"
+            strokeDasharray={i === 0 ? undefined : "26 14"} opacity={i === 0 ? 0.95 : 0.9} />
+          <ellipse cx="100" cy="100" rx="88" ry="64" fill="none"
+            stroke={COLORS[kind][1]} strokeWidth="4" opacity="0.85" />
+        </motion.svg>
+      ))}
+      {/* speed ticks flying past the defender */}
+      {[0, 1, 2, 3].map((i) => (
+        <motion.div key={`tick-${i}`} className="absolute rounded-full"
+          style={{ width: big ? 54 : 40, height: 6, top: -34 + i * 22, background: COLORS[kind][i % 3], boxShadow: "0 1px 0 rgba(0,0,0,.25)" }}
+          initial={{ x: dir * -8, opacity: 0.95, scaleX: 0.4 }}
+          animate={{ x: dir * (big ? 118 : 92), opacity: 0, scaleX: 1.25 }}
+          transition={{ duration: 0.36, delay: i * 0.03, ease: "easeOut" }} />
+      ))}
+    </div>
+  );
+}
+
 /** Light haptic tap on impact (Android); no-op elsewhere. */
 export function buzz(power: number) {
   try {
