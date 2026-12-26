@@ -1105,18 +1105,28 @@ function BossFlight({ kind }: { kind: BossAttackKind }) {
       transition={{ duration: 0.95, times: [0, 0.55, 0.72, 1], ease: "easeOut" }} />;
   }
   if (kind === "tombstone-fall") {
-    // The tombstone is pixel-exact from the interface Lottie (purple rounded
-    // face, yellow mouth, two teeth, orange hand, green grass) — not redrawn.
-    return <motion.img src="/sprites/tombstone-exact.png" alt="" className={`${base} bottom-[5%] w-64`} style={{ left: "2%" }}
-      initial={{ y: -340, opacity: 0, rotate: -7 }} animate={{ y: [-340, 0, -14, 0], opacity: [0, 1, 1, 0], rotate: [-7, 2, 0, 0] }}
-      transition={{ duration: 1.05, times: [0, 0.62, 0.78, 1], ease: "easeIn" }} />;
+    // Volumetric Flow tombstone (Dec 26): tumbles down alive, lands on the
+    // player with a dust/dirt burst — replaces the flat exact-asset overlay
+    // Nurlan rejected as "just a picture falling".
+    return (
+      <motion.div className={`${base} bottom-[2%] w-[320px]`} style={{ left: "-4%", aspectRatio: "500 / 360" }}
+        initial={{ opacity: 0 }} animate={{ opacity: [0, 1, 1, 0] }}
+        transition={{ duration: 1.35, times: [0, 0.08, 0.85, 1] }}>
+        <SpriteStrip strip={{ src: "/sprites/tombstone-fall-v2.png", frames: 16, fps: 14, loop: false, frameWidth: 500, frameHeight: 360 }} mirrored={false} paused={false} onDone={() => {}} />
+      </motion.div>
+    );
   }
   if (kind === "graveyard-leap") {
-    // Confirmed storyboard: exact purple tombstone + skeleton hands erupt
-    // under the player while Tombstone leaps in.
-    return <motion.img src="/sprites/tombstone-graveyard.png" alt="" className={`${base} bottom-[1%] w-80`} style={{ left: "-2%" }}
-      initial={{ y: 170, opacity: 0 }} animate={{ y: [170, 0, 0, 150], opacity: [0, 1, 1, 0] }}
-      transition={{ duration: 1.15, times: [0, 0.55, 0.8, 1], ease: "easeOut" }} />;
+    // Volumetric Flow tombstone (Dec 26) bursts out of the ground under the
+    // player with dirt and dust while Graveclaw leaps in — replaces the flat
+    // graveyard picture overlay.
+    return (
+      <motion.div className={`${base} bottom-[1%] w-[360px]`} style={{ left: "-8%", aspectRatio: "560 / 294" }}
+        initial={{ opacity: 0 }} animate={{ opacity: [0, 1, 1, 0] }}
+        transition={{ duration: 1.35, times: [0, 0.08, 0.85, 1] }}>
+        <SpriteStrip strip={{ src: "/sprites/tombstone-burst-v2.png", frames: 16, fps: 14, loop: false, frameWidth: 560, frameHeight: 294 }} mirrored={false} paused={false} onDone={() => {}} />
+      </motion.div>
+    );
   }
   if (kind === "zombie-horde") {
     return <>{[0, 1, 2].map((i) => (
