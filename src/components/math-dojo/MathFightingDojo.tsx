@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useAnimationControls } from "framer-motion";
 import { sfx, isMuted, setMuted } from "./sound";
-import { ParticleBurst, DustPuff, GroundShadow, ChargeAura, Shockwave, buzz, type ParticleKind } from "./juice";
+import { ParticleBurst, DustPuff, GroundShadow, buzz, type ParticleKind } from "./juice";
 import { getBelt, loadWins, saveWins, BELTS } from "./belts";
 import { TrainingScreen } from "./Training";
 import { SchoolTestScreen } from "./SchoolTest";
@@ -9,7 +9,7 @@ import { Fighter, IdleSprite, SpriteStrip, DASH_MS, LUNGE_MS, preloadAllStrips, 
 import { CHARACTERS, MONSTER_BOOGER, type CharacterId } from "./spriteConfig";
 import { BOSSES, defeatBoss, loadUnlocked, pickBossAttack, type BossAttackKind, type BossDef } from "./campaign";
 import { ARENAS, ArenaBackground, ArenaThumb, arenaForBoss, arenaName, type ArenaId } from "./arenas";
-import { ROUNDS_TO_WIN, ROUND_TIME_SEC, ROUND_PLAYER_HP, ROUND_NPC_HP, ROUND_TP_HP, clampMeter, meterFull, meterGainDealing, meterGainTaking, METER_CORRECT_BONUS, METER_BLOCK_BONUS, CHIP_LIGHT, CHIP_SUPER_BLOCKED, isRage, scaledDamage, timeOverWinner, isPerfect, roundLabel, WIN_QUOTES, chargeMsFor, type ChargeTier} from "./mechanics";
+import { ROUNDS_TO_WIN, ROUND_TIME_SEC, ROUND_PLAYER_HP, ROUND_NPC_HP, ROUND_TP_HP, clampMeter, meterFull, meterGainDealing, meterGainTaking, METER_CORRECT_BONUS, METER_BLOCK_BONUS, CHIP_LIGHT, CHIP_SUPER_BLOCKED, isRage, scaledDamage, timeOverWinner, isPerfect, roundLabel, WIN_QUOTES} from "./mechanics";
 import { generateFlagQuestion, flagSrc } from "./flags";
 import { GRADES, GRADE_TOPICS, DEFAULT_GRADE, isGrade, gradeProfile, generateGradeQuestion, scaledCounter, scaledNpcMeterGain, type Grade, type GradeProfile } from "./grades";
 
@@ -415,15 +415,6 @@ function useFightFx() {
     setDusts((x) => [...x, { id, side }]);
     setTimeout(() => setDusts((x) => x.filter((y) => y.id !== id)), 700);
   };
-  // Power-up charge + shockwave (Dec 26 2026): aura on the attacker
-  // during the windup, ring on the defender at contact. Heavy/super only.
-  const [charges, setCharges] = useState<{ id: number; side: Side; kind: ParticleKind; power: number; ms: number }[]>([]);
-  const [shockwaves, setShockwaves] = useState<{ id: number; side: Side; kind: ParticleKind; power: number }[]>([]);
-  const addShockwave = (side: Side, kind: ParticleKind, power: number) => {
-    const id = Date.now() + Math.random();
-    setShockwaves((x) => [...x, { id, side, kind, power }]);
-    setTimeout(() => setShockwaves((x) => x.filter((y) => y.id !== id)), 750);
-  };
   const [frogSide, setFrogSide] = useState<Side | null>(null);
   // Shaved pieces per side (Alan's Barber Clipper, Dec 15 2026): the
   // defender's hairstyle advances one stage per clipper hit and stays
@@ -544,7 +535,7 @@ function useFightFx() {
   // "slime" for Alan's and Mateo's monster booger, "scratch" for Bayan's
   // cat, "hammer" for Kash's Roblox sledgehammer, "scythe" for Luca's Grim
   // Reaper, "none" for the boss (an emoji, it has no monster or cat).
-  const strike = async (attacker: Side, text: string, shake: boolean, move: AttackMove = "jab", reaction: "hit" | "block" = "hit", effect: "slime" | "scratch" | "hammer" | "scythe" | "fire" | "tail" | "spikes" | "clipper" | "zap" | "freeze" | "sleigh" | "drone" | "none" | BossAttackKind = "none", tierOverride?: ChargeTier) => {
+  const strike = async (attacker: Side, text: string, shake: boolean, move: AttackMove = "jab", reaction: "hit" | "block" = "hit", effect: "slime" | "scratch" | "hammer" | "scythe" | "fire" | "tail" | "spikes" | "clipper" | "zap" | "freeze" | "sleigh" | "drone" | "none" | BossAttackKind = "none") => {
     const defender: Side = attacker === "top" ? "bottom" : "top";
     // The heavy's contact frame differs per fighter (Alan's and Mateo's
     // monster slaps at ~2.0s, Bayan's cat starts scratching at ~1.33s,
@@ -594,41 +585,8 @@ function useFightFx() {
                         ? 680 // Thunder Bolt strikes (dash-in) ~frame 8 of 12f@12
                         : LUNGE_MS
           : 500; // melee strike frames land ~500ms (dash + strip wind-up), not at lunge start
-    // Charge tier: heavy/super only. Boss tier comes from the attack
-    // kind (a boss SUPER can arrive on a light/medium move), otherwise
-    // from the move itself. Light/medium stay exactly as before.
-    const bossTier = bossKind ? BOSSES.flatMap((b) => b.attacks).find((a) => a.kind === bossKind)?.tier : undefined;
-    const chargeTier: ChargeTier | null =
-      tierOverride ? tierOverride
-      : bossTier === "heavy" || bossTier === "super" ? bossTier
-      : move === "super" ? "super"
-      : move === "booger" ? "heavy"
-      : null;
-    const power = Math.max(
-      move === "super" ? 3 : move === "booger" || move === "kick" ? 2 : 1,
-      chargeTier === "super" ? 3 : chargeTier === "heavy" ? 2 : 1,
-    );
-    const kind: ParticleKind =
-      effect === "fire" || bossKind === "inferno-breath" ? "fire"
-      : effect === "zap" || bossKind === "magic-zap" ? "zap"
-      : effect === "freeze" || effect === "sleigh" ? "snow"
-      : effect === "slime" ? "slime"
-      : effect === "clipper" ? "hair"
-      : effect === "spikes" || effect === "hammer" || bossKind?.startsWith("tombstone") || bossKind === "graveyard-leap" || bossKind === "spiked-wheel" || bossKind === "rock-throw" || bossKind === "earthquake" || bossKind === "ground-slam" ? "rock"
-      : "stars";
+    const power = move === "super" ? 3 : move === "booger" || move === "kick" ? 2 : 1;
     if (move === "jab" || move === "kick") { addDust(attacker); sfx.dash(); }
-    // Power-up charge: anticipation beat before the strike strip starts,
-    // so every contact timing below (flights, impactMs, funny-block
-    // alignment) shifts together and stays in sync. The 4.5s watchdog
-    // in play() covers windup + strike separately.
-    if (chargeTier && reaction === "hit") {
-      const ms = chargeMsFor(chargeTier);
-      const cid = Date.now() + Math.random();
-      setCharges((x) => [...x, { id: cid, side: attacker, kind: kind === "hair" || kind === "rock" ? "stars" : kind, power, ms }]);
-      sfx.chargeUp(power);
-      await play(attacker, "windup");
-      setCharges((x) => x.filter((y) => y.id !== cid));
-    }
     const atk = play(attacker, move);
     if (bossKind) {
       // Boss counter: projectile/wave/horde travels boss -> player and
@@ -663,15 +621,15 @@ function useFightFx() {
     // Juice at the contact frame: power-scaled hit-stop (via Fighter),
     // themed particles, dust, impact sound, haptics, trauma shake.
     setImpactPower((p) => ({ ...p, [defender]: power, [attacker]: power }));
-    if (reaction === "hit") {
-      // Heavy/super: the gold shockwave ring carries the contact —
-      // themed particles (black hair scribbles, grey rock) are
-      // suppressed there so the frame stays clean like the approved
-      // concept. Light/medium keep their themed burst.
-      if (!chargeTier) addParticles(defender, kind, power);
-      addDust(defender); sfx.impact(power, kind); buzz(power);
-      if (chargeTier) addShockwave(defender, kind, power);
-    }
+    const kind: ParticleKind =
+      effect === "fire" || bossKind === "inferno-breath" ? "fire"
+      : effect === "zap" || bossKind === "magic-zap" ? "zap"
+      : effect === "freeze" || effect === "sleigh" ? "snow"
+      : effect === "slime" ? "slime"
+      : effect === "clipper" ? "hair"
+      : effect === "spikes" || effect === "hammer" || bossKind?.startsWith("tombstone") || bossKind === "graveyard-leap" || bossKind === "spiked-wheel" || bossKind === "rock-throw" || bossKind === "earthquake" || bossKind === "ground-slam" ? "rock"
+      : "stars";
+    if (reaction === "hit") { addParticles(defender, kind, power); addDust(defender); sfx.impact(power, kind); buzz(power); }
     else sfx.block();
     addFx(defender, text, reaction === "hit");
     if (reaction === "hit" && (move === "booger" || move === "super" || effect === "fire" || effect === "tail" || effect === "spikes" || effect === "zap" || effect === "freeze" || effect === "sleigh" || effect === "drone")) {
@@ -708,13 +666,6 @@ function useFightFx() {
    * her tennis racket and it buzzes Alan's own forehead. */
   const clipperDeflect = async (attacker: Side) => {
     const defender: Side = attacker === "top" ? "bottom" : "top";
-    // Heavy charge first; every gag timing below is relative to the
-    // strike strip start, so the racket alignment is unchanged.
-    const cid = Date.now() + Math.random();
-    setCharges((x) => [...x, { id: cid, side: attacker, kind: "stars" as ParticleKind, power: 2, ms: chargeMsFor("heavy") }]);
-    sfx.chargeUp(2);
-    await play(attacker, "windup");
-    setCharges((x) => x.filter((y) => y.id !== cid));
     const atk = play(attacker, "booger");
     setTimeout(() => {
       const id = ++idRef.current;
@@ -807,7 +758,7 @@ function useFightFx() {
     setShattering({ top: false, bottom: false });
   };
 
-  return { stage, states, onEnd, popups, bursts, particles, dusts, charges, shockwaves, impactPower, slimes, scratches, fires, monsters, steakFlights, clipperFlights, sleighFlights, bossAttackKind, frogSide, hairStages, frozenSides, shattering, breakIce, vsIntro, showVsIntro, ko, strike, dodge, knockOut, play, funnyBlock, clipperDeflect, resetRound };
+  return { stage, states, onEnd, popups, bursts, particles, dusts, impactPower, slimes, scratches, fires, monsters, steakFlights, clipperFlights, sleighFlights, bossAttackKind, frogSide, hairStages, frozenSides, shattering, breakIce, vsIntro, showVsIntro, ko, strike, dodge, knockOut, play, funnyBlock, clipperDeflect, resetRound };
 }
 type FightFx = ReturnType<typeof useFightFx>;
 
@@ -1029,22 +980,16 @@ function BossFighter({
   state,
   attackKind,
   onAnimationEnd,
-  windupPower = 2,
 }: {
   boss: BossDef;
   state: FighterState;
   attackKind: BossAttackKind | null;
   onAnimationEnd?: (s: FighterState) => void;
-  windupPower?: number;
 }) {
   const controls = useAnimationControls();
   useEffect(() => {
     if (boss.id === "graveclaw") { // Flow strips drive animation + onDone
       if (state === "victory" || state === "intro") { const t = setTimeout(() => onAnimationEnd?.(state), 1100); return () => clearTimeout(t); }
-      if (state === "windup") { // idle strip + aura overlay; timer ends the charge
-        const t = setTimeout(() => onAnimationEnd?.(state), chargeMsFor(windupPower >= 3 ? "super" : "heavy"));
-        return () => clearTimeout(t);
-      }
       return;
     }
     let alive = true;
@@ -1064,18 +1009,7 @@ function BossFighter({
         void controls.start({ ...idle, transition: { repeat: Infinity, duration: boss.id === "graveclaw" ? 1.6 : 2, ease: "easeInOut" } });
         return;
       }
-      if (state === "windup") {
-        // Power-up charge: squash down (feet planted via originY),
-        // tremble, release exactly back to scale 1.
-        const sup = windupPower >= 3;
-        await controls.start({
-          x: [0, 8, 10, 7, 0], y: [0, 4, 5, 3, 0],
-          scaleY: [1, sup ? 0.84 : 0.88, sup ? 0.82 : 0.87, sup ? 0.86 : 0.9, 1],
-          scaleX: [1, sup ? 1.13 : 1.09, sup ? 1.15 : 1.1, sup ? 1.11 : 1.07, 1],
-          rotate: [0, 2.4, 3, 1.6, 0],
-          transition: { duration: chargeMsFor(sup ? "super" : "heavy") / 1000, times: [0, 0.45, 0.72, 0.9, 1], ease: "easeInOut" },
-        });
-      } else if (state === "ko") {
+      if (state === "ko") {
         await controls.start({ rotate: -82, y: 46, x: 30, opacity: 0.45, filter: "grayscale(0.7) brightness(0.8)", transition: { duration: 0.65, ease: "easeIn" } });
       } else if (state === "victory") {
         await controls.start({ y: [0, -34, 0, -34, 0], rotate: [0, -4, 4, 0], transition: { duration: 1.1 } });
@@ -1123,7 +1057,6 @@ function BossFighter({
     const strip =
       state === "ko" ? g("ko", 18, 12, false)
       : state === "hit" || state === "block" ? g("hit", 13, 14, false)
-      : state === "idle" || state === "intro" || state === "windup" || state === "victory" ? g("idle", 12, 10, true)
       : attackKind === "tombstone-hand" ? g("light", 16, 14, false)
       : attackKind === "spiked-wheel" ? g("medium", 16, 14, false, 640)
       : attackKind === "tombstone-fall" ? g("heavy", 16, 14, false)
@@ -1269,17 +1202,11 @@ function FighterSlot({ fx, side, color, boss, character }: { fx: FightFx; side: 
       <GroundShadow airborne={fx.states[side] === "kick" || fx.states[side] === "super"} />
       <div className="relative z-[1] h-[85%] w-full" style={fx.frozenSides[side] ? { filter: "saturate(0.55) hue-rotate(18deg) brightness(1.12)" } : undefined}>
         {boss && flipped ? (
-          <BossFighter boss={boss} state={fx.states[side]} attackKind={fx.bossAttackKind} windupPower={fx.charges.find((c) => c.side === side)?.power ?? 2} onAnimationEnd={(s) => fx.onEnd(side, s)} />
+          <BossFighter boss={boss} state={fx.states[side]} attackKind={fx.bossAttackKind} onAnimationEnd={(s) => fx.onEnd(side, s)} />
         ) : (
-          <Fighter state={fx.states[side]} facing={flipped ? "left" : "right"} character={fighter} color={color} hairStage={fx.hairStages[side]} impactPower={fx.impactPower[side]} windupPower={fx.charges.find((c) => c.side === side)?.power ?? 2} onAnimationEnd={(s) => fx.onEnd(side, s)} />
+          <Fighter state={fx.states[side]} facing={flipped ? "left" : "right"} character={fighter} color={color} hairStage={fx.hairStages[side]} impactPower={fx.impactPower[side]} onAnimationEnd={(s) => fx.onEnd(side, s)} />
         )}
       </div>
-      {fx.charges.filter((b) => b.side === side).map((b) => (
-        <ChargeAura key={b.id} kind={b.kind} power={b.power} durationMs={b.ms} />
-      ))}
-      {fx.shockwaves.filter((b) => b.side === side).map((b) => (
-        <Shockwave key={b.id} kind={b.kind} power={b.power} dir={flipped ? -1 : 1} />
-      ))}
       {fx.particles.filter((b) => b.side === side).map((b) => (
         <ParticleBurst key={b.id} kind={b.kind} power={b.power} dir={flipped ? -1 : 1} />
       ))}
@@ -1318,11 +1245,11 @@ function FighterSlot({ fx, side, color, boss, character }: { fx: FightFx; side: 
           .map((p) => (
             <motion.div
               key={p.id}
-              initial={{ x: side === "top" ? "-64%" : "-40%", y: 14, opacity: 1, scale: 0.35, rotate: -7 }}
-              animate={{ x: side === "top" ? "-64%" : "-40%", y: [14, -8, -34], opacity: [1, 1, 0], scale: [0.35, 1.55, 1.18], rotate: [-7, 3, 0] }}
+              initial={{ y: 14, opacity: 1, scale: 0.35, rotate: -7 }}
+              animate={{ y: [14, -16, -64], opacity: [1, 1, 0], scale: [0.35, 1.55, 1.18], rotate: [-7, 3, 0] }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.95, times: [0, 0.28, 1], ease: "easeOut" }}
-              className="pointer-events-none absolute left-1/2 top-11 z-40 whitespace-nowrap text-3xl font-black text-[var(--dojo-danger)]"
+              className="pointer-events-none absolute top-2 whitespace-nowrap text-3xl font-black text-[var(--dojo-danger)]"
               style={{ textShadow: "0 2px 0 white, 0 -2px 0 white, 2px 0 0 white, -2px 0 0 white" }}
             >
               {p.text}
@@ -2592,7 +2519,7 @@ function BattleScreen({
       npc -= damage;
       setNpcHealth(npc);
       r.label = `${firstHit ? "FIRST HIT! " : ""}${newCombo >= 2 ? `${newCombo} HIT COMBO! ` : ""}${r.label.replace(/-\d+$/, `-${damage}`)}`;
-      await fx.strike("bottom", `-${damage}`, r.ultimate || round.punch !== "light", r.ultimate ? ultimateMoveFor(character, wins) : round.punch === "heavy" ? "booger" : round.punch === "medium" ? "kick" : "jab", "hit", r.ultimate || round.punch === "heavy" || character === "kai" || character === "rex" || character === "zara" || character === "yuki" || character === "bolt" || character === "nolan" ? effectFor(character, round.punch) : "none", r.ultimate ? "super" : undefined);
+      await fx.strike("bottom", `-${damage}`, r.ultimate || round.punch !== "light", r.ultimate ? ultimateMoveFor(character, wins) : round.punch === "heavy" ? "booger" : round.punch === "medium" ? "kick" : "jab", "hit", r.ultimate || round.punch === "heavy" || character === "kai" || character === "rex" || character === "zara" || character === "yuki" || character === "bolt" || character === "nolan" ? effectFor(character, round.punch) : "none");
     } else if (r.counter > 0 || timedOut || boss) {
       // Wrong answer vs a BOSS always = boss attacks (Dec 25 2026,
       // Nurlan: "мы же хотели чтобы монстр тоже бил" — light wrong used
@@ -2620,7 +2547,7 @@ function BattleScreen({
       r.label = bossAttack ? `${bossAttack.tier === "super" ? "SUPER! " : ""}${boss!.name}: ${bossAttack.name}! -${counter}` : npcSuper ? `${CHARACTER_THEME[opponent].emoji} ${CHARACTER_NAMES[opponent]} SUPER! -${counter}` : timedOut && r.counter === 0 ? (counter > 0 ? `⏰ Too slow! Boss hits you -${counter}` : "⏰ Too slow! No hit this time.") : r.label.replace(/-\d+$/, `-${counter}`);
       if (counter <= 0) await wait(300); // Grade 1-2 timeout: no hit, just the label
       else if (character === "alan" && opponent === "bayan" && !boss && round.punch === "heavy" && !timedOut) await fx.clipperDeflect("bottom");
-      else await fx.strike("top", `-${counter}`, true, npcSuper && !boss ? ultimateMoveFor(opponent, SUPER_UNLOCK_WINS) : round.punch === "heavy" ? "booger" : round.punch === "medium" ? "kick" : "jab", "hit", bossAttack ? bossAttack.kind : effectFor(opponent, round.punch), npcSuper && !boss ? "super" : undefined);
+      else await fx.strike("top", `-${counter}`, true, npcSuper && !boss ? ultimateMoveFor(opponent, SUPER_UNLOCK_WINS) : round.punch === "heavy" ? "booger" : round.punch === "medium" ? "kick" : "jab", "hit", bossAttack ? bossAttack.kind : effectFor(opponent, round.punch));
     } else {
       // Blocked light: chip damage (SF) — light is safe, not free.
       setCombo(0);
@@ -3115,7 +3042,7 @@ function TwoPlayerBattleScreen({
       sfx.punch(r.ultimate || round.punch === "heavy");
       next[defender] -= damage;
       setHealth(next);
-      await fx.strike(sideOf(attacker), `-${r.damage}`, r.ultimate || round.punch !== "light", r.ultimate ? ultimateMoveFor(chars[attacker], loadWins()) : round.punch === "heavy" ? "booger" : round.punch === "medium" ? "kick" : "jab", "hit", r.ultimate || round.punch === "heavy" || chars[attacker] === "kai" || chars[attacker] === "rex" || chars[attacker] === "zara" || chars[attacker] === "yuki" || chars[attacker] === "bolt" || chars[attacker] === "nolan" ? atkEffect : "none", r.ultimate ? "super" : undefined);
+      await fx.strike(sideOf(attacker), `-${r.damage}`, r.ultimate || round.punch !== "light", r.ultimate ? ultimateMoveFor(chars[attacker], loadWins()) : round.punch === "heavy" ? "booger" : round.punch === "medium" ? "kick" : "jab", "hit", r.ultimate || round.punch === "heavy" || chars[attacker] === "kai" || chars[attacker] === "rex" || chars[attacker] === "zara" || chars[attacker] === "yuki" || chars[attacker] === "bolt" || chars[attacker] === "nolan" ? atkEffect : "none");
     } else if (r.counter > 0 || timedOut) {
       setCombos((c) => ({ ...c, [attacker]: 0 }));
       lastPunchRef.current[attacker] = { punch: null, count: 0 };

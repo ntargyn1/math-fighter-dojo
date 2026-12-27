@@ -91,12 +91,3 @@ export const WIN_QUOTES: Record<CharacterId, string> = {
   bolt: "Brain.exe: victory installed.",
   nolan: "Dart Pop! Crocs never miss.",
 };
-
-/** Power-up charge before heavy/super (Dec 26 2026, Nurlan, from the
- * ali.builds.things 3D-fight reel: charge -> hit-stop -> shockwave).
- * Snappy for a kids' game — not the reel's full 40 frames. Light and
- * medium get no charge (0). Pure timing, no balance effect. */
-export const CHARGE_MS = { heavy: 400, super: 550 } as const;
-export type ChargeTier = keyof typeof CHARGE_MS;
-export const chargeMsFor = (tier: ChargeTier | null | undefined): number =>
-  tier ? CHARGE_MS[tier] : 0;

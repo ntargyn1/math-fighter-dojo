@@ -299,7 +299,7 @@ describe("audit regressions", () => {
 });
 
 // ---------- classic fighting mechanics (SF/MK/Tekken, Dec 21 2026) ----------
-import { ROUNDS_TO_WIN, ROUND_TIME_SEC, ROUND_PLAYER_HP, ROUND_NPC_HP, clampMeter, meterFull, meterGainDealing, meterGainTaking, CHIP_LIGHT, CHIP_SUPER_BLOCKED, comboMultiplier, repeatMultiplier, isRage, scaledDamage, timeOverWinner, isPerfect, roundLabel, WIN_QUOTES, CHARGE_MS, chargeMsFor} from "../mechanics";
+import { ROUNDS_TO_WIN, ROUND_TIME_SEC, ROUND_PLAYER_HP, ROUND_NPC_HP, clampMeter, meterFull, meterGainDealing, meterGainTaking, CHIP_LIGHT, CHIP_SUPER_BLOCKED, comboMultiplier, repeatMultiplier, isRage, scaledDamage, timeOverWinner, isPerfect, roundLabel, WIN_QUOTES} from "../mechanics";
 import { GRADES, DEFAULT_GRADE, isGrade, gradeProfile, generateGradeQuestion, scaledCounter, scaledNpcMeterGain } from "../grades";
 
 describe("fighting mechanics", () => {
@@ -343,18 +343,6 @@ describe("fighting mechanics", () => {
     expect(isPerfect(319, 320)).toBe(false);
     expect(roundLabel(3, 1, 1)).toBe("FINAL ROUND");
     expect(roundLabel(2, 1, 0)).toBe("ROUND 2");
-  });
-  it("power-up charge: heavy/super only, snappy, super longer (Dec 26 2026)", () => {
-    expect(CHARGE_MS.heavy).toBeGreaterThanOrEqual(350);
-    expect(CHARGE_MS.heavy).toBeLessThanOrEqual(450);
-    expect(CHARGE_MS.super).toBeGreaterThanOrEqual(500);
-    expect(CHARGE_MS.super).toBeLessThanOrEqual(600);
-    expect(chargeMsFor("super")).toBeGreaterThan(chargeMsFor("heavy"));
-    expect(chargeMsFor(null)).toBe(0); // light/medium unchanged
-    expect(chargeMsFor(undefined)).toBe(0);
-    const src = readFileSync(join(__dirname, "../MathFightingDojo.tsx"), "utf8");
-    expect(src).toContain('play(attacker, "windup")');
-    expect(src).toContain("addShockwave(defender, kind, power)");
   });
   it("every fighter has a win quote", () => {
     for (const c of Object.keys(CHARACTERS)) expect(WIN_QUOTES[c as keyof typeof WIN_QUOTES].length).toBeGreaterThan(5);
