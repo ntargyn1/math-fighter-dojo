@@ -89,7 +89,7 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
     booger: strip("/sprites/alan-clipper-v2.png", 12, false, 23), // Barber Clipper: cowboy lasso by the cord, throws it
     block: strip("/sprites/alan-block-v5.png", 20, true, 12),
     hit: strip("/sprites/alan-hit-v2.png", 16, false, 12),
-    ko: strip("/sprites/alan-ko-v3.png", 12, false, 9),
+    ko: strip("/sprites/alan-ko-v4.png", 12, false, 9),
     victory: strip("/sprites/alan-victory-v2.png", 12, false, 12),
     extinguisher: strip("/sprites/alan-extinguisher-v2.png", 16, false, 14),
     steak: strip("/sprites/alan-steak-v2.png", 16, false, 13),
@@ -352,10 +352,10 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
     idle: strip("/sprites/nolan-idle-v3.png", 12, true, 12),
     jab: strip("/sprites/nolan-light-v3.png", 14, false, 16), // Dart Pop + reload (ranged, no dash)
     kick: strip("/sprites/nolan-medium-v3.png", 14, false, 16), // Dart Burst + reload (ranged, no dash)
-    booger: strip("/sprites/nolan-heavy-v3.png", 14, false, 16), // Crocs Stomp: jump, slash arc, dust landing
+    booger: strip("/sprites/nolan-heavy-v4.png", 14, false, 16), // Crocs Stomp: jump, slash arc, dust landing
     block: strip("/sprites/nolan-idle-v3.png", 12, true, 12), // TEMP block until own strip
     hit: strip("/sprites/nolan-hit-v3.png", 16, false, 14),
-    ko: strip("/sprites/nolan-ko-v3.png", 12, false, 16),
+    ko: strip("/sprites/nolan-ko-v4.png", 12, false, 16),
     victory: strip("/sprites/nolan-victory-v2.png", 12, false, 16), // v2: head enlarged to roster size, feet anchored, shadow ellipse removed (Dec 26)
     super: strip("/sprites/nolan-super-v3.png", 14, false, 16), // Dart Barrage + reload + final shot (ranged)
   },
