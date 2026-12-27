@@ -664,9 +664,12 @@ function useFightFx() {
     // themed particles, dust, impact sound, haptics, trauma shake.
     setImpactPower((p) => ({ ...p, [defender]: power, [attacker]: power }));
     if (reaction === "hit") {
-      addParticles(defender, kind, power); addDust(defender); sfx.impact(power, kind); buzz(power);
-      // Shockwave ring on heavy/super contact, layered over the
-      // existing hit-stop/knockback/shake (not a replacement).
+      // Heavy/super: the gold shockwave ring carries the contact —
+      // themed particles (black hair scribbles, grey rock) are
+      // suppressed there so the frame stays clean like the approved
+      // concept. Light/medium keep their themed burst.
+      if (!chargeTier) addParticles(defender, kind, power);
+      addDust(defender); sfx.impact(power, kind); buzz(power);
       if (chargeTier) addShockwave(defender, kind, power);
     }
     else sfx.block();
@@ -1315,11 +1318,11 @@ function FighterSlot({ fx, side, color, boss, character }: { fx: FightFx; side: 
           .map((p) => (
             <motion.div
               key={p.id}
-              initial={{ y: 14, opacity: 1, scale: 0.35, rotate: -7 }}
-              animate={{ y: [14, -16, -64], opacity: [1, 1, 0], scale: [0.35, 1.55, 1.18], rotate: [-7, 3, 0] }}
+              initial={{ x: side === "top" ? "-64%" : "-40%", y: 14, opacity: 1, scale: 0.35, rotate: -7 }}
+              animate={{ x: side === "top" ? "-64%" : "-40%", y: [14, -8, -34], opacity: [1, 1, 0], scale: [0.35, 1.55, 1.18], rotate: [-7, 3, 0] }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.95, times: [0, 0.28, 1], ease: "easeOut" }}
-              className="pointer-events-none absolute top-2 whitespace-nowrap text-3xl font-black text-[var(--dojo-danger)]"
+              className="pointer-events-none absolute left-1/2 top-11 z-40 whitespace-nowrap text-3xl font-black text-[var(--dojo-danger)]"
               style={{ textShadow: "0 2px 0 white, 0 -2px 0 white, 2px 0 0 white, -2px 0 0 white" }}
             >
               {p.text}

@@ -138,33 +138,63 @@ export function ChargeAura({ kind, power = 2, durationMs = 400 }: { kind: Partic
   );
 }
 
-/** Shockwave ring at the contact point (Dec 26 2026): two thick cartoon
- * ellipses burst outward with speed ticks — heavy small, super big.
- * Sits on top of the existing particles/dust/hit-stop, doesn't replace. */
-export function Shockwave({ kind, power = 2, dir = 1 }: { kind: ParticleKind; power?: number; dir?: 1 | -1 }) {
+/** Shockwave ring at the contact point (v2, Dec 26 2026 evening):
+ * rebuilt to Nurlan's approved concept after v1 (thin grey ellipse +
+ * black scribble particles) was rejected from the screenshot. One BIG
+ * thick glowing white-gold ring bursting from the contact point, warm
+ * orange outer glow, starburst flash offset toward the attacker, clean
+ * radial speed lines, soft dust puffs at the defender's feet. The
+ * defender stays readable inside the ring; themed particles are
+ * suppressed at heavy/super contact in strike() so nothing dirties it. */
+export function Shockwave({ power = 2, dir = 1 }: { kind: ParticleKind; power?: number; dir?: 1 | -1 }) {
   const big = power >= 3;
+  const size = big ? 248 : 196;
+  const cx = 130, cy = 130;
+  const flashX = cx + dir * 36, flashY = cy - 14;
+  // Tapered radial speed lines, gold/white, alternating lengths.
+  const lines = Array.from({ length: 12 }).map((_, i) => {
+    const a = (i / 12) * Math.PI * 2 + 0.26;
+    const r0 = 58, r1 = i % 2 ? 112 : 132;
+    const w = 0.045;
+    const pt = (r: number, da: number) => `${(cx + Math.cos(a + da) * r).toFixed(1)},${(cy + Math.sin(a + da) * r).toFixed(1)}`;
+    return { pts: `${pt(r0, -w)} ${pt(r1, 0)} ${pt(r0, w)}`, fill: i % 3 === 0 ? "#ffffff" : i % 3 === 1 ? "#fbbf24" : "#fde68a", op: i % 2 ? 0.75 : 0.95 };
+  });
+  // Starburst flash polygon (long/short alternating spikes).
+  const star = Array.from({ length: 16 }).map((_, i) => {
+    const a = (i / 16) * Math.PI * 2 - Math.PI / 2;
+    const r = i % 2 ? 15 : 48;
+    return `${(flashX + Math.cos(a) * r).toFixed(1)},${(flashY + Math.sin(a) * r).toFixed(1)}`;
+  }).join(" ");
   return (
-    <div className="pointer-events-none absolute left-1/2 top-[38%] z-30" data-shockwave={power}>
-      {[0, 1].map((i) => (
-        <motion.svg key={i} viewBox="0 0 200 200" className="absolute"
-          style={{ width: big ? 230 : 168, height: big ? 230 : 168, left: big ? -115 : -84, top: big ? -115 : -84 }}
-          initial={{ scale: 0.16, opacity: 1, rotate: i * 24 }}
-          animate={{ scale: big ? 1.25 : 1.05, opacity: [1, 0.95, 0], rotate: i * 24 + dir * 14 }}
-          transition={{ duration: big ? 0.52 : 0.42, delay: i * 0.07, times: [0, 0.55, 1], ease: [0.12, 0.8, 0.3, 1] }}>
-          <ellipse cx="100" cy="100" rx="88" ry="64" fill="none"
-            stroke={i === 0 ? "#fff7ed" : COLORS[kind][0]} strokeWidth={i === 0 ? 17 : 11} strokeLinecap="round"
-            strokeDasharray={i === 0 ? undefined : "26 14"} opacity={i === 0 ? 0.95 : 0.9} />
-          <ellipse cx="100" cy="100" rx="88" ry="64" fill="none"
-            stroke={COLORS[kind][1]} strokeWidth="4" opacity="0.85" />
+    <div className="pointer-events-none absolute left-1/2 top-[42%] z-30" data-shockwave={power}
+      style={{ width: size, height: size, marginLeft: -size / 2, marginTop: -size / 2 }}>
+      <motion.svg viewBox="0 0 260 260" className="absolute inset-0 h-full w-full"
+        initial={{ scale: 0.22, opacity: 1, rotate: 0 }}
+        animate={{ scale: [0.22, 1, 1.16], opacity: [1, 1, 0], rotate: dir * 7 }}
+        transition={{ duration: big ? 0.62 : 0.52, times: [0, 0.5, 1], ease: [0.12, 0.8, 0.3, 1] }}>
+        {lines.map((l, i) => (
+          <polygon key={i} points={l.pts} fill={l.fill} opacity={l.op} />
+        ))}
+        {/* layered strokes: orange glow -> gold -> white-hot core */}
+        <circle cx={cx} cy={cy} r="104" fill="none" stroke="#f97316" strokeWidth="34" opacity="0.30" />
+        <circle cx={cx} cy={cy} r="104" fill="none" stroke="#fb923c" strokeWidth="24" opacity="0.50" />
+        <circle cx={cx} cy={cy} r="104" fill="none" stroke="#fbbf24" strokeWidth="16" opacity="0.88" />
+        <circle cx={cx} cy={cy} r="104" fill="none" stroke="#fde68a" strokeWidth="9" opacity="0.98" />
+        <circle cx={cx} cy={cy} r="104" fill="none" stroke="#ffffff" strokeWidth="4.5" />
+        {/* starburst flash at the contact point, clear of the face */}
+        <circle cx={flashX} cy={flashY} r="32" fill="#fde68a" opacity="0.55" />
+        <polygon points={star} fill="#fff7ed" stroke="#f59e0b" strokeWidth="2.5" strokeLinejoin="round" />
+        <circle cx={flashX} cy={flashY} r="12" fill="#ffffff" />
+      </motion.svg>
+      {/* soft round dust puffs kicked up at the defender's feet */}
+      {[-52, -26, 0, 26, 52].map((dx, i) => (
+        <motion.svg key={dx} viewBox="0 0 60 40" className="absolute"
+          style={{ width: 40 + (i % 3) * 10, left: `calc(50% + ${dx - 20}px)`, bottom: -4 }}
+          initial={{ x: 0, y: 0, opacity: 0.95, scale: 0.6 }}
+          animate={{ x: dx * 0.9, y: -8 - (i % 2) * 6, opacity: 0, scale: 1.5 }}
+          transition={{ duration: 0.55, delay: 0.05 + i * 0.03, ease: "easeOut" }}>
+          <path d="M14 34 a12 10 0 0 1 4-19 a14 12 0 0 1 24-4 a11 10 0 0 1 8 14 a10 9 0 0 1-6 9Z" fill="#fff7ed" stroke="rgba(217,119,6,.35)" strokeWidth="2" />
         </motion.svg>
-      ))}
-      {/* speed ticks flying past the defender */}
-      {[0, 1, 2, 3].map((i) => (
-        <motion.div key={`tick-${i}`} className="absolute rounded-full"
-          style={{ width: big ? 54 : 40, height: 6, top: -34 + i * 22, background: COLORS[kind][i % 3], boxShadow: "0 1px 0 rgba(0,0,0,.25)" }}
-          initial={{ x: dir * -8, opacity: 0.95, scaleX: 0.4 }}
-          animate={{ x: dir * (big ? 118 : 92), opacity: 0, scaleX: 1.25 }}
-          transition={{ duration: 0.36, delay: i * 0.03, ease: "easeOut" }} />
       ))}
     </div>
   );
