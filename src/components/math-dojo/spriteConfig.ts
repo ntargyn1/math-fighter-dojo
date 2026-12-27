@@ -349,15 +349,15 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
    * TEMP: victory still v1 (old smaller head) and block reuses idle —
    * Flow credits ran out before victory/block regeneration. */
   nolan: {
-    idle: strip("/sprites/nolan-idle-v3.png", 10, true, 12),
+    idle: strip("/sprites/nolan-idle-v4.png", 10, true, 12),
     jab: strip("/sprites/nolan-light-v2.png", 14, false, 16), // Dart Pop + reload (ranged, no dash)
     kick: strip("/sprites/nolan-medium-v2.png", 14, false, 16), // Dart Burst + reload (ranged, no dash)
-    booger: strip("/sprites/nolan-heavy-v3.png", 14, false, 14), // Crocs Stomp: jump, slash arc, dust landing
-    block: strip("/sprites/nolan-idle-v3.png", 10, true, 12), // TEMP block until own strip
+    booger: strip("/sprites/nolan-heavy-v4.png", 14, false, 14), // Crocs Stomp: jump, slash arc, dust landing
+    block: strip("/sprites/nolan-idle-v4.png", 10, true, 12), // TEMP block until own strip
     hit: strip("/sprites/nolan-hit-v2.png", 16, false, 14),
     ko: strip("/sprites/nolan-ko-v2.png", 12, false, 16),
-    victory: strip("/sprites/nolan-victory-v1.png", 12, false, 16), // TEMP v1 smaller head, credits out
-    super: strip("/sprites/nolan-super-v2.png", 14, false, 16), // Dart Barrage + reload + final shot (ranged)
+    victory: strip("/sprites/nolan-victory-v2.png", 12, false, 16), // TEMP v1 smaller head, credits out
+    super: strip("/sprites/nolan-super-v3.png", 14, false, 16), // Dart Barrage + reload + final shot (ranged)
   },
 };
 
