@@ -105,6 +105,8 @@ const heavyFor = (c: CharacterId) =>
                   ? { label: "Call Drone", emoji: "🛸" }
                   : c === "nolan"
                     ? { label: "Crocs Stomp", emoji: "👟" }
+                    : c === "kenji"
+                      ? { label: "Triple Clone Rush", emoji: "🥷" }
           : { label: "Booger Attack", emoji: "🤢" };
 
 /** Light jab is per-fighter too: Alan's jab is the Shark Bite (his own
@@ -124,6 +126,8 @@ const lightFor = (c: CharacterId) =>
               ? { label: "Rocket Punch", emoji: "🚀" }
               : c === "nolan"
                 ? { label: "Dart Pop", emoji: "🎯" }
+                : c === "kenji"
+                  ? { label: "Fuma Boomerang", emoji: "🌀" }
         : { label: "Light Jab", emoji: "👊" };
 
 /** Medium is per-fighter too (Dec 15 2026, Nurlan: no plain strikes —
@@ -141,11 +145,13 @@ const mediumFor = (c: CharacterId) =>
             ? { label: "Jet Kick", emoji: "🔥" }
             : c === "nolan"
               ? { label: "Bayonet Lunge", emoji: "🔫" }
+              : c === "kenji"
+                ? { label: "Log Trick", emoji: "🪵" }
       : { label: PUNCHES.medium.label, emoji: PUNCHES.medium.emoji };
 
 /** Which visible hit mark a fighter's heavy leaves on the defender. */
 const effectFor = (c: CharacterId, punch?: PunchKind) =>
-  c === "alan" ? "clipper" : c === "bayan" ? "scratch" : c === "kash" ? "hammer" : c === "luca" ? "scythe" : c === "kai" ? "fire" : c === "rex" ? (punch === "medium" ? "spikes" : "tail") : c === "zara" ? "zap" : c === "yuki" ? (punch === "light" ? "freeze" : punch === "heavy" ? "sleigh" : "zap") : c === "bolt" ? (punch === "heavy" ? "drone" : "zap") : c === "nolan" ? "zap" : "slime";
+  c === "alan" ? "clipper" : c === "bayan" ? "scratch" : c === "kash" ? "hammer" : c === "luca" ? "scythe" : c === "kai" ? "fire" : c === "rex" ? (punch === "medium" ? "spikes" : "tail") : c === "zara" ? "zap" : c === "yuki" ? (punch === "light" ? "freeze" : punch === "heavy" ? "sleigh" : "zap") : c === "bolt" ? (punch === "heavy" ? "drone" : "zap") : c === "nolan" || c === "kenji" ? "zap" : "slime";
 
 /** SUPER unlock (Dec 15 2026, Nurlan's direction): transforming-kid
  * fighters get a full-transformation ultimate animation, unlocked at
@@ -171,7 +177,9 @@ const superBlockFor = (c: CharacterId) =>
           ? { prop: "dryer", emoji: "💨", label: "💨 BLOCKED! Hair dryer melts the snow! 😂" }
           : c === "bolt"
             ? { prop: "magnet", emoji: "🧲", label: "🧲 BLOCKED! The magnet steals the tank shell! 😂" }
-            : null;
+            : c === "kenji"
+              ? { prop: "block", emoji: "☂️", label: "☂️ BLOCKED! Umbrella up — the frog bounces off! 🐸" }
+              : null;
 const SUPER_BLOCK_SECONDS = 12;
 
 const ultimateMoveFor = (c: CharacterId, wins: number): AttackMove =>
@@ -194,7 +202,7 @@ const clampLevel = (l: number) => Math.max(1, Math.min(40, l));
  * fighter but not the opponent). "random" resolves per battle to anyone
  * except the player's own fighter. */
 export type OpponentChoice = CharacterId | "random";
-export const ALL_FIGHTERS: CharacterId[] = ["alan", "bayan", "mateo", "kash", "luca", "kai", "rex", "zara", "yuki", "bolt", "nolan"];
+export const ALL_FIGHTERS: CharacterId[] = ["alan", "bayan", "mateo", "kash", "luca", "kai", "rex", "zara", "yuki", "bolt", "nolan", "kenji"];
 export function resolveOpponent(choice: OpponentChoice, player: CharacterId, rand: () => number = Math.random): CharacterId {
   if (choice !== "random") return choice;
   const pool = ALL_FIGHTERS.filter((c) => c !== player);
@@ -2519,7 +2527,7 @@ function BattleScreen({
       npc -= damage;
       setNpcHealth(npc);
       r.label = `${firstHit ? "FIRST HIT! " : ""}${newCombo >= 2 ? `${newCombo} HIT COMBO! ` : ""}${r.label.replace(/-\d+$/, `-${damage}`)}`;
-      await fx.strike("bottom", `-${damage}`, r.ultimate || round.punch !== "light", r.ultimate ? ultimateMoveFor(character, wins) : round.punch === "heavy" ? "booger" : round.punch === "medium" ? "kick" : "jab", "hit", r.ultimate || round.punch === "heavy" || character === "kai" || character === "rex" || character === "zara" || character === "yuki" || character === "bolt" || character === "nolan" ? effectFor(character, round.punch) : "none");
+      await fx.strike("bottom", `-${damage}`, r.ultimate || round.punch !== "light", r.ultimate ? ultimateMoveFor(character, wins) : round.punch === "heavy" ? "booger" : round.punch === "medium" ? "kick" : "jab", "hit", r.ultimate || round.punch === "heavy" || character === "kai" || character === "rex" || character === "zara" || character === "yuki" || character === "bolt" || character === "nolan" || character === "kenji" ? effectFor(character, round.punch) : "none");
     } else if (r.counter > 0 || timedOut || boss) {
       // Wrong answer vs a BOSS always = boss attacks (Dec 25 2026,
       // Nurlan: "мы же хотели чтобы монстр тоже бил" — light wrong used
@@ -2720,7 +2728,7 @@ function LevelSlider({ label, value, onChange, accent }: { label: string; value:
   );
 }
 
-const CHARACTER_NAMES: Record<CharacterId, string> = { alan: "Alan", bayan: "Bayan", mateo: "Mateo", kash: "Kash", luca: "Luca", kai: "Kai", rex: "Rex", zara: "Zara", yuki: "Yuki", bolt: "Bolt", nolan: "Nolan" };
+const CHARACTER_NAMES: Record<CharacterId, string> = { alan: "Alan", bayan: "Bayan", mateo: "Mateo", kash: "Kash", luca: "Luca", kai: "Kai", rex: "Rex", zara: "Zara", yuki: "Yuki", bolt: "Bolt", nolan: "Nolan", kenji: "Kenji" };
 
 /** Theme follows the FIGHTER, not the player slot: Bayan (girl) is pink,
  * Alan and Mateo (boys) are blue — so Mateo is never pink. Kash is orange
@@ -2739,6 +2747,7 @@ const CHARACTER_THEME: Record<CharacterId, { color: string; emoji: string }> = {
   yuki: { color: "#0891b2", emoji: "❄️" },
   bolt: { color: "#0d9488", emoji: "🤖" },
   nolan: { color: "#65a30d", emoji: "🎯" },
+  kenji: { color: "#dc2626", emoji: "🥷" },
 };
 
 /** Two-player fighter pick: three buttons, the selected one highlighted. */
@@ -3042,7 +3051,7 @@ function TwoPlayerBattleScreen({
       sfx.punch(r.ultimate || round.punch === "heavy");
       next[defender] -= damage;
       setHealth(next);
-      await fx.strike(sideOf(attacker), `-${r.damage}`, r.ultimate || round.punch !== "light", r.ultimate ? ultimateMoveFor(chars[attacker], loadWins()) : round.punch === "heavy" ? "booger" : round.punch === "medium" ? "kick" : "jab", "hit", r.ultimate || round.punch === "heavy" || chars[attacker] === "kai" || chars[attacker] === "rex" || chars[attacker] === "zara" || chars[attacker] === "yuki" || chars[attacker] === "bolt" || chars[attacker] === "nolan" ? atkEffect : "none");
+      await fx.strike(sideOf(attacker), `-${r.damage}`, r.ultimate || round.punch !== "light", r.ultimate ? ultimateMoveFor(chars[attacker], loadWins()) : round.punch === "heavy" ? "booger" : round.punch === "medium" ? "kick" : "jab", "hit", r.ultimate || round.punch === "heavy" || chars[attacker] === "kai" || chars[attacker] === "rex" || chars[attacker] === "zara" || chars[attacker] === "yuki" || chars[attacker] === "bolt" || chars[attacker] === "nolan" || chars[attacker] === "kenji" ? atkEffect : "none");
     } else if (r.counter > 0 || timedOut) {
       setCombos((c) => ({ ...c, [attacker]: 0 }));
       lastPunchRef.current[attacker] = { punch: null, count: 0 };

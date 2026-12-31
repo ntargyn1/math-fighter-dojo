@@ -78,6 +78,7 @@ const CHARACTERS: { id: CharacterId; label: string }[] = [
   { id: "yuki", label: "Yuki ❄️" },
   { id: "bolt", label: "Bolt 🤖" },
   { id: "nolan", label: "Nolan 🎯" },
+  { id: "kenji", label: "Kenji 🥷" },
   { id: "mateo", label: "Mateo" },
   { id: "kash", label: "Kash" },
   { id: "luca", label: "Luca" },

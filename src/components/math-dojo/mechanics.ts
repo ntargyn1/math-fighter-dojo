@@ -90,4 +90,5 @@ export const WIN_QUOTES: Record<CharacterId, string> = {
   yuki: "Ice cold answers. Every single one.",
   bolt: "Brain.exe: victory installed.",
   nolan: "Dart Pop! Crocs never miss.",
+  kenji: "Hand signs done. Frog, do the math!",
 };

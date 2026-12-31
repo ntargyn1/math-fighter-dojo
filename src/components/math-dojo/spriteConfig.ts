@@ -12,7 +12,7 @@ export interface StripConfig {
   loop: boolean;
 }
 
-export type CharacterId = "alan" | "bayan" | "mateo" | "kash" | "luca" | "kai" | "rex" | "zara" | "yuki" | "bolt" | "nolan";
+export type CharacterId = "alan" | "bayan" | "mateo" | "kash" | "luca" | "kai" | "rex" | "zara" | "yuki" | "bolt" | "nolan" | "kenji";
 export type SpriteAnim = "idle" | "intro" | "jab" | "kick" | "booger" | "block" | "hit" | "ko" | "victory" | "super";
 
 const FRAME = { frames: 6, frameWidth: 326, frameHeight: 348 } as const;
@@ -355,6 +355,24 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
     ko: strip("/sprites/nolan-ko-v1.png", 12, false, 16),
     victory: strip("/sprites/nolan-victory-v1.png", 12, false, 16),
     super: strip("/sprites/nolan-super-v1.png", 14, false, 16), // Dart Barrage (ranged)
+  },
+  /** Kenji (Dec 30 2026): ninja kid, red headband, mask. Anchor-first
+   * pipeline (neutral anchor -> storyboard sheets -> video clips ->
+   * chroma-keyed strips, height normalized to ~253px like Bayan/Alan).
+   * Light Fuma Boomerang (ranged), medium Log Trick (smoke + log +
+   * teleport kick), heavy Triple Clone Rush (wide 620px frames),
+   * super Giant Frog Summon (hand signs -> palm -> circle -> frog
+   * squash/stretch landing, wide 652px frames), funny block red
+   * umbrella (placeholder incoming shurikens removed from strip).
+   * Hit/KO procedural (no strips yet); victory = proud pose + frog. */
+  kenji: {
+    idle: strip("/sprites/kenji-idle-v1.png", 12, true, 12),
+    jab: strip("/sprites/kenji-light-v1.png", 14, false, 16), // Fuma Boomerang (ranged)
+    kick: { src: "/sprites/kenji-medium-v1.png", fps: 14, loop: false, frames: 16, frameWidth: 420, frameHeight: 348 }, // Log Trick
+    booger: { src: "/sprites/kenji-heavy-v1.png", fps: 14, loop: false, frames: 18, frameWidth: 620, frameHeight: 348 }, // Triple Clone Rush
+    block: strip("/sprites/kenji-block-v1.png", 16, false, 14), // umbrella funny block
+    victory: { src: "/sprites/kenji-victory-v1.png", fps: 10, loop: false, frames: 10, frameWidth: 652, frameHeight: 348 },
+    super: { src: "/sprites/kenji-super-v1.png", fps: 12, loop: false, frames: 20, frameWidth: 652, frameHeight: 348 }, // Giant Frog Summon
   },
 };
 

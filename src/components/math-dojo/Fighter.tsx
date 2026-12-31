@@ -24,7 +24,9 @@ export const DASH_MS = 180; // dash-in duration (also the dash-back)
 // the strip itself — dashing the full 130px puts half the shark BEHIND
 // the opponent. It only needs a short dash.
 const dashDistFor = (character: CharacterId, state: "jab" | "kick") =>
-  character === "nolan" && state === "jab"
+  character === "kenji" && (state === "jab" || state === "kick")
+    ? 0 // Fuma Boomerang flies / Log Trick teleports inside the strip
+    : character === "nolan" && state === "jab"
     ? 0 // Dart Pop is ranged: dart travels, Nolan stays put
     : character === "nolan" && state === "kick"
     ? 112 // Bayonet Lunge: short dash, lunge is in the strip
@@ -220,7 +222,7 @@ export function Fighter({
             character === "kai" ||
             character === "rex" ||
             character === "zara" || character === "kash" || character === "luca" || // thunder bolt/hammer/scythe land beside attacker: dash so they land on defender + storm bubble land beside her: dash so they land on the defender
-            (state === "booger" && character === "nolan") || // Crocs Stomp lands on the defender; his Dart Barrage super stays ranged
+            (state === "booger" && (character === "nolan" || character === "kenji")) || // Crocs Stomp / clone rush land on the defender; Kenji frog super stays ranged (frog travels in wide strip)
             (state === "super" && (character === "yuki" || character === "bolt")); // leopard leap / tank point-blank shot
           if (dashIn) {
             show(idleStrip);
@@ -424,8 +426,8 @@ export function Fighter({
     <div className="flex h-full w-full items-end justify-center">
       <motion.div
         animate={controls}
-        className="relative w-[160%] max-w-none shrink-0"
-        style={{ aspectRatio: `${strip.frameWidth} / ${strip.frameHeight}`, originY: 1, originX: 0.5, filter: FILTERS[flash] }}
+        className="relative max-w-none shrink-0"
+        style={{ width: `${160 * (strip.frameWidth / 326)}%`, aspectRatio: `${strip.frameWidth} / ${strip.frameHeight}`, originY: 1, originX: 0.5, filter: FILTERS[flash] }}
         data-fighter-state={state}
       >
         <SpriteStrip key={playId} strip={strip} mirrored={facing === "left"} paused={frozen} holdFrame={holdFrame} onDone={() => stripDone.current()} />
