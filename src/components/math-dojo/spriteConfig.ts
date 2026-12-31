@@ -359,16 +359,16 @@ export const CHARACTERS: Record<CharacterId, CharacterSprites> = {
   /** Kenji (Dec 30 2026): ninja kid, red headband, mask. Anchor-first
    * pipeline (neutral anchor -> storyboard sheets -> video clips ->
    * chroma-keyed strips, height normalized to ~253px like Bayan/Alan).
-   * Light Fuma Boomerang (ranged), medium Log Trick (smoke + log +
-   * teleport kick), heavy Triple Clone Rush (wide 620px frames),
+   * Light Fuma Boomerang (ranged), medium Katana Slash (dash draw-slash from
+   * the low stance, Dec 30 approved video; replaces Log Trick), heavy Triple Clone Rush (wide 620px frames),
    * super Giant Frog Summon (hand signs -> palm -> circle -> frog
    * squash/stretch landing, wide 652px frames), funny block red
    * umbrella (placeholder incoming shurikens removed from strip).
    * Hit/KO procedural (no strips yet); victory = proud pose + frog. */
   kenji: {
-    idle: strip("/sprites/kenji-idle-v1.png", 12, true, 12),
+    idle: strip("/sprites/kenji-idle-v2.png", 8, true, 8), // low katana stance, breathing sway (Dec 30 approved video)
     jab: strip("/sprites/kenji-light-v1.png", 14, false, 16), // Fuma Boomerang (ranged)
-    kick: { src: "/sprites/kenji-medium-v1.png", fps: 14, loop: false, frames: 16, frameWidth: 420, frameHeight: 348 }, // Log Trick
+    kick: { src: "/sprites/kenji-katana-v1.png", fps: 14, loop: false, frames: 18, frameWidth: 580, frameHeight: 348 }, // Katana Slash: dash draw-slash, sparks frame 6, resheath
     booger: { src: "/sprites/kenji-heavy-v1.png", fps: 14, loop: false, frames: 18, frameWidth: 620, frameHeight: 348 }, // Triple Clone Rush
     block: strip("/sprites/kenji-block-v1.png", 16, false, 14), // umbrella funny block
     victory: { src: "/sprites/kenji-victory-v1.png", fps: 10, loop: false, frames: 10, frameWidth: 652, frameHeight: 348 },

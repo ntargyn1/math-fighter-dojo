@@ -25,7 +25,7 @@ export const DASH_MS = 180; // dash-in duration (also the dash-back)
 // the opponent. It only needs a short dash.
 const dashDistFor = (character: CharacterId, state: "jab" | "kick") =>
   character === "kenji" && (state === "jab" || state === "kick")
-    ? 0 // Fuma Boomerang flies / Log Trick teleports inside the strip
+    ? 0 // Fuma Boomerang flies / Katana Slash dashes staged below
     : character === "nolan" && state === "jab"
     ? 0 // Dart Pop is ranged: dart travels, Nolan stays put
     : character === "nolan" && state === "kick"
@@ -175,14 +175,15 @@ export function Fighter({
           // reaction to that (see strike()).
           const dashDist = dashDistFor(character, state) * dashScale;
           if (character === "kenji" && state === "kick") {
-            // Log Trick: smoke/log at home (frames 0-8), Kenji reappears
-            // frame 9 and kicks — dash DURING the kick so the foot lands
-            // on the defender (strip alone ends ~140px short, Dec 30).
+            // Katana Slash (Dec 30 approved video): anticipation crouch
+            // frame 0, dash frames 1-4, overhead draw frame 5, slash +
+            // sparks frame 6 — dash DURING the strip dash so the blade
+            // tip lands on the defender at ~520ms.
             const finished = new Promise<void>((r) => (stripDone.current = r));
             show(kickStrip);
-            await wait(620);
+            await wait(180);
             if (!alive) return;
-            await controls.start({ x: 185 * dashScale * d, y: [0, -6, 0], transition: { duration: 0.28, ease: "easeIn" } });
+            await controls.start({ x: 140 * dashScale * d, y: [0, -6, 0], transition: { duration: 0.32, ease: "easeIn" } });
             if (!alive) return;
             await freeze();
             await finished;
