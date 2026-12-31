@@ -174,6 +174,25 @@ export function Fighter({
           // DASH_MS + LUNGE_MS — useFightFx times the defender's
           // reaction to that (see strike()).
           const dashDist = dashDistFor(character, state) * dashScale;
+          if (character === "kenji" && state === "kick") {
+            // Log Trick: smoke/log at home (frames 0-8), Kenji reappears
+            // frame 9 and kicks — dash DURING the kick so the foot lands
+            // on the defender (strip alone ends ~140px short, Dec 30).
+            const finished = new Promise<void>((r) => (stripDone.current = r));
+            show(kickStrip);
+            await wait(620);
+            if (!alive) return;
+            await controls.start({ x: 185 * dashScale * d, y: [0, -6, 0], transition: { duration: 0.28, ease: "easeIn" } });
+            if (!alive) return;
+            await freeze();
+            await finished;
+            if (!alive) return;
+            show(idleStrip);
+            await controls.start({ x: 0, y: 0, transition: { duration: DASH_MS / 1000, ease: "easeOut" } });
+            if (!alive) return;
+            show(idleStrip);
+            return done();
+          }
           show(idleStrip);
           // Anticipation: quick crouch (uneven timing) then stretch-dash.
           if (dashDist > 0) await controls.start({ scaleY: 0.9, scaleX: 1.07, y: 3, transition: { duration: 0.07, ease: "easeOut" } });
@@ -222,12 +241,33 @@ export function Fighter({
             character === "kai" ||
             character === "rex" ||
             character === "zara" || character === "kash" || character === "luca" || // thunder bolt/hammer/scythe land beside attacker: dash so they land on defender + storm bubble land beside her: dash so they land on the defender
-            (state === "booger" && (character === "nolan" || character === "kenji")) || // Crocs Stomp / clone rush land on the defender; Kenji frog super stays ranged (frog travels in wide strip)
+            (state === "booger" && character === "nolan") || // Crocs Stomp lands on the defender; Kenji clone rush/frog staged below
             (state === "super" && (character === "yuki" || character === "bolt")); // leopard leap / tank point-blank shot
           if (dashIn) {
             show(idleStrip);
             await controls.start({ x: DASH_DIST * dashScale * d, rotate: 4 * d, scaleY: 0.96, transition: { duration: DASH_MS / 1000, ease: "easeIn" } });
             if (!alive) return;
+          }
+          if (character === "kenji") {
+            // Clone Rush: clones run inside the wide strip (frames 0-10),
+            // then Kenji himself kicks (12-14) — dash during the kick so
+            // HE hits the defender, not just the clones (Dec 30).
+            // Frog Summon: frog appears beside Kenji, jumps frames 11-15 —
+            // shift during the jump so it lands ON the defender.
+            const finished = new Promise<void>((r) => (stripDone.current = r));
+            show(state === "super" ? (sprites.super ?? heavyStrip) : heavyStrip);
+            await wait(state === "super" ? 880 : 760);
+            if (!alive) return;
+            await controls.start({ x: (state === "super" ? 95 : 150) * dashScale * d, y: [0, -5, 0], transition: { duration: state === "super" ? 0.38 : 0.3, ease: "easeIn" } });
+            if (!alive) return;
+            await freeze();
+            await finished;
+            if (!alive) return;
+            show(idleStrip);
+            await controls.start({ x: 0, y: 0, transition: { duration: DASH_MS / 1000, ease: "easeOut" } });
+            if (!alive) return;
+            show(idleStrip);
+            return done();
           }
           show(state === "super" ? (sprites.super ?? heavyStrip) : heavyStrip);
           await controls.start({ x: (dashIn ? DASH_DIST * dashScale + 32 * dashScale : 32 * dashScale) * d, y: [0, -5, 0], rotate: 0, scaleY: 1, transition: { duration: LUNGE_MS / 1000, ease: "easeIn" } });

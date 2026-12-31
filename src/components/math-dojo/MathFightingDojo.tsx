@@ -151,7 +151,7 @@ const mediumFor = (c: CharacterId) =>
 
 /** Which visible hit mark a fighter's heavy leaves on the defender. */
 const effectFor = (c: CharacterId, punch?: PunchKind) =>
-  c === "alan" ? "clipper" : c === "bayan" ? "scratch" : c === "kash" ? "hammer" : c === "luca" ? "scythe" : c === "kai" ? "fire" : c === "rex" ? (punch === "medium" ? "spikes" : "tail") : c === "zara" ? "zap" : c === "yuki" ? (punch === "light" ? "freeze" : punch === "heavy" ? "sleigh" : "zap") : c === "bolt" ? (punch === "heavy" ? "drone" : "zap") : c === "nolan" || c === "kenji" ? "zap" : "slime";
+  c === "alan" ? "clipper" : c === "bayan" ? "scratch" : c === "kash" ? "hammer" : c === "luca" ? "scythe" : c === "kai" ? "fire" : c === "rex" ? (punch === "medium" ? "spikes" : "tail") : c === "zara" ? "zap" : c === "yuki" ? (punch === "light" ? "freeze" : punch === "heavy" ? "sleigh" : "zap") : c === "bolt" ? (punch === "heavy" ? "drone" : "zap") : c === "kenji" ? (punch === "light" ? "shuriken" : punch === "medium" ? "log" : punch === "heavy" ? "clone" : "frog") : c === "nolan" ? "zap" : "slime";
 
 /** SUPER unlock (Dec 15 2026, Nurlan's direction): transforming-kid
  * fighters get a full-transformation ultimate animation, unlocked at
@@ -543,7 +543,7 @@ function useFightFx() {
   // "slime" for Alan's and Mateo's monster booger, "scratch" for Bayan's
   // cat, "hammer" for Kash's Roblox sledgehammer, "scythe" for Luca's Grim
   // Reaper, "none" for the boss (an emoji, it has no monster or cat).
-  const strike = async (attacker: Side, text: string, shake: boolean, move: AttackMove = "jab", reaction: "hit" | "block" = "hit", effect: "slime" | "scratch" | "hammer" | "scythe" | "fire" | "tail" | "spikes" | "clipper" | "zap" | "freeze" | "sleigh" | "drone" | "none" | BossAttackKind = "none") => {
+  const strike = async (attacker: Side, text: string, shake: boolean, move: AttackMove = "jab", reaction: "hit" | "block" = "hit", effect: "slime" | "scratch" | "hammer" | "scythe" | "fire" | "tail" | "spikes" | "clipper" | "zap" | "freeze" | "sleigh" | "drone" | "shuriken" | "log" | "clone" | "frog" | "none" | BossAttackKind = "none") => {
     const defender: Side = attacker === "top" ? "bottom" : "top";
     // The heavy's contact frame differs per fighter (Alan's and Mateo's
     // monster slaps at ~2.0s, Bayan's cat starts scratching at ~1.33s,
@@ -560,7 +560,11 @@ function useFightFx() {
     const bossKind = (BOSSES.some((b) => b.attacks.some((a) => a.kind === effect)) ? effect : null) as BossAttackKind | null;
     if (bossKind) setBossAttackKind(bossKind);
     const impactMs =
-      bossKind
+      effect === "shuriken" ? 980 // throw frame 7@14 (~500ms) + flight across arena
+      : effect === "log" ? 920 // teleport kick frames 9-12 + dash during kick
+      : effect === "clone" ? 1080 // clones run, Kenji kick frame 14 + dash
+      : effect === "frog" ? 1320 // frog jump frames 11-15 lands on defender
+      : bossKind
         ? (["tombstone-hand","tombstone-fall","graveyard-leap","brain-bonk","zombie-horde","rock-throw","potion-throw","magic-zap","frog-spell","wing-gust","inferno-breath"].includes(bossKind) ? 720 : 560)
         : effect === "spikes"
         ? 480 // Dino Stomp: Rex's feet land ~290ms into the 11f@14 strip, spikes erupt under the defender right after
@@ -617,6 +621,13 @@ function useFightFx() {
         setSleighFlights((f) => [...f, { id, side: attacker, text: effect }]);
         setTimeout(() => setSleighFlights((f) => f.filter((x) => x.id !== id)), 1100);
       }, 650);
+    }
+    if (effect === "shuriken") {
+      setTimeout(() => {
+        const id = ++idRef.current;
+        setSleighFlights((f) => [...f, { id, side: attacker, text: "shuriken" }]);
+        setTimeout(() => setSleighFlights((f) => f.filter((x) => x.id !== id)), 1100);
+      }, 480); // throw frame
     }
     if (move === "booger" && effect === "clipper") {
       setTimeout(() => {
@@ -1392,6 +1403,24 @@ function CatFlight({ from }: { from: Side }) {
   );
 }
 
+/** Kenji's Fuma shuriken flying across the arena (Dec 30 2026):
+ * real shuriken cut from his light strip; the strip's own shuriken
+ * is clipped at the frame edge and never reached the defender. */
+function ShurikenFlight({ from }: { from: Side }) {
+  const dir = from === "bottom" ? 1 : -1;
+  return (
+    <motion.img
+      src="/sprites/shuriken-sprite.png"
+      alt=""
+      className="pointer-events-none absolute bottom-[52%] z-20 w-14"
+      style={{ left: from === "bottom" ? "18%" : "68%" }}
+      initial={{ x: 0, y: 0, opacity: 0, rotate: 0 }}
+      animate={{ x: dir * 218, y: [0, -14, 2], opacity: [0, 1, 1, 0], rotate: dir * 540 }}
+      transition={{ duration: 0.5, times: [0, 0.15, 0.85, 1], ease: "easeIn" }}
+    />
+  );
+}
+
 function Arena({
   fx,
   leftColor,
@@ -1429,7 +1458,7 @@ function Arena({
         <ClipperFlight key={m.id} from={m.side} />
       ))}
       {fx.sleighFlights.map((m) =>
-        m.text.startsWith("boss:") ? <BossFlight key={m.id} kind={m.text.slice(5) as BossAttackKind} /> : m.text === "drone" ? <DroneFlight key={m.id} from={m.side} /> : m.text === "scratch" ? <CatFlight key={m.id} from={m.side} /> : <SleighFlight key={m.id} from={m.side} />,
+        m.text.startsWith("boss:") ? <BossFlight key={m.id} kind={m.text.slice(5) as BossAttackKind} /> : m.text === "shuriken" ? <ShurikenFlight key={m.id} from={m.side} /> : m.text === "drone" ? <DroneFlight key={m.id} from={m.side} /> : m.text === "scratch" ? <CatFlight key={m.id} from={m.side} /> : <SleighFlight key={m.id} from={m.side} />,
       )}
       <AnimatePresence>
         {fx.vsIntro && (
